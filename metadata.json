@@ -1,0 +1,10 @@
+{
+  "name": "OCULUX copia para mates",
+  "description": "Aplicación adaptativa de aprendizaje escolar.",
+  "requestFramePermissions": [
+    "android.permission.RECORD_AUDIO"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "app": {
+    "name": "Oculux Math",
+    "subtitle": "Matematika (LH 1etik 6ra)",
+    "tagline": "Matematika LH 1-6!"
+  },
+  "locale": {
+    "label": "Hizkuntza",
+    "selectorAria": "Aukeratu aplikazioaren hizkuntza",
+    "es": "Gaztelania",
+    "eu": "Euskara",
+    "ca": "Katalana",
+    "gl": "Galegoa"
+  },
+  "common": {
+    "course": "Maila",
+    "trimester": "Hiruhilekoa",
+    "save": "Aldaketak gorde",
+    "cancel": "Utzi",
+    "close": "Itxi",
+    "confirm": "Berretsi",
+    "back": "Itzuli",
+    "next": "Hurrengoa",
+    "continue": "Jarraitu",
+    "retry": "Saiatu berriro",
+    "replay": "Berriro jolastu",
+    "start": "Hasi",
+    "play": "Jolastu",
+    "stop": "Gelditu",
+    "pause": "Pausatu",
+    "resume": "Jarraitu",
+    "print": "Inprimatu",
+    "verify": "Egiaztatu",
+    "completed": "Osatuta",
+    "locked": "Blokeatuta",
+    "unlocked": "Desblokeatuta",
+    "mission": "Misioa",
+    "missions": "Misioak",
+    "challenge": "Erronka",
+    "challenges": "Erronkak",
+    "points": "Puntuak",
+    "coins": "Txanponak",
+    "score": "Kalifikazioa",
+    "attempt": "Saiakera",
+    "attempts": "Saiakerak",
+    "student": "Ikaslea",
+    "teacher": "Irakaslea",
+    "all": "Guztiak",
+    "none": "Bat ere ez",
+    "loading": "Kargatzen...",
+    "error": "Errorea",
+    "success": "Oso ondo!",
+    "correct": "Zuzena!",
+    "incorrect": "Berrikus dezagun",
+    "noData": "Oraindik ez dago daturik erregistratuta."
+  },
+  "header": {
+    "goHome": "Joan Hasiera Orrialdera",
+    "alertsTooltip": "Alerta Pedagogikoen eta IDU Zentroa",
+    "soundMute": "Isilarazi soinu-efektuak",
+    "soundEnable": "Aktibatu soinu-efektuak",
+    "activeSession": "Saio Aktiboa",
+    "copilotPin": "Kopilotu PINa",
+    "simulationActive": "Simulazio modua aktibo",
+    "browsingAs": "Honela nabigatzen",
+    "returnTo": "Itzuli honetara",
+    "resetInitialUser": "Berrezarri nire hasierako erabiltzailea",
+    "changeRole": "Aldatu Rol Aktiboa",
+    "upTo": "Gehienez",
+    "activeTag": "Aktibo",
+    "changeUser": "Aldatu Erabiltzailea",
+    "directDependents": "Zuzeneko mendekoak",
+    "selectUser": "Aukeratu erabiltzailea...",
+    "editProfile": "Editatu Profila eta PINa",
+    "logout": "Saioa itxi",
+    "aliasOrName": "Ezizena / Joko-izena",
+    "firstName": "Izena",
+    "lastName": "Abizenak",
+    "email": "Posta elektronikoa",
+    "pinLabel": "PIN kodea / Pasahitza",
+    "pinHelper": "Sarbide azkarrerako eta Kopilotu moduan egiaztatzeko erabiltzen da.",
+    "roles": {
+      "alumno": "Jokalari Modua",
+      "profesor": "Irakaslea / Tutorea",
+      "coordinador_etapa": "Etapa Koordinatzailea",
+      "responsable_institucion": "Erakunde Arduraduna",
+      "super_admin": "Super Admin"
+    },
+    "tabs": {
+      "inicio": "Hasiera",
+      "eleva": "Joko Aretoa",
+      "taquitoscopio": "Zenb. Flasha",
+      "estrategias": "IDEAL Lab.",
+      "oido_maestro": "Belarri Mat.",
+      "subo_nivel": "Zenb. Maisua",
+      "detective": "Detektibea",
+      "diario": "Bitakora",
+      "avances": "Nire Garaikurrak",
+      "analiticas": "Analitikak",
+      "cuaderno": "Irakaslearen koadernoa",
+      "gestion": "Kudeaketa",
+      "propuestas_curriculares": "Proposamenak",
+      "json": "JSON Ikuskatzailea"
+    }
+  },
+  "console": {
+    "menuPrincipal": "Menu Nagusia",
+    "profe": "Irakaslea",
+    "alumno": "Ikaslea",
+    "switchToTeacher": "Aldatu Irakasle Ikuspegira",
+    "switchToStudent": "Aldatu Ikasle Ikuspegira",
+    "workModeShow": "Erakutsi Gela Modalitatea (1P / 2P / 3P / 4P)",
+    "workModeHide": "Ezkutatu Gela Modalitatea",
+    "rhythmConfig": "Erritmoaren ezarpenak",
+    "exposureTime": "Erakusketa-denbora",
+    "veryFast": "150 ms (Oso azkarra)",
+    "slow": "1500 ms (Motela)"
+  },
+  "hub": {
+    "welcome": "Kaixo, {name}!",
+    "exploreSubtitle": "Aukeratu gaur {course} mailan lantzeko matematika-uharte bat",
+    "heroTitle": "CPA Matematika Abentura",
+    "teacherControlsHint": "Irakasle-ikuspegia aktibo: edozein misio proba dezakezu edo Menderatze Panela ireki.",
+    "diagnosticBannerTitle": "Matematikako Hasierako Iparrorratza",
+    "diagnosticBannerDesc": "Egiaztatu zure abiapuntua 6 erronka azkarretan, misioen zailtasuna doitzeko.",
+    "diagnosticStartBtn": "Hasi Hasierako Iparrorratza",
+    "diagnosticDoneBadge": "Diagnostikoa osatuta",
+    "openModule": "Sartu modulura",
+    "teacherPanelBtn": "Irakasle Panela",
+    "diaryAndBadgesTitle": "Bitakora eta Garaikurrak",
+    "diaryDesc": "Ikasturteko 72 misioen mapa osoa eta intsignia heuristikoak.",
+    "trophiesDesc": "Sariak, menderatze-boladak eta bilakaera pertsonala."
+  },
+  "mastery": {
+    "progress": "Menderatze-aurrerapena",
+    "challengeCounter": "{total}etik {current}. erronka",
+    "streak": "Bolada: {count}",
+    "reviewQueue": "Berrikusteko zain ({count})",
+    "repeatRound": "Sendotze-txanda: zuzendu erronka hau",
+    "modes": {
+      "n1Name": "Esploratzaile Modua",
+      "n1Short": "N1 · Gidatua",
+      "n1Desc": "CPA laguntza bisual automatikoa eta urrats gidatuak.",
+      "n2Name": "Nabigatzaile Modua",
+      "n2Short": "N2 · Estandarra",
+      "n2Desc": "Mailako oinarrizko zailtasuna aukerako pista bisualarekin.",
+      "n3Name": "Kapitain Modua",
+      "n3Short": "N3 · Erronka",
+      "n3Desc": "Eskakizun handiagoa eta azelerazioa menderatzeagatik."
+    },
+    "showVisualHint": "Ikusi eskema / pista bisuala",
+    "visualHintActive": "Pista bisuala aktibo",
+    "selfToolHint": "Laguntza-tresna autonomoa (zigorrik gabe)",
+    "tools": {
+      "base10": "10 Oinarriko Blokeak",
+      "fractions": "Zatikiak eta Mistoak",
+      "magnitudes": "Magnitudeak",
+      "geometrySpace": "Planoa eta Espazioa"
+    },
+    "completedTitle": "Misioa Gaindituta!",
+    "completedExplorerTitle": "Misioa Esploratzaile Moduan gaindituta!",
+    "completedExplorerSub": "Laguntza gidatuarekin osatu duzu misioa. Berriro jolas dezakezu modu autonomoan zure nota hobetzeko.",
+    "fastMasteryBadge": "Intsignia: Menderatze Azkarra",
+    "masteryGradeLabel": "Irizpide-nota",
+    "accuracyLabel": "Hasierako zehaztasuna",
+    "autonomousButton": "Berriro jolastu Modu Autonomoan",
+    "backToMap": "Itzuli misioen mapara",
+    "nextMission": "Hurrengo misioa"
+  },
+  "cpa": {
+    "concreteTitle": "Zehatza · Manipulatu eta esperimentatu",
+    "pictorialTitle": "Piktorikoa · Irudikapen bisuala",
+    "abstractTitle": "Abstraktua · Notazio matematikoa",
+    "base10": {
+      "thousands": "Milakoak (M)",
+      "hundreds": "Ehunekoak (E)",
+      "tens": "Hamarrekoak (H)",
+      "units": "Batekoak (B)",
+      "decomposition": "Deskonposizio batukaria",
+      "total": "Osatutako zenbakia"
+    },
+    "numberLine": {
+      "start": "Hasiera",
+      "target": "Emaitza",
+      "jump": "Jauzia",
+      "reset": "Berrezarri jauziak",
+      "addTen": "+10",
+      "addFive": "+5",
+      "addOne": "+1"
+    },
+    "fractions": {
+      "numerator": "Zenbakitzailea (margotutako zatiak)",
+      "denominator": "Izendatzailea (zati berdinak)",
+      "wholeParts": "Unitate osoak",
+      "improperNote": "Zenbaki mistoa: {whole} oso eta {num}/{den}",
+      "equivalence": "Hamartar eta ehuneko baliokidetasuna"
+    },
+    "clock": {
+      "hours": "Orduak",
+      "minutes": "Minutuak",
+      "digital": "Erloju digitala",
+      "reading": "Orduaren irakurketa"
+    },
+    "measure": {
+      "length": "Zinta metrikoa (Luzera)",
+      "mass": "Balantza digitala (Masa)",
+      "capacity": "Probeta graduatua (Edukiera)",
+      "equivalence": "Baliokidetasuna"
+    },
+    "geometry": {
+      "base": "Oinarria",
+      "height": "Altuera",
+      "area": "Azalera (lauki-unitateak)",
+      "perimeter": "Perimetroa (ingurua)"
+    },
+    "money": {
+      "euros": "Billeteak eta txanponak (€)",
+      "cents": "Zentimoak",
+      "total": "Zenbateko osoa"
+    }
+  },
+  "teacher": {
+    "panelTitle": "Menderatze eta Ebaluazio Moldagarriko Irakasle Panela",
+    "sessionConfig": "Gelako saioaren konfigurazioa",
+    "retosPerMission": "Erronkak misioko (10–20)",
+    "minAccuracy": "Gutxieneko menderatze-%a",
+    "diagnosticToggle": "Aktibatu Hasierako Iparrorratza hastean",
+    "exportCsv": "Esportatu CSV erregistroa",
+    "resetProgress": "Berrezarri probako aurrerapena",
+    "tableStudent": "Ikaslea",
+    "tableMission": "Misioa",
+    "tableGrade": "LOMLOE nota",
+    "tableLevel": "Lortutako maila",
+    "tableErrors": "Kontzeptu-akatsak",
+    "tableObservation": "Txostenerako oharra"
+  },
+  "oido": {
+    "listenBtn": "Entzun enuntziatua",
+    "replayBtn": "Entzun berriro",
+    "loadingAudio": "Ahotsa prestatzen...",
+    "speedLabel": "Abiadura",
+    "showTranscript": "Ikusi transkripzioa",
+    "hideTranscript": "Ezkutatu transkripzioa",
+    "notepadTitle": "Matematika ohar-bloka",
+    "notepadPlaceholder": "Idatzi hemen entzuten dituzun zenbaki, unitate edo eragiketa nagusiak...",
+    "clearNotes": "Garbitu bloka",
+    "printSheet": "Inprimatu lankidetza-fitxa",
+    "listensCount": "Entzunaldiak: {count}",
+    "cloudVoiceActive": "Ahots neuronala: {lang}"
+  },
+  "ideal": {
+    "phasesTitle": "Ebazpena IDEAL 5 Fasetan",
+    "phaseI": "I · Galdera identifikatu",
+    "phaseD": "D · Datu erabilgarriak eta intrusoak",
+    "phaseE": "E · Estrategia eta eskema bisuala",
+    "phaseA": "A · Aplikatu eta kalkulatu",
+    "phaseL": "L · Lorpena eta egiaztapena",
+    "chooseDrawing": "Aukeratu problema hobekien adierazten duen marrazkia edo eskema",
+    "supportToolsTitle": "Nire laguntza-tresna bisualak",
+    "stepCheck": "Egiaztatu fasea"
+  },
+  "detective": {
+    "verdictQuestion": "Zer gertatzen da problema honekin?",
+    "solvable": "Ebaz daiteke",
+    "missingData": "Beharrezko datuak falta dira",
+    "absurd": "Kontraesana edo zentzugabekeria du",
+    "extraData": "Behar ez diren datu intrusoak ditu",
+    "justifyPrompt": "Justifikatu zure epaia arrazoi zehatza aukeratuz"
+  },
+  "games": {
+    "shutTheBox": {
+      "rollDice": "Bota dadoak",
+      "targetSum": "Helburuko batura",
+      "remainingTiles": "Jaisteko fitxak",
+      "won": "Fitxa guztiak itxi dituzu!"
+    },
+    "el99": {
+      "total": "Uneko batura",
+      "yourHand": "Zure kartak",
+      "limit": "99tik pasatu gabe"
+    },
+    "sudoku": {
+      "magicSum": "Batura magikoa",
+      "clearCell": "Garbitu laukia",
+      "checkBoard": "Egiaztatu taula"
+    },
+    "tangram": {
+      "rotate": "Biratu 45°",
+      "placePiece": "Kokatu pieza",
+      "silhouette": "Helburuko silueta"
+    },
+    "classify": {
+      "ascending": "Txikienetik handienera",
+      "descending": "Handienetik txikienera",
+      "checkOrder": "Egiaztatu ordena"
+    }
+  },
+  "modals": {
+    "loginTitle": "Oculux Math sarbidea",
+    "teacherGateTitle": "Irakasleen sarbidea",
+    "alertsTitle": "IDU Alerta Goiztiarrak",
+    "duaSettingsTitle": "IDU Irisgarritasun Ezarpenak"
+  }
+}

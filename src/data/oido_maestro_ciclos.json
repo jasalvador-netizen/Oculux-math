@@ -1,0 +1,497 @@
+{
+  "ciclo1": [
+    {
+      "id": "c1_u1",
+      "genre": "instrucciones_secuenciales",
+      "genreLabel": "Instrucciones Secuenciales",
+      "title": "Misión 1: El mensaje secreto de la base lunar",
+      "audioScript": "Atención exploradores. La nave nodriza ha detectado un pequeño fallo en el motor estelar. Para arreglarlo, debéis seguir cuatro pasos exactos: primero, pulsar el botón verde de energía; segundo, girar la válvula de oxígeno hacia la derecha; tercero, encender la luz de emergencia de color azul; y cuarto, cerrar la escotilla norte.",
+      "questions": [
+        {
+          "id": "q1",
+          "pregunta": "¿Qué botón hay que pulsar en primer lugar según las instrucciones?",
+          "opciones": ["El botón rojo", "El botón verde de energía", "El botón amarillo"],
+          "correcta": 1,
+          "tipo": "instrucciones"
+        },
+        {
+          "id": "q2",
+          "pregunta": "¿Hacia dónde hay que girar la válvula de oxígeno?",
+          "opciones": ["Hacia la izquierda", "Hacia abajo", "Hacia la derecha"],
+          "correcta": 2,
+          "tipo": "literal"
+        },
+        {
+          "id": "q3",
+          "pregunta": "¿Para qué encienden la luz azul de emergencia antes de cerrar la escotilla?",
+          "opciones": ["Para iluminar y asegurar el motor sin riesgos", "Para decorar la cabina lunar", "Para apagar las baterías principales"],
+          "correcta": 0,
+          "tipo": "inferencial"
+        },
+        {
+          "id": "q4",
+          "pregunta": "¿Qué hay que hacer en el último paso?",
+          "opciones": ["Abrir la ventana", "Cerrar la escotilla norte", "Apagar el radar"],
+          "correcta": 1,
+          "tipo": "instrucciones"
+        }
+      ],
+      "offlineTasks": {
+        "secuencia": [
+          "Pulsar el botón verde de energía",
+          "Girar la válvula de oxígeno a la derecha",
+          "Encender la luz de emergencia azul",
+          "Cerrar la escotilla norte"
+        ],
+        "secuenciaDesordenada": [
+          "Encender la luz de emergencia azul",
+          "Pulsar el botón verde de energía",
+          "Cerrar la escotilla norte",
+          "Girar la válvula de oxígeno a la derecha"
+        ],
+        "verdaderoFalso": [
+          { "enunciado": "El fallo de la nave ocurrió en el motor estelar.", "correcta": true },
+          { "enunciado": "La válvula de oxígeno se gira hacia la izquierda.", "correcta": false },
+          { "enunciado": "La luz de emergencia es de color azul.", "correcta": true }
+        ],
+        "instruccionGrafica": "En el panel de control: rodea con un círculo el Botón Verde, dibuja una flecha hacia la derecha sobre la Válvula O₂ y tacha la Escotilla Norte cuando quede cerrada.",
+        "mapaTipo": "panel_nave",
+        "mapaEtiquetas": ["Botón Verde", "Válvula O₂", "Luz Azul", "Escotilla Norte"]
+      }
+    },
+    {
+      "id": "c1_u2",
+      "genre": "micro_relato",
+      "genreLabel": "Micro-relato Espacial",
+      "title": "Misión 2: El robot que perdió su linterna",
+      "audioScript": "Tico era un pequeño robot limpiador de estrellas en la estación Órbita Uno. Una noche, su linterna solar rodó hasta esconderse detrás de tres cajas de comida espacial. Como estaba muy oscuro, Tico escuchó un suave pitido junto a la ventana. Siguió el sonido despacito y encontró su linterna brillante bajo una manta plateada.",
+      "questions": [
+        {
+          "id": "q1",
+          "pregunta": "¿Qué objeto perdió el robot Tico en la estación?",
+          "opciones": ["Su casco espacial", "Su linterna solar", "Su cuaderno de viaje"],
+          "correcta": 1,
+          "tipo": "literal"
+        },
+        {
+          "id": "q2",
+          "pregunta": "¿Cómo pudo encontrar Tico su linterna si la sala estaba oscura?",
+          "opciones": ["Guiándose por el suave pitido que escuchó", "Preguntando al capitán por teléfono", "Encendiendo una hoguera en la nave"],
+          "correcta": 0,
+          "tipo": "inferencial"
+        },
+        {
+          "id": "q3",
+          "pregunta": "¿Dónde estaba escondida finalmente la linterna?",
+          "opciones": ["Debajo de una manta plateada junto a la ventana", "Dentro de un cohete rojo", "Encima de la mesa del comedor"],
+          "correcta": 0,
+          "tipo": "literal"
+        }
+      ],
+      "offlineTasks": {
+        "secuencia": [
+          "La linterna solar rueda detrás de las cajas",
+          "La estación queda muy oscura",
+          "Tico escucha un suave pitido junto a la ventana",
+          "Encuentra la linterna bajo una manta plateada"
+        ],
+        "secuenciaDesordenada": [
+          "Tico escucha un suave pitido junto a la ventana",
+          "Encuentra la linterna bajo una manta plateada",
+          "La linterna solar rueda detrás de las cajas",
+          "La estación queda muy oscura"
+        ],
+        "verdaderoFalso": [
+          { "enunciado": "Tico limpiaba estrellas en la estación Órbita Uno.", "correcta": true },
+          { "enunciado": "La linterna se escondió detrás de dos bicicletas.", "correcta": false },
+          { "enunciado": "El pitido ayudó a Tico a orientarse en la oscuridad.", "correcta": true }
+        ],
+        "instruccionGrafica": "Traza una línea de puntos desde el Robot Tico pasando por las 3 Cajas hasta la Manta Plateada junto a la Ventana.",
+        "mapaTipo": "plano_estacion",
+        "mapaEtiquetas": ["Robot Tico", "3 Cajas", "Ventana", "Manta Plateada"]
+      }
+    },
+    {
+      "id": "c1_u3",
+      "genre": "radio_espacial",
+      "genreLabel": "Mensaje de Radio Espacial",
+      "title": "Misión 3: Aviso meteorológico del Planeta Nube",
+      "audioScript": "Aquí Base Central llamando a la patrulla infantil. Se acerca una lluvia suave de polvo brillante al Planeta Nube. Por precaución, guardad los telescopios dentro de las fundas azules, recoged las muestras de rocas blancas y esperad cinco minutos dentro del refugio hasta que salga el arcoíris espacial.",
+      "questions": [
+        {
+          "id": "q1",
+          "pregunta": "¿Qué fenómeno se acerca al Planeta Nube?",
+          "opciones": ["Una lluvia suave de polvo brillante", "Un huracán de fuego", "Una tormenta de nieve gigante"],
+          "correcta": 0,
+          "tipo": "literal"
+        },
+        {
+          "id": "q2",
+          "pregunta": "¿Dónde deben guardarse los telescopios?",
+          "opciones": ["Debajo de la cama", "Dentro de las fundas azules", "En la puerta del refugio"],
+          "correcta": 1,
+          "tipo": "instrucciones"
+        },
+        {
+          "id": "q3",
+          "pregunta": "¿Por qué pide la Base Central esperar dentro del refugio?",
+          "opciones": ["Para protegerse y cuidar los materiales hasta que pase el polvo", "Porque se ha terminado la merienda", "Porque es hora de dormir"],
+          "correcta": 0,
+          "tipo": "inferencial"
+        }
+      ],
+      "offlineTasks": {
+        "secuencia": [
+          "Llega el aviso de lluvia de polvo brillante",
+          "Guardar los telescopios en fundas azules",
+          "Recoger las muestras de rocas blancas",
+          "Esperar cinco minutos dentro del refugio"
+        ],
+        "secuenciaDesordenada": [
+          "Recoger las muestras de rocas blancas",
+          "Llega el aviso de lluvia de polvo brillante",
+          "Esperar cinco minutos dentro del refugio",
+          "Guardar los telescopios en fundas azules"
+        ],
+        "verdaderoFalso": [
+          { "enunciado": "Hay que recoger rocas de color negro.", "correcta": false },
+          { "enunciado": "Deben esperar cinco minutos en el refugio.", "correcta": true },
+          { "enunciado": "Al final saldrá un arcoíris espacial.", "correcta": true }
+        ],
+        "instruccionGrafica": "Marca con una X el Refugio seguro, rodea el Telescopio y dibuja pequeños puntos de polvo brillante sobre la nube.",
+        "mapaTipo": "radar_estelar",
+        "mapaEtiquetas": ["Telescopio", "Rocas Blancas", "Refugio", "Nube Brillante"]
+      }
+    }
+  ],
+  "ciclo2": [
+    {
+      "id": "c2_u1",
+      "genre": "radio_espacial",
+      "genreLabel": "Mensaje de Radio Espacial",
+      "title": "Misión 1: La expedición al Valle de los Ecos",
+      "audioScript": "Los sensores de la sonda espacial indican que en el Valle de los Ecos habita una civilización pacífica que se comunica mediante cristales sonoros. Al atardecer, cuando la temperatura desciende por debajo de cero grados, los cristales emiten una melodía de tres notas: do, sol, mi. Los exploradores deben responder con la misma secuencia para abrir el portal de acceso sin alterar el ecosistema cristalino.",
+      "questions": [
+        {
+          "id": "q1",
+          "pregunta": "¿Cuándo emiten su melodía los cristales sonoros?",
+          "opciones": ["Al amanecer", "Al atardecer cuando baja la temperatura", "Al mediodía con sol fuerte"],
+          "correcta": 1,
+          "tipo": "literal"
+        },
+        {
+          "id": "q2",
+          "pregunta": "¿Cuál es el orden exacto de las tres notas musicales que forman la melodía?",
+          "opciones": ["do, sol, mi", "mi, re, do", "sol, do, fa"],
+          "correcta": 0,
+          "tipo": "instrucciones"
+        },
+        {
+          "id": "q3",
+          "pregunta": "Si los exploradores responden correctamente, ¿qué ocurre en el valle?",
+          "opciones": ["Se cierra la cueva", "Se abre el portal de acceso", "Se apagan las luces"],
+          "correcta": 1,
+          "tipo": "literal"
+        },
+        {
+          "id": "q4",
+          "pregunta": "¿Por qué es importante repetir exactamente esa secuencia y no hacer ruido fuerte?",
+          "opciones": ["Para respetar y no dañar el ecosistema cristalino", "Porque las notas fuertes rompen las botas", "Para gastar menos batería en la radio"],
+          "correcta": 0,
+          "tipo": "inferencial"
+        }
+      ],
+      "offlineTasks": {
+        "secuencia": [
+          "Desciende la temperatura al atardecer",
+          "Los cristales emiten la melodía do-sol-mi",
+          "Los exploradores responden con la misma secuencia",
+          "Se abre el portal de acceso sin dañar el valle"
+        ],
+        "secuenciaDesordenada": [
+          "Los exploradores responden con la misma secuencia",
+          "Se abre el portal de acceso sin dañar el valle",
+          "Desciende la temperatura al atardecer",
+          "Los cristales emiten la melodía do-sol-mi"
+        ],
+        "verdaderoFalso": [
+          { "enunciado": "La melodía de los cristales suena cuando hace mucho calor.", "correcta": false },
+          { "enunciado": "La civilización del valle se comunica mediante cristales sonoros.", "correcta": true },
+          { "enunciado": "Las notas exactas son do, sol y mi.", "correcta": true }
+        ],
+        "instruccionGrafica": "En el mapa del Valle: numera del 1 al 3 los cristales en el orden musical (DO -> SOL -> MI) y traza el camino hacia el Portal.",
+        "mapaTipo": "ruta_orbital",
+        "mapaEtiquetas": ["Cristal DO", "Cristal SOL", "Cristal MI", "Portal del Valle"]
+      }
+    },
+    {
+      "id": "c2_u2",
+      "genre": "noticia_breve",
+      "genreLabel": "Noticia Breve de la Flota",
+      "title": "Misión 2: Descubren un invernadero en Marte",
+      "audioScript": "Boletín informativo de Oculux Noticias. Esta mañana, el equipo botánico de la estación Ares Cuatro ha celebrado la primera cosecha de fresas lunares y lechugas hidropónicas sin tierra. Gracias a unos paneles que imitan la luz del alba terrestre y a un sistema cerrado que recicla cada gota de agua, la tripulación contará con alimentos frescos durante todo el trimestre invernal.",
+      "questions": [
+        {
+          "id": "q1",
+          "pregunta": "¿Qué han logrado cosechar en la estación Ares Cuatro?",
+          "opciones": ["Manzanas y patatas gigantes", "Fresas lunares y lechugas hidropónicas", "Trigo y maíz dorado"],
+          "correcta": 1,
+          "tipo": "literal"
+        },
+        {
+          "id": "q2",
+          "pregunta": "¿Qué significa que el cultivo sea hidropónico según la noticia?",
+          "opciones": ["Que crece con música clásica", "Que crece sin utilizar tierra", "Que solo crece bajo la nieve"],
+          "correcta": 1,
+          "tipo": "inferencial"
+        },
+        {
+          "id": "q3",
+          "pregunta": "¿Cómo consiguen aprovechar el agua en la estación espacial?",
+          "opciones": ["Con un sistema cerrado que recicla cada gota", "Trayendo camiones cisterna cada día", "Derritiendo cometas cercanos"],
+          "correcta": 0,
+          "tipo": "literal"
+        }
+      ],
+      "offlineTasks": {
+        "secuencia": [
+          "Los paneles imitan la luz del alba terrestre",
+          "El sistema cerrado recicla el agua disponible",
+          "Las plantas crecen sin tierra en cultivo hidropónico",
+          "La tripulación recoge la cosecha de fresas y lechugas"
+        ],
+        "secuenciaDesordenada": [
+          "Las plantas crecen sin tierra en cultivo hidropónico",
+          "La tripulación recoge la cosecha de fresas y lechugas",
+          "Los paneles imitan la luz del alba terrestre",
+          "El sistema cerrado recicla el agua disponible"
+        ],
+        "verdaderoFalso": [
+          { "enunciado": "El invernadero se encuentra en la estación Ares Cuatro.", "correcta": true },
+          { "enunciado": "Los paneles imitan la oscuridad de la medianoche.", "correcta": false },
+          { "enunciado": "La cosecha asegura comida fresca durante el trimestre.", "correcta": true }
+        ],
+        "instruccionGrafica": "Conecta con flechas el Panel Solar con la Zona de Cultivo y rodea el circuito de Reciclaje de Agua.",
+        "mapaTipo": "plano_estacion",
+        "mapaEtiquetas": ["Panel Alba", "Reciclaje Agua", "Fresas", "Lechugas"]
+      }
+    },
+    {
+      "id": "c2_u3",
+      "genre": "instrucciones_secuenciales",
+      "genreLabel": "Instrucciones Secuenciales",
+      "title": "Misión 3: Calibración del satélite meteorológico",
+      "audioScript": "Manual de vuelo para navegantes de segundo ciclo. Antes de lanzar el satélite Nimbus Siete, verificad cuatro controles en orden: primero, comprobamos que la antena dorada apunta al sector B; segundo, activamos el filtro solar al cincuenta por ciento; tercero, anotamos la presión barométrica; y cuarto, pulsamos la palanca de despegue suave durante tres segundos.",
+      "questions": [
+        {
+          "id": "q1",
+          "pregunta": "¿Hacia qué sector debe apuntar la antena dorada?",
+          "opciones": ["Hacia el sector A", "Hacia el sector B", "Hacia el sector D"],
+          "correcta": 1,
+          "tipo": "instrucciones"
+        },
+        {
+          "id": "q2",
+          "pregunta": "¿A qué porcentaje hay que ajustar el filtro solar?",
+          "opciones": ["Al veinticinco por ciento", "Al cincuenta por ciento", "Al cien por ciento"],
+          "correcta": 1,
+          "tipo": "literal"
+        },
+        {
+          "id": "q3",
+          "pregunta": "¿Qué pasaría si pulsáramos la palanca de despegue antes de activar el filtro solar?",
+          "opciones": ["El satélite podría dañarse por exceso de radiación solar", "La antena cambiaría de color a azul", "Llovería dentro de la cabina"],
+          "correcta": 0,
+          "tipo": "inferencial"
+        }
+      ],
+      "offlineTasks": {
+        "secuencia": [
+          "Orientar la antena dorada hacia el sector B",
+          "Activar el filtro solar al 50%",
+          "Anotar la presión barométrica",
+          "Pulsar la palanca de despegue suave 3 segundos"
+        ],
+        "secuenciaDesordenada": [
+          "Anotar la presión barométrica",
+          "Orientar la antena dorada hacia el sector B",
+          "Pulsar la palanca de despegue suave 3 segundos",
+          "Activar el filtro solar al 50%"
+        ],
+        "verdaderoFalso": [
+          { "enunciado": "La antena dorada debe mirar al sector C.", "correcta": false },
+          { "enunciado": "La palanca de despegue se mantiene pulsada tres segundos.", "correcta": true },
+          { "enunciado": "El filtro solar se ajusta a la mitad de su potencia.", "correcta": true }
+        ],
+        "instruccionGrafica": "Subraya el Sector B en el radar, escribe '50%' dentro del medidor del Filtro Solar y rodea la Palanca de Despegue.",
+        "mapaTipo": "panel_nave",
+        "mapaEtiquetas": ["Antena Sector B", "Filtro 50%", "Barómetro", "Palanca 3s"]
+      }
+    }
+  ],
+  "ciclo3": [
+    {
+      "id": "c3_u1",
+      "genre": "noticia_breve",
+      "genreLabel": "Noticia Científica Breve",
+      "title": "Misión 1: El enigma del observatorio astrofísico",
+      "audioScript": "Informe urgente desde la estación orbital C-42. Durante el análisis espectroscópico de la nebulosa del Anillo, se ha registrado una variación anómala en la radiación infrarroja. Los científicos estiman que la causa más probable es el tránsito de un exoplaneta con atmósfera rica en metano. Para confirmar el descubrimiento, el equipo de tierra debe sincronizar los telescopios principales con un desfase exacto de 4,2 segundos antes de que comience el eclipse estelar.",
+      "questions": [
+        {
+          "id": "q1",
+          "pregunta": "¿Qué variación anómala se ha registrado en la nebulosa del Anillo?",
+          "opciones": ["Variación en la radiación infrarroja", "Aumento de la velocidad de rotación", "Pérdida total de gravedad"],
+          "correcta": 0,
+          "tipo": "literal"
+        },
+        {
+          "id": "q2",
+          "pregunta": "¿Cuál es la causa más probable de esta variación según los científicos?",
+          "opciones": ["Una tormenta solar magnética", "El tránsito de un exoplaneta con metano", "Una avería en los sensores orbitales"],
+          "correcta": 1,
+          "tipo": "inferencial"
+        },
+        {
+          "id": "q3",
+          "pregunta": "¿Qué debe hacer el equipo de tierra para confirmar el descubrimiento?",
+          "opciones": ["Apagar los telescopios", "Sincronizar telescopios con 4,2 segundos de desfase", "Enviar una sonda de rescate"],
+          "correcta": 1,
+          "tipo": "instrucciones"
+        },
+        {
+          "id": "q4",
+          "pregunta": "¿Por qué es crítico respetar el desfase de 4,2 segundos antes del eclipse?",
+          "opciones": ["Porque la luz del eclipse dura muy poco y un error invalidaría la medición", "Para ahorrar combustible en la estación", "Porque los telescopios solo funcionan de día"],
+          "correcta": 0,
+          "tipo": "inferencial"
+        }
+      ],
+      "offlineTasks": {
+        "secuencia": [
+          "Análisis espectroscópico en la nebulosa del Anillo",
+          "Detección de variación en la radiación infrarroja",
+          "Formulación de hipótesis sobre un exoplaneta con metano",
+          "Sincronización de telescopios con 4,2 s de desfase"
+        ],
+        "secuenciaDesordenada": [
+          "Formulación de hipótesis sobre un exoplaneta con metano",
+          "Análisis espectroscópico en la nebulosa del Anillo",
+          "Sincronización de telescopios con 4,2 s de desfase",
+          "Detección de variación en la radiación infrarroja"
+        ],
+        "verdaderoFalso": [
+          { "enunciado": "El informe procede de la estación orbital C-42.", "correcta": true },
+          { "enunciado": "Los científicos descartan la presencia de metano en el exoplaneta.", "correcta": false },
+          { "enunciado": "El desfase necesario antes del eclipse es de 4,2 segundos.", "correcta": true }
+        ],
+        "instruccionGrafica": "Marca en el radar estelar la Nebulosa del Anillo, traza la trayectoria de tránsito del Exoplaneta y anota '+4,2 s' entre los dos telescopios.",
+        "mapaTipo": "radar_estelar",
+        "mapaEtiquetas": ["Estación C-42", "Nebulosa Anillo", "Exoplaneta CH₄", "Desfase 4,2s"]
+      }
+    },
+    {
+      "id": "c3_u2",
+      "genre": "instrucciones_secuenciales",
+      "genreLabel": "Protocolo de Instrucciones",
+      "title": "Misión 2: Protocolo de trayectoria gravitacional",
+      "audioScript": "Atención oficiales de navegación de quinto y sexto. Vamos a ejecutar una maniobra de asistencia gravitacional alrededor de Europa, la luna helada de Júpiter. En primer lugar, reducid el empuje lateral al treinta por ciento; a continuación, alinead el eje longitudinal con la baliza gamma; en tercer lugar, desactivad el piloto automático durante la curva orbital; y finalmente, registrad la velocidad de salida antes de cruzar el cinturón de asteroides.",
+      "questions": [
+        {
+          "id": "q1",
+          "pregunta": "¿Alrededor de qué cuerpo celeste se realiza la asistencia gravitacional?",
+          "opciones": ["Titán, luna de Saturno", "Europa, luna helada de Júpiter", "Fobos, luna de Marte"],
+          "correcta": 1,
+          "tipo": "literal"
+        },
+        {
+          "id": "q2",
+          "pregunta": "¿Con qué elemento debe alinearse el eje longitudinal en el segundo paso?",
+          "opciones": ["Con la baliza gamma", "Con el cinturón de asteroides", "Con el panel de energía"],
+          "correcta": 0,
+          "tipo": "instrucciones"
+        },
+        {
+          "id": "q3",
+          "pregunta": "¿Por qué motivo se desactiva el piloto automático durante la curva orbital?",
+          "opciones": ["Para permitir el control manual preciso mientras aprovechan el tirón gravitacional", "Porque el ordenador está apagado", "Para aumentar el peso de la nave"],
+          "correcta": 0,
+          "tipo": "inferencial"
+        }
+      ],
+      "offlineTasks": {
+        "secuencia": [
+          "Reducir el empuje lateral al 30%",
+          "Alinear el eje longitudinal con la baliza gamma",
+          "Desactivar el piloto automático en la curva orbital",
+          "Registrar la velocidad de salida ante el cinturón de asteroides"
+        ],
+        "secuenciaDesordenada": [
+          "Desactivar el piloto automático en la curva orbital",
+          "Reducir el empuje lateral al 30%",
+          "Registrar la velocidad de salida ante el cinturón de asteroides",
+          "Alinear el eje longitudinal con la baliza gamma"
+        ],
+        "verdaderoFalso": [
+          { "enunciado": "El empuje lateral debe reducirse al 30% al inicio.", "correcta": true },
+          { "enunciado": "La maniobra se realiza alrededor del Sol.", "correcta": false },
+          { "enunciado": "Hay que registrar la velocidad antes del cinturón de asteroides.", "correcta": true }
+        ],
+        "instruccionGrafica": "Dibuja la curva de asistencia gravitacional rodeando la luna Europa, pasa por la Baliza Gamma y señala el punto de registro antes de los asteroides.",
+        "mapaTipo": "ruta_orbital",
+        "mapaEtiquetas": ["Empuje 30%", "Luna Europa", "Baliza Gamma", "Cinturón"]
+      }
+    },
+    {
+      "id": "c3_u3",
+      "genre": "micro_relato",
+      "genreLabel": "Micro-relato Literario",
+      "title": "Misión 3: La biblioteca silenciosa de la cápsula Orión",
+      "audioScript": "En la cápsula Orión no viajaban libros de papel por el límite de peso, sino microchips con miles de relatos guardados en una caja de titanio. Cuando una tormenta magnética borró las pantallas digitales durante doce horas, la comandante Vera reunió a los cadetes en círculo. Sin recurrir a ningún dispositivo, reconstruyeron de memoria las historias clásicas compartiendo cada escena por turnos, demostrando que la palabra hablada sobrevive incluso al silencio eléctrico.",
+      "questions": [
+        {
+          "id": "q1",
+          "pregunta": "¿Por qué no llevaban libros de papel en la cápsula Orión?",
+          "opciones": ["Porque estaban prohibidos", "Por el límite de peso de la nave", "Porque se mojaban con facilidad"],
+          "correcta": 1,
+          "tipo": "literal"
+        },
+        {
+          "id": "q2",
+          "pregunta": "¿Qué evento obligó a la tripulación a prescindir de las pantallas durante doce horas?",
+          "opciones": ["Una tormenta magnética", "La falta de interés en la lectura", "Una fuga de oxígeno en el archivo"],
+          "correcta": 0,
+          "tipo": "literal"
+        },
+        {
+          "id": "q3",
+          "pregunta": "¿Cuál es la idea principal que transmite este micro-relato?",
+          "opciones": ["La tradición oral y la memoria colectiva mantienen vivas las historias más allá de la tecnología", "Los microchips son mejores que las personas", "Las tormentas destruyen las naves espaciales"],
+          "correcta": 0,
+          "tipo": "inferencial"
+        }
+      ],
+      "offlineTasks": {
+        "secuencia": [
+          "Los relatos viajan almacenados en microchips por el límite de peso",
+          "Una tormenta magnética apaga las pantallas durante doce horas",
+          "La comandante Vera reúne a los cadetes en círculo",
+          "Reconstruyen las historias de forma oral por turnos"
+        ],
+        "secuenciaDesordenada": [
+          "La comandante Vera reúne a los cadetes en círculo",
+          "Los relatos viajan almacenados en microchips por el límite de peso",
+          "Reconstruyen las historias de forma oral por turnos",
+          "Una tormenta magnética apaga las pantallas durante doce horas"
+        ],
+        "verdaderoFalso": [
+          { "enunciado": "Las pantallas fallaron durante veinticuatro horas.", "correcta": false },
+          { "enunciado": "Los cadetes reconstruyeron los relatos compartiendo turnos de palabra.", "correcta": true },
+          { "enunciado": "La caja de microchips estaba fabricada en titanio.", "correcta": true }
+        ],
+        "instruccionGrafica": "Rodea la Caja de Titanio tachada por la tormenta y numera en círculo del 1 al 4 los asientos de los cadetes para indicar el turno de palabra oral.",
+        "mapaTipo": "plano_estacion",
+        "mapaEtiquetas": ["Caja Titanio", "Tormenta", "Círculo Oral", "Comandante Vera"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,479 @@
+{
+  "entities": {
+    "userProfile": {
+      "title": "UserProfile",
+      "description": "User profile authenticated via Firebase Auth with role and school/classroom scoping",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "apellidos": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "rol": {
+          "type": "string",
+          "enum": [
+            "super_admin",
+            "responsable_institucion",
+            "coordinador_etapa",
+            "profesor",
+            "alumno"
+          ]
+        },
+        "colegioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "aulaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "curso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "activo": {
+          "type": "boolean"
+        },
+        "fechaCreacion": {
+          "type": "string",
+          "maxLength": 40
+        }
+      },
+      "required": ["uid", "nombre", "email", "rol", "activo"]
+    },
+    "classroomActivity": {
+      "title": "ClassroomActivity",
+      "description": "Reading, Oido Maestro and ELEVA activity configuration assigned to a specific classroom",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "aulaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "colegioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "modulo": {
+          "type": "string",
+          "enum": ["eleva", "lectura", "taquitoscopio", "estrategias", "oido_maestro"]
+        },
+        "habilidadEleva": {
+          "type": "string",
+          "enum": [
+            "anticipacion_ocular",
+            "lexico_sustitucion",
+            "articulacion_diccion",
+            "respiracion_entonacion"
+          ]
+        },
+        "curso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "nivelActividad": {
+          "type": "number"
+        },
+        "desbloqueada": {
+          "type": "boolean"
+        },
+        "modoDesbloqueo": {
+          "type": "string",
+          "enum": ["secuencial", "manual", "libre"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "aulaId",
+        "colegioId",
+        "modulo",
+        "curso",
+        "titulo",
+        "nivelActividad",
+        "desbloqueada",
+        "createdAt"
+      ]
+    },
+    "studentProgress": {
+      "title": "StudentProgress",
+      "description": "Reading and listening session progress metrics (zero raw audio; teacher evaluations restricted to staff)",
+      "type": "object",
+      "properties": {
+        "alumnoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "alumnoNombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "colegioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "aulaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "curso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "course": {
+          "type": "number"
+        },
+        "tipoSesion": {
+          "type": "string",
+          "enum": [
+            "eleva",
+            "lectura_adaptativa",
+            "taquitoscopio",
+            "estrategias",
+            "oido_maestro",
+            "salon_juegos",
+            "flash_numerico",
+            "laboratorio_ideal",
+            "oido_matematico",
+            "maestro_numero",
+            "detective_imposibles"
+          ]
+        },
+        "habilidadEleva": {
+          "type": "string",
+          "enum": [
+            "anticipacion_ocular",
+            "lexico_sustitucion",
+            "articulacion_diccion",
+            "respiracion_entonacion"
+          ]
+        },
+        "criterionId": {
+          "type": "string",
+          "enum": ["CE2", "CE3", "CE4", "CE9"]
+        },
+        "modality": {
+          "type": "string",
+          "enum": ["INDIVIDUAL", "COPILOTO"]
+        },
+        "actividadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tituloActividad": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "pcpm": {
+          "type": "number"
+        },
+        "precisionLectura": {
+          "type": "number"
+        },
+        "scoreFinal": {
+          "type": "number"
+        },
+        "tiempoEntrenadoSegundos": {
+          "type": "number"
+        },
+        "palabrasCapturadas": {
+          "type": "array"
+        },
+        "calificacionCurricular": {
+          "type": "string",
+          "enum": ["Verde", "Amarillo", "Naranja", "Rojo"]
+        },
+        "notaDocente": {
+          "type": "number"
+        },
+        "observacionesDocente": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "revisadoPorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "alumnoId",
+        "alumnoNombre",
+        "colegioId",
+        "aulaId",
+        "curso",
+        "course",
+        "tipoSesion",
+        "actividadId",
+        "tituloActividad",
+        "precisionLectura",
+        "scoreFinal",
+        "tiempoEntrenadoSegundos",
+        "calificacionCurricular",
+        "createdAt"
+      ]
+    },
+    "teacherAlert": {
+      "title": "TeacherAlert",
+      "description": "Early reading difficulty alerts readable and resolvable strictly by teachers, stage coordinators, or super_admin",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "alumnoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "alumnoNombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "colegioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "aulaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "curso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "tipo": {
+          "type": "string",
+          "enum": ["fluidez", "precision", "comprension", "auditiva"]
+        },
+        "mensaje": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "gravedad": {
+          "type": "string",
+          "enum": ["alta", "media", "baja"]
+        },
+        "atendida": {
+          "type": "boolean"
+        },
+        "observacionesDocente": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "resueltaPorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "alumnoId",
+        "alumnoNombre",
+        "colegioId",
+        "aulaId",
+        "curso",
+        "tipo",
+        "mensaje",
+        "gravedad",
+        "atendida",
+        "createdAt"
+      ]
+    },
+    "evaluacionFormativa": {
+      "title": "EvaluacionFormativa",
+      "description": "Teacher-owned formative LOMLOE rubric records scoped strictly to owner teacherUid and school staff",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "colegioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "aulaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "alumnoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "criterionId": {
+          "type": "string",
+          "enum": ["CE2", "CE3", "CE4", "CE9"]
+        },
+        "modality": {
+          "type": "string",
+          "enum": ["INDIVIDUAL", "COPILOTO"]
+        },
+        "ciclo": {
+          "type": "number"
+        },
+        "scorePct": {
+          "type": "number"
+        },
+        "acquisitionLevel": {
+          "type": "string",
+          "enum": ["INICIADO", "EN_PROCESO", "ADQUIRIDO"]
+        },
+        "trend": {
+          "type": "string",
+          "enum": ["ASCENDENTE", "ESTABLE", "DESCENDENTE"]
+        },
+        "observaciones": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "teacherUid",
+        "colegioId",
+        "aulaId",
+        "alumnoId",
+        "criterionId",
+        "ciclo",
+        "scorePct",
+        "acquisitionLevel",
+        "trend",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "userProfile",
+      "description": "Authenticated platform user profiles with PII isolated to owner and authorized school staff"
+    },
+    "/classrooms/{aulaId}/activities/{activityId}": {
+      "schema": "classroomActivity",
+      "description": "Activities assigned to each classroom, writable only by profesores, coordinadores or super_admin of that school"
+    },
+    "/progress/{progressId}": {
+      "schema": "studentProgress",
+      "description": "Anti-cheat bounded reading/listening performance records; staff evaluations writable only by profesor/coordinador_etapa/super_admin"
+    },
+    "/evaluacion_formativa/{docId}": {
+      "schema": "evaluacionFormativa",
+      "description": "Formative LOMLOE evaluation records restricted exclusively to owner teacherUid"
+    },
+    "/alerts/{alertId}": {
+      "schema": "teacherAlert",
+      "description": "Classroom reading and listening difficulty alerts readable and modifiable strictly by profesor/coordinador_etapa/super_admin"
+    }
+  }
+}

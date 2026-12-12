@@ -1,0 +1,304 @@
+{
+  "app": {
+    "name": "Oculux Math",
+    "subtitle": "Matemàtiques (1r a 6è de Primària)",
+    "tagline": "Matemàtiques 1r-6è!"
+  },
+  "locale": {
+    "label": "Idioma",
+    "selectorAria": "Selecciona l’idioma de l’aplicació",
+    "es": "Castellà",
+    "eu": "Basc",
+    "ca": "Català",
+    "gl": "Gallec"
+  },
+  "common": {
+    "course": "Curs",
+    "trimester": "Trimestre",
+    "save": "Desa els canvis",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "confirm": "Confirma",
+    "back": "Torna",
+    "next": "Següent",
+    "continue": "Continua",
+    "retry": "Torna-ho a provar",
+    "replay": "Torna a jugar",
+    "start": "Comença",
+    "play": "Juga",
+    "stop": "Atura",
+    "pause": "Pausa",
+    "resume": "Reprèn",
+    "print": "Imprimeix",
+    "verify": "Comprova",
+    "completed": "Completada",
+    "locked": "Bloquejada",
+    "unlocked": "Desbloquejada",
+    "mission": "Missió",
+    "missions": "Missions",
+    "challenge": "Repte",
+    "challenges": "Reptes",
+    "points": "Punts",
+    "coins": "Monedes",
+    "score": "Nota",
+    "attempt": "Intent",
+    "attempts": "Intents",
+    "student": "Alumne/a",
+    "teacher": "Docent",
+    "all": "Tots",
+    "none": "Cap",
+    "loading": "Carregant...",
+    "error": "Error",
+    "success": "Molt bé!",
+    "correct": "Correcte!",
+    "incorrect": "Revisem-ho",
+    "noData": "Encara no hi ha dades registrades."
+  },
+  "header": {
+    "goHome": "Vés a la Pàgina Principal",
+    "alertsTooltip": "Centre d’Alertes Pedagògiques i DUA",
+    "soundMute": "Silencia els efectes de so",
+    "soundEnable": "Activa els efectes de so",
+    "activeSession": "Sessió Activa",
+    "copilotPin": "PIN Copilot",
+    "simulationActive": "Mode simulació actiu",
+    "browsingAs": "Navegant com a",
+    "returnTo": "Torna a",
+    "resetInitialUser": "Restableix el meu usuari inicial",
+    "changeRole": "Canvia el Rol Actiu",
+    "upTo": "Fins a",
+    "activeTag": "Actiu",
+    "changeUser": "Canvia d’Usuari",
+    "directDependents": "Dependents directes",
+    "selectUser": "Selecciona usuari...",
+    "editProfile": "Edita el Perfil i el PIN",
+    "logout": "Tanca la sessió",
+    "aliasOrName": "Àlies / Nom al joc",
+    "firstName": "Nom",
+    "lastName": "Cognoms",
+    "email": "Correu electrònic",
+    "pinLabel": "Codi PIN / Contrasenya",
+    "pinHelper": "Utilitzat per a accés ràpid i autenticació en Mode Copilot.",
+    "roles": {
+      "alumno": "Mode Jugador",
+      "profesor": "Docent / Tutor",
+      "coordinador_etapa": "Coordinador d’Etapa",
+      "responsable_institucion": "Resp. Institució",
+      "super_admin": "Super Admin"
+    },
+    "tabs": {
+      "inicio": "Inici",
+      "eleva": "Saló Jocs",
+      "taquitoscopio": "Flaix Núm.",
+      "estrategias": "Lab. IDEAL",
+      "oido_maestro": "Oïda Mat.",
+      "subo_nivel": "Mestre Núm.",
+      "detective": "Detectiu",
+      "diario": "Bitàcola",
+      "avances": "Els meus Trofeus",
+      "analiticas": "Analítiques",
+      "cuaderno": "Quadern docent",
+      "gestion": "Gestió",
+      "propuestas_curriculares": "Propostes",
+      "json": "Inspector JSON"
+    }
+  },
+  "console": {
+    "menuPrincipal": "Menú Principal",
+    "profe": "Profe",
+    "alumno": "Alumne",
+    "switchToTeacher": "Canvia a Visió Profe",
+    "switchToStudent": "Canvia a Visió Alumne",
+    "workModeShow": "Mostra Modalitat d’Aula (1P / 2P / 3P / 4P)",
+    "workModeHide": "Amaga Modalitat d’Aula",
+    "rhythmConfig": "Configuració del ritme",
+    "exposureTime": "Temps d’exposició",
+    "veryFast": "150 ms (Molt ràpid)",
+    "slow": "1500 ms (Lent)"
+  },
+  "hub": {
+    "welcome": "Hola, {name}!",
+    "exploreSubtitle": "Tria una illa matemàtica per entrenar avui a {course}",
+    "heroTitle": "Aventura Matemàtica CPA",
+    "teacherControlsHint": "Vista docent activa: pots provar qualsevol missió, activar la Visió Profe o obrir el Tauler de Domini.",
+    "diagnosticBannerTitle": "Brúixola Inicial de Matemàtiques",
+    "diagnosticBannerDesc": "Comprova el teu punt de partida en 6 reptes ràpids per ajustar la dificultat de les missions.",
+    "diagnosticStartBtn": "Inicia la Brúixola Inicial",
+    "diagnosticDoneBadge": "Diagnòstic completat",
+    "openModule": "Entra al mòdul",
+    "teacherPanelBtn": "Tauler Docent",
+    "diaryAndBadgesTitle": "Bitàcola i Trofeus",
+    "diaryDesc": "Mapa complet de les 72 missions del curs i insígnies heurístiques.",
+    "trophiesDesc": "Recompenses, ratxes de domini i evolució personal."
+  },
+  "mastery": {
+    "progress": "Progrés de domini",
+    "challengeCounter": "Repte {current} de {total}",
+    "streak": "Ratxa: {count}",
+    "reviewQueue": "Repàs pendent ({count})",
+    "repeatRound": "Ronda de consolidació: corregeix aquest repte",
+    "modes": {
+      "n1Name": "Mode Explorador",
+      "n1Short": "N1 · Guiat",
+      "n1Desc": "Suport visual CPA automàtic i passos guiats.",
+      "n2Name": "Mode Navegant",
+      "n2Short": "N2 · Estàndard",
+      "n2Desc": "Nivell base del curs amb pista visual opcional.",
+      "n3Name": "Mode Capità",
+      "n3Short": "N3 · Repte",
+      "n3Desc": "Exigència més alta i acceleració per domini."
+    },
+    "showVisualHint": "Mostra esquema / pista visual",
+    "visualHintActive": "Pista visual activa",
+    "selfToolHint": "Eina de suport autònom (sense penalització)",
+    "tools": {
+      "base10": "Blocs Base 10",
+      "fractions": "Fraccions i Mixtos",
+      "magnitudes": "Magnituds",
+      "geometrySpace": "Plànol i Espai"
+    },
+    "completedTitle": "Missió Superada!",
+    "completedExplorerTitle": "Missió superada en Mode Explorador!",
+    "completedExplorerSub": "Has completat la missió amb suport guiat. Pots tornar-hi a jugar en mode autònom per millorar la puntuació.",
+    "fastMasteryBadge": "Insígnia: Domini Ràpid",
+    "masteryGradeLabel": "Nota criterial",
+    "accuracyLabel": "Precisió inicial",
+    "autonomousButton": "Torna a jugar en Mode Autònom",
+    "backToMap": "Torna al mapa de missions",
+    "nextMission": "Següent missió"
+  },
+  "cpa": {
+    "concreteTitle": "Concret · Manipula i experimenta",
+    "pictorialTitle": "Pictòric · Representació visual",
+    "abstractTitle": "Abstracte · Notació matemàtica",
+    "base10": {
+      "thousands": "Unitats de miler (UM)",
+      "hundreds": "Centenes (C)",
+      "tens": "Desenes (D)",
+      "units": "Unitats (U)",
+      "decomposition": "Descomposició additiva",
+      "total": "Nombre format"
+    },
+    "numberLine": {
+      "start": "Inici",
+      "target": "Resultat",
+      "jump": "Salt",
+      "reset": "Reinicia salts",
+      "addTen": "+10",
+      "addFive": "+5",
+      "addOne": "+1"
+    },
+    "fractions": {
+      "numerator": "Numerador (parts acolorides)",
+      "denominator": "Denominador (parts iguals)",
+      "wholeParts": "Unitats senceres",
+      "improperNote": "Nombre mixt: {whole} sencer(s) i {num}/{den}",
+      "equivalence": "Equivalència decimal i percentatge"
+    },
+    "clock": {
+      "hours": "Hores",
+      "minutes": "Minuts",
+      "digital": "Rellotge digital",
+      "reading": "Lectura horària"
+    },
+    "measure": {
+      "length": "Cinta mètrica (Longitud)",
+      "mass": "Balança digital (Massa)",
+      "capacity": "Proveta graduada (Capacitat)",
+      "equivalence": "Equivalència"
+    },
+    "geometry": {
+      "base": "Base",
+      "height": "Altura",
+      "area": "Àrea (unitats quadrades)",
+      "perimeter": "Perímetre (contorn)"
+    },
+    "money": {
+      "euros": "Bitllets i monedes (€)",
+      "cents": "Cèntims",
+      "total": "Import total"
+    }
+  },
+  "teacher": {
+    "panelTitle": "Tauler Docent de Domini i Qualificació Adaptativa",
+    "sessionConfig": "Configuració de sessió de l’aula",
+    "retosPerMission": "Reptes per missió (10–20)",
+    "minAccuracy": "% mínim de domini",
+    "diagnosticToggle": "Activa la Brúixola Inicial en començar",
+    "exportCsv": "Exporta registre CSV",
+    "resetProgress": "Reinicia progrés de prova",
+    "tableStudent": "Alumne/a",
+    "tableMission": "Missió",
+    "tableGrade": "Nota LOMLOE",
+    "tableLevel": "Nivell assolit",
+    "tableErrors": "Errors conceptuals",
+    "tableObservation": "Observació per a l’informe"
+  },
+  "oido": {
+    "listenBtn": "Escolta l’enunciat",
+    "replayBtn": "Escolta de nou",
+    "loadingAudio": "Preparant veu...",
+    "speedLabel": "Velocitat",
+    "showTranscript": "Mostra la transcripció",
+    "hideTranscript": "Amaga la transcripció",
+    "notepadTitle": "Bloc de notes matemàtic",
+    "notepadPlaceholder": "Anota aquí els nombres clau, unitats o operacions que escoltis...",
+    "clearNotes": "Neteja el bloc",
+    "printSheet": "Imprimeix fitxa cooperativa",
+    "listensCount": "Escoltes: {count}",
+    "cloudVoiceActive": "Veu neuronal en {lang}"
+  },
+  "ideal": {
+    "phasesTitle": "Resolució en 5 Fases IDEAL",
+    "phaseI": "I · Identificar la pregunta",
+    "phaseD": "D · Dades útils i intruses",
+    "phaseE": "E · Estratègia i esquema visual",
+    "phaseA": "A · Aplicar i calcular",
+    "phaseL": "L · Assoliment i comprovació",
+    "chooseDrawing": "Tria el dibuix o esquema que representa millor el problema",
+    "supportToolsTitle": "Les meves eines visuals",
+    "stepCheck": "Comprova la fase"
+  },
+  "detective": {
+    "verdictQuestion": "Què passa amb aquest problema?",
+    "solvable": "És possible resoldre’l",
+    "missingData": "Falten dades necessàries",
+    "absurd": "Conté una contradicció o absurd",
+    "extraData": "Té dades intruses que no fan falta",
+    "justifyPrompt": "Justifica el teu veredicte seleccionant la raó exacta"
+  },
+  "games": {
+    "shutTheBox": {
+      "rollDice": "Llança els daus",
+      "targetSum": "Suma objectiu",
+      "remainingTiles": "Fitxes per abaixar",
+      "won": "Has tancat totes les fitxes!"
+    },
+    "el99": {
+      "total": "Acumulat actual",
+      "yourHand": "Les teves cartes",
+      "limit": "Sense passar de 99"
+    },
+    "sudoku": {
+      "magicSum": "Suma màgica",
+      "clearCell": "Esborra casella",
+      "checkBoard": "Comprova el tauler"
+    },
+    "tangram": {
+      "rotate": "Gira 45°",
+      "placePiece": "Col·loca peça",
+      "silhouette": "Silueta objectiu"
+    },
+    "classify": {
+      "ascending": "De menor a major",
+      "descending": "De major a menor",
+      "checkOrder": "Comprova l’ordre"
+    }
+  },
+  "modals": {
+    "loginTitle": "Accés a Oculux Math",
+    "teacherGateTitle": "Accés Docent",
+    "alertsTitle": "Alertes Primerenques DUA",
+    "duaSettingsTitle": "Ajustaments d’Accessibilitat DUA"
+  }
+}

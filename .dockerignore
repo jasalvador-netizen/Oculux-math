@@ -1,0 +1,9 @@
+.git
+.aistudio
+node_modules/.vite
+*.log
+.DS_Store
+coverage
+.env
+.env.*
+!.env.example

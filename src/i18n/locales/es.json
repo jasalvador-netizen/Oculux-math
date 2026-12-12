@@ -1,0 +1,304 @@
+{
+  "app": {
+    "name": "Oculux Math",
+    "subtitle": "Matemáticas (1.º a 6.º Primaria)",
+    "tagline": "¡Matemáticas 1.º-6.º!"
+  },
+  "locale": {
+    "label": "Idioma",
+    "selectorAria": "Seleccionar idioma de la aplicación",
+    "es": "Castellano",
+    "eu": "Euskara",
+    "ca": "Català",
+    "gl": "Galego"
+  },
+  "common": {
+    "course": "Curso",
+    "trimester": "Trimestre",
+    "save": "Guardar cambios",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "back": "Volver",
+    "next": "Siguiente",
+    "continue": "Continuar",
+    "retry": "Reintentar",
+    "replay": "Volver a jugar",
+    "start": "Empezar",
+    "play": "Jugar",
+    "stop": "Detener",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "print": "Imprimir",
+    "verify": "Comprobar",
+    "completed": "Completada",
+    "locked": "Bloqueada",
+    "unlocked": "Desbloqueada",
+    "mission": "Misión",
+    "missions": "Misiones",
+    "challenge": "Reto",
+    "challenges": "Retos",
+    "points": "Puntos",
+    "coins": "Monedas",
+    "score": "Nota",
+    "attempt": "Intento",
+    "attempts": "Intentos",
+    "student": "Alumno/a",
+    "teacher": "Docente",
+    "all": "Todos",
+    "none": "Ninguno",
+    "loading": "Cargando...",
+    "error": "Error",
+    "success": "¡Muy bien!",
+    "correct": "¡Correcto!",
+    "incorrect": "Vamos a revisarlo",
+    "noData": "Sin datos registrados todavía."
+  },
+  "header": {
+    "goHome": "Ir a la Página Principal",
+    "alertsTooltip": "Centro de Alertas Pedagógicas y DUA",
+    "soundMute": "Silenciar efectos de sonido",
+    "soundEnable": "Activar efectos de sonido",
+    "activeSession": "Sesión Activa",
+    "copilotPin": "PIN Copiloto",
+    "simulationActive": "Modo simulación activo",
+    "browsingAs": "Navegando como",
+    "returnTo": "Volver a",
+    "resetInitialUser": "Restablecer mi usuario inicial",
+    "changeRole": "Cambiar Rol Activo",
+    "upTo": "Hasta",
+    "activeTag": "Activo",
+    "changeUser": "Cambiar de Usuario",
+    "directDependents": "Dependientes directos",
+    "selectUser": "Seleccionar usuario...",
+    "editProfile": "Editar Perfil y PIN",
+    "logout": "Cerrar sesión",
+    "aliasOrName": "Alias / Nombre en el juego",
+    "firstName": "Nombre",
+    "lastName": "Apellidos",
+    "email": "Correo Electrónico / Email",
+    "pinLabel": "Código PIN / Contraseña",
+    "pinHelper": "Utilizado para acceso rápido y autenticación en Modo Copiloto.",
+    "roles": {
+      "alumno": "Modo Jugador",
+      "profesor": "Docente / Tutor",
+      "coordinador_etapa": "Coordinador de Etapa",
+      "responsable_institucion": "Resp. Institución",
+      "super_admin": "Super Admin"
+    },
+    "tabs": {
+      "inicio": "Inicio",
+      "eleva": "Salón Juegos",
+      "taquitoscopio": "Flash Núm.",
+      "estrategias": "Lab. IDEAL",
+      "oido_maestro": "Oído Mat.",
+      "subo_nivel": "Maestro Núm.",
+      "detective": "Detective",
+      "diario": "Bitácora",
+      "avances": "Mis Trofeos",
+      "analiticas": "Analíticas",
+      "cuaderno": "Cuaderno docente",
+      "gestion": "Gestión",
+      "propuestas_curriculares": "Propuestas",
+      "json": "Inspector JSON"
+    }
+  },
+  "console": {
+    "menuPrincipal": "Menú Principal",
+    "profe": "Profe",
+    "alumno": "Alumno",
+    "switchToTeacher": "Cambiar a Visión Profe",
+    "switchToStudent": "Cambiar a Visión Alumno",
+    "workModeShow": "Mostrar Modalidad de Aula (1P / 2P / 3P / 4P)",
+    "workModeHide": "Ocultar Modalidad de Aula",
+    "rhythmConfig": "Configuración de ritmo",
+    "exposureTime": "Tiempo de exposición",
+    "veryFast": "150 ms (Muy rápido)",
+    "slow": "1500 ms (Lento)"
+  },
+  "hub": {
+    "welcome": "¡Hola, {name}!",
+    "exploreSubtitle": "Elige una isla matemática para entrenar hoy en {course}",
+    "heroTitle": "Aventura Matemática CPA",
+    "teacherControlsHint": "Vista docente activa: puedes probar cualquier misión, activar la Visión Profe o abrir el Panel de Maestría.",
+    "diagnosticBannerTitle": "Brújula Inicial de Matemáticas",
+    "diagnosticBannerDesc": "Comprueba tu punto de partida en 6 retos rápidos para ajustar la dificultad de tus misiones.",
+    "diagnosticStartBtn": "Iniciar Brújula Inicial",
+    "diagnosticDoneBadge": "Diagnóstico completado",
+    "openModule": "Entrar al módulo",
+    "teacherPanelBtn": "Panel Docente",
+    "diaryAndBadgesTitle": "Bitácora y Trofeos",
+    "diaryDesc": "Mapa completo de las 72 misiones del curso e insignias heurísticas.",
+    "trophiesDesc": "Recompensas, rachas de dominio y evolución personal."
+  },
+  "mastery": {
+    "progress": "Progreso de dominio",
+    "challengeCounter": "Reto {current} de {total}",
+    "streak": "Racha: {count}",
+    "reviewQueue": "Repaso pendiente ({count})",
+    "repeatRound": "Ronda de consolidación: corrige este reto",
+    "modes": {
+      "n1Name": "Modo Explorador",
+      "n1Short": "N1 · Guiado",
+      "n1Desc": "Apoyo visual CPA automático y pasos guiados.",
+      "n2Name": "Modo Navegante",
+      "n2Short": "N2 · Estándar",
+      "n2Desc": "Nivel base del curso con pista visual opcional.",
+      "n3Name": "Modo Capitán",
+      "n3Short": "N3 · Desafío",
+      "n3Desc": "Mayor exigencia y aceleración por dominio."
+    },
+    "showVisualHint": "Ver esquema / pista visual",
+    "visualHintActive": "Pista visual activa",
+    "selfToolHint": "Herramienta de apoyo autónomo (sin penalización)",
+    "tools": {
+      "base10": "Bloques Base 10",
+      "fractions": "Fracciones y Mixtos",
+      "magnitudes": "Magnitudes",
+      "geometrySpace": "Plano y Espacio"
+    },
+    "completedTitle": "¡Misión Superada!",
+    "completedExplorerTitle": "¡Misión superada en Modo Explorador!",
+    "completedExplorerSub": "Has completado la misión con apoyo guiado. Puedes rejugarla en modo autónomo para mejorar tu puntuación.",
+    "fastMasteryBadge": "Insignia: Dominio Rápido",
+    "masteryGradeLabel": "Nota criterial",
+    "accuracyLabel": "Precisión inicial",
+    "autonomousButton": "Rejugar para Modo Autónomo",
+    "backToMap": "Volver al mapa de misiones",
+    "nextMission": "Siguiente misión"
+  },
+  "cpa": {
+    "concreteTitle": "Concreto · Manipula y experimenta",
+    "pictorialTitle": "Pictórico · Representación visual",
+    "abstractTitle": "Abstracto · Notación matemática",
+    "base10": {
+      "thousands": "Unidades de millar (M)",
+      "hundreds": "Centenas (C)",
+      "tens": "Decenas (D)",
+      "units": "Unidades (U)",
+      "decomposition": "Descomposición aditiva",
+      "total": "Número formado"
+    },
+    "numberLine": {
+      "start": "Inicio",
+      "target": "Resultado",
+      "jump": "Salto",
+      "reset": "Reiniciar saltos",
+      "addTen": "+10",
+      "addFive": "+5",
+      "addOne": "+1"
+    },
+    "fractions": {
+      "numerator": "Numerador (partes coloreadas)",
+      "denominator": "Denominador (partes iguales)",
+      "wholeParts": "Unidades enteras",
+      "improperNote": "Número mixto: {whole} entero(s) y {num}/{den}",
+      "equivalence": "Equivalencia decimal y porcentaje"
+    },
+    "clock": {
+      "hours": "Horas",
+      "minutes": "Minutos",
+      "digital": "Reloj digital",
+      "reading": "Lectura horaria"
+    },
+    "measure": {
+      "length": "Cinta métrica (Longitud)",
+      "mass": "Balanza digital (Masa)",
+      "capacity": "Probeta graduada (Capacidad)",
+      "equivalence": "Equivalencia"
+    },
+    "geometry": {
+      "base": "Base",
+      "height": "Altura",
+      "area": "Área (unidades cuadradas)",
+      "perimeter": "Perímetro (contorno)"
+    },
+    "money": {
+      "euros": "Billetes y monedas (€)",
+      "cents": "Céntimos",
+      "total": "Importe total"
+    }
+  },
+  "teacher": {
+    "panelTitle": "Panel Docente de Maestría y Calificación Adaptativa",
+    "sessionConfig": "Configuración de sesión del aula",
+    "retosPerMission": "Retos por misión (10–20)",
+    "minAccuracy": "% mínimo de dominio",
+    "diagnosticToggle": "Activar Brújula Inicial al empezar",
+    "exportCsv": "Exportar registro CSV",
+    "resetProgress": "Reiniciar progreso de prueba",
+    "tableStudent": "Alumno/a",
+    "tableMission": "Misión",
+    "tableGrade": "Nota LOMLOE",
+    "tableLevel": "Nivel alcanzado",
+    "tableErrors": "Errores conceptuales",
+    "tableObservation": "Observación para boletín"
+  },
+  "oido": {
+    "listenBtn": "Escuchar enunciado",
+    "replayBtn": "Escuchar de nuevo",
+    "loadingAudio": "Preparando voz...",
+    "speedLabel": "Velocidad",
+    "showTranscript": "Ver transcripción",
+    "hideTranscript": "Ocultar transcripción",
+    "notepadTitle": "Bloc de notas matemático",
+    "notepadPlaceholder": "Anota aquí los números clave, unidades u operaciones que escuches...",
+    "clearNotes": "Limpiar bloc",
+    "printSheet": "Imprimir ficha cooperativa",
+    "listensCount": "Escuchas: {count}",
+    "cloudVoiceActive": "Voz neuronal en {lang}"
+  },
+  "ideal": {
+    "phasesTitle": "Resolución en 5 Fases IDEAL",
+    "phaseI": "I · Identificar la pregunta",
+    "phaseD": "D · Datos útiles e intrusos",
+    "phaseE": "E · Estrategia y esquema visual",
+    "phaseA": "A · Aplicar y calcular",
+    "phaseL": "L · Logro y comprobación",
+    "chooseDrawing": "Elige el dibujo o esquema que representa mejor el problema",
+    "supportToolsTitle": "Mis herramientas visuales",
+    "stepCheck": "Comprobar fase"
+  },
+  "detective": {
+    "verdictQuestion": "¿Qué ocurre con este problema?",
+    "solvable": "Es posible resolverlo",
+    "missingData": "Faltan datos necesarios",
+    "absurd": "Contiene una contradicción o absurdo",
+    "extraData": "Tiene datos intrusos que no hacen falta",
+    "justifyPrompt": "Justifica tu veredicto seleccionando la razón exacta"
+  },
+  "games": {
+    "shutTheBox": {
+      "rollDice": "Lanzar dados",
+      "targetSum": "Suma objetivo",
+      "remainingTiles": "Fichas por bajar",
+      "won": "¡Has cerrado todas las fichas!"
+    },
+    "el99": {
+      "total": "Acumulado actual",
+      "yourHand": "Tus cartas",
+      "limit": "Sin pasarse de 99"
+    },
+    "sudoku": {
+      "magicSum": "Suma mágica",
+      "clearCell": "Borrar casilla",
+      "checkBoard": "Comprobar tablero"
+    },
+    "tangram": {
+      "rotate": "Girar 45°",
+      "placePiece": "Colocar pieza",
+      "silhouette": "Silueta objetivo"
+    },
+    "classify": {
+      "ascending": "Menor a mayor",
+      "descending": "Mayor a menor",
+      "checkOrder": "Comprobar orden"
+    }
+  },
+  "modals": {
+    "loginTitle": "Acceso a Oculux Math",
+    "teacherGateTitle": "Acceso Docente",
+    "alertsTitle": "Alertas Tempranas DUA",
+    "duaSettingsTitle": "Ajustes de Accesibilidad DUA"
+  }
+}

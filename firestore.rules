@@ -1,0 +1,734 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -----------------------------------------------------------------
+    // PILLAR 0: Default-Deny Global Catch-All (Zero-Trust)
+    // -----------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------
+    // Global Hardened Primitives & ABAC Helpers
+    // -----------------------------------------------------------------
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdminEmail() {
+      return isVerifiedUser() &&
+        request.auth.token.email in [
+          'jasalvador@lasalle.es',
+          'jasalvador@lasallemontemolin.es'
+        ];
+    }
+
+    function userProfileExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isSuperAdmin() {
+      return isSuperAdminEmail() || (
+        isSignedIn() &&
+        userProfileExists() &&
+        getUserProfile().activo == true &&
+        getUserProfile().rol == 'super_admin'
+      );
+    }
+
+    function isStaffForSchool(colegioId) {
+      return isSignedIn() && (
+        isSuperAdmin() || (
+          userProfileExists() &&
+          getUserProfile().activo == true &&
+          getUserProfile().colegioId == colegioId &&
+          getUserProfile().rol in [
+            'profesor',
+            'coordinador_etapa',
+            'responsable_institucion',
+            'super_admin'
+          ]
+        )
+      );
+    }
+
+    // Roles docentes y directivos estrictamente autorizados para evaluar progreso,
+    // gestionar alertas y modificar configuraciones pedagógicas del aula.
+    function isTeacherOrCoordinatorOrAdmin(colegioId) {
+      return isSignedIn() && (
+        isSuperAdmin() || (
+          userProfileExists() &&
+          getUserProfile().activo == true &&
+          getUserProfile().colegioId == colegioId &&
+          getUserProfile().rol in [
+            'profesor',
+            'coordinador_etapa',
+            'super_admin'
+          ]
+        )
+      );
+    }
+
+    function isStudentInClassroom(aulaId) {
+      return isSignedIn() &&
+        userProfileExists() &&
+        getUserProfile().activo == true &&
+        getUserProfile().aulaId == aulaId;
+    }
+
+    // -----------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap & Boundary Guards)
+    // -----------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'nombre', 'email', 'rol', 'activo']) &&
+        data.keys().hasOnly([
+          'uid',
+          'nombre',
+          'apellidos',
+          'email',
+          'rol',
+          'colegioId',
+          'aulaId',
+          'curso',
+          'avatar',
+          'activo',
+          'fechaCreacion'
+        ]) &&
+        isValidId(data.uid) &&
+        data.nombre is string &&
+        data.nombre.size() >= 1 &&
+        data.nombre.size() <= 80 &&
+        (!('apellidos' in data) || (data.apellidos is string && data.apellidos.size() <= 100)) &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.rol in [
+          'super_admin',
+          'responsable_institucion',
+          'coordinador_etapa',
+          'profesor',
+          'alumno'
+        ] &&
+        (!('colegioId' in data) || isValidId(data.colegioId)) &&
+        (!('aulaId' in data) || isValidId(data.aulaId)) &&
+        (!('curso' in data) || (data.curso is string && data.curso.size() <= 40)) &&
+        (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 32)) &&
+        data.activo is bool &&
+        (!('fechaCreacion' in data) || (data.fechaCreacion is string && data.fechaCreacion.size() <= 40));
+    }
+
+    function isValidClassroomActivity(data, aulaId) {
+      return data.keys().hasAll([
+          'id',
+          'aulaId',
+          'colegioId',
+          'modulo',
+          'curso',
+          'titulo',
+          'nivelActividad',
+          'desbloqueada',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'aulaId',
+          'colegioId',
+          'modulo',
+          'habilidadEleva',
+          'curso',
+          'titulo',
+          'nivelActividad',
+          'desbloqueada',
+          'modoDesbloqueo',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.aulaId) &&
+        data.aulaId == aulaId &&
+        isValidId(data.colegioId) &&
+        data.modulo in ['eleva', 'lectura', 'taquitoscopio', 'estrategias', 'oido_maestro'] &&
+        (!('habilidadEleva' in data) || data.habilidadEleva in [
+          'anticipacion_ocular',
+          'lexico_sustitucion',
+          'articulacion_diccion',
+          'respiracion_entonacion'
+        ]) &&
+        data.curso is string &&
+        data.curso.size() >= 1 &&
+        data.curso.size() <= 40 &&
+        data.titulo is string &&
+        data.titulo.size() >= 1 &&
+        data.titulo.size() <= 160 &&
+        data.nivelActividad is number &&
+        data.nivelActividad >= 1 &&
+        data.nivelActividad <= 16 &&
+        data.desbloqueada is bool &&
+        (!('modoDesbloqueo' in data) || data.modoDesbloqueo in ['secuencial', 'manual', 'libre']) &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidProgressCreate(data) {
+      return data.keys().hasAll([
+          'alumnoId',
+          'alumnoNombre',
+          'colegioId',
+          'aulaId',
+          'curso',
+          'course',
+          'tipoSesion',
+          'actividadId',
+          'tituloActividad',
+          'precisionLectura',
+          'scoreFinal',
+          'tiempoEntrenadoSegundos',
+          'calificacionCurricular',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'alumnoId',
+          'alumnoNombre',
+          'colegioId',
+          'aulaId',
+          'curso',
+          'course',
+          'tipoSesion',
+          'habilidadEleva',
+          'criterionId',
+          'modality',
+          'actividadId',
+          'tituloActividad',
+          'pcpm',
+          'precisionLectura',
+          'scoreFinal',
+          'tiempoEntrenadoSegundos',
+          'palabrasCapturadas',
+          'calificacionCurricular',
+          'createdAt'
+        ]) &&
+        isValidId(data.alumnoId) &&
+        data.alumnoId == request.auth.uid &&
+        data.alumnoNombre is string &&
+        data.alumnoNombre.size() >= 1 &&
+        data.alumnoNombre.size() <= 80 &&
+        isValidId(data.colegioId) &&
+        isValidId(data.aulaId) &&
+        data.curso is string &&
+        data.curso.size() >= 1 &&
+        data.curso.size() <= 40 &&
+        data.course is number &&
+        data.course >= 1 &&
+        data.course <= 6 &&
+        data.tipoSesion in [
+          'eleva',
+          'lectura_adaptativa',
+          'taquitoscopio',
+          'estrategias',
+          'oido_maestro',
+          'salon_juegos',
+          'flash_numerico',
+          'laboratorio_ideal',
+          'oido_matematico',
+          'maestro_numero',
+          'detective_imposibles'
+        ] &&
+        (!('criterionId' in data) || data.criterionId in ['CE2', 'CE3', 'CE4', 'CE9']) &&
+        (!('modality' in data) || data.modality in ['INDIVIDUAL', 'COPILOTO']) &&
+        (
+          data.tipoSesion != 'oido_maestro' ||
+          (
+            (!('criterionId' in data) || data.criterionId == 'CE2') &&
+            (!('modality' in data) || data.modality in ['INDIVIDUAL', 'COPILOTO'])
+          )
+        ) &&
+        (
+          data.tipoSesion != 'eleva' ||
+          (
+            'habilidadEleva' in data &&
+            data.habilidadEleva in [
+              'anticipacion_ocular',
+              'lexico_sustitucion',
+              'articulacion_diccion',
+              'respiracion_entonacion'
+            ]
+          )
+        ) &&
+        (
+          !('habilidadEleva' in data) ||
+          data.habilidadEleva in [
+            'anticipacion_ocular',
+            'lexico_sustitucion',
+            'articulacion_diccion',
+            'respiracion_entonacion'
+          ]
+        ) &&
+        data.actividadId is string &&
+        data.actividadId.size() >= 1 &&
+        data.actividadId.size() <= 80 &&
+        data.tituloActividad is string &&
+        data.tituloActividad.size() >= 1 &&
+        data.tituloActividad.size() <= 160 &&
+        // Reglas Anti-Cheat: lectura oral exige pcpm fisiológico y palabrasCapturadas acotadas; matemáticas valida rangos propios
+        (
+          data.tipoSesion in [
+            'salon_juegos',
+            'flash_numerico',
+            'laboratorio_ideal',
+            'oido_matematico',
+            'maestro_numero',
+            'detective_imposibles'
+          ]
+            ? (
+                (!('pcpm' in data) || (data.pcpm is number && data.pcpm >= 0 && data.pcpm <= 300)) &&
+                (!('palabrasCapturadas' in data) || (
+                  data.palabrasCapturadas is list &&
+                  data.palabrasCapturadas.size() <= 25 &&
+                  (
+                    data.palabrasCapturadas.size() == 0 ||
+                    (data.palabrasCapturadas[0] is string && data.palabrasCapturadas[0].size() <= 40)
+                  )
+                ))
+              )
+            : (
+                'pcpm' in data &&
+                data.pcpm is number &&
+                data.pcpm >= 10 &&
+                data.pcpm <= (80 + (data.course * 25)) &&
+                'palabrasCapturadas' in data &&
+                data.palabrasCapturadas is list &&
+                data.palabrasCapturadas.size() <= 25 &&
+                (
+                  data.palabrasCapturadas.size() == 0 ||
+                  (data.palabrasCapturadas[0] is string && data.palabrasCapturadas[0].size() <= 40)
+                )
+              )
+        ) &&
+        data.precisionLectura is number &&
+        data.precisionLectura >= 0 &&
+        data.precisionLectura <= 100 &&
+        data.scoreFinal is number &&
+        data.scoreFinal >= 0 &&
+        data.scoreFinal <= 5000 &&
+        data.tiempoEntrenadoSegundos is number &&
+        data.tiempoEntrenadoSegundos >= 1 &&
+        data.tiempoEntrenadoSegundos <= 3600 &&
+        data.calificacionCurricular in ['Verde', 'Amarillo', 'Naranja', 'Rojo'] &&
+        data.createdAt == request.time;
+    }
+
+    function isValidProgressStaffUpdate(newData, oldData) {
+      return newData.keys().hasOnly([
+          'alumnoId',
+          'alumnoNombre',
+          'colegioId',
+          'aulaId',
+          'curso',
+          'course',
+          'tipoSesion',
+          'habilidadEleva',
+          'criterionId',
+          'modality',
+          'actividadId',
+          'tituloActividad',
+          'pcpm',
+          'precisionLectura',
+          'scoreFinal',
+          'tiempoEntrenadoSegundos',
+          'palabrasCapturadas',
+          'calificacionCurricular',
+          'notaDocente',
+          'observacionesDocente',
+          'revisadoPorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        newData.alumnoId == oldData.alumnoId &&
+        newData.colegioId == oldData.colegioId &&
+        newData.aulaId == oldData.aulaId &&
+        newData.tipoSesion == oldData.tipoSesion &&
+        newData.actividadId == oldData.actividadId &&
+        newData.createdAt == oldData.createdAt &&
+        (!('course' in oldData) || newData.course == oldData.course) &&
+        (!('criterionId' in oldData) || newData.criterionId == oldData.criterionId) &&
+        (!('modality' in oldData) || newData.modality == oldData.modality) &&
+        newData.diff(oldData).affectedKeys().hasOnly([
+          'calificacionCurricular',
+          'notaDocente',
+          'observacionesDocente',
+          'revisadoPorUid',
+          'updatedAt'
+        ]) &&
+        newData.calificacionCurricular in ['Verde', 'Amarillo', 'Naranja', 'Rojo'] &&
+        (!('notaDocente' in newData) || (newData.notaDocente is number && newData.notaDocente >= 0 && newData.notaDocente <= 10)) &&
+        (!('observacionesDocente' in newData) || (newData.observacionesDocente is string && newData.observacionesDocente.size() <= 600)) &&
+        (!('revisadoPorUid' in newData) || (isValidId(newData.revisadoPorUid) && newData.revisadoPorUid == request.auth.uid)) &&
+        newData.updatedAt == request.time;
+    }
+
+    function isValidAlertCreate(data) {
+      return data.keys().hasAll([
+          'id',
+          'alumnoId',
+          'alumnoNombre',
+          'colegioId',
+          'aulaId',
+          'curso',
+          'tipo',
+          'mensaje',
+          'gravedad',
+          'atendida',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'alumnoId',
+          'alumnoNombre',
+          'colegioId',
+          'aulaId',
+          'curso',
+          'tipo',
+          'mensaje',
+          'gravedad',
+          'atendida',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.alumnoId) &&
+        data.alumnoNombre is string &&
+        data.alumnoNombre.size() >= 1 &&
+        data.alumnoNombre.size() <= 80 &&
+        isValidId(data.colegioId) &&
+        isValidId(data.aulaId) &&
+        data.curso is string &&
+        data.curso.size() >= 1 &&
+        data.curso.size() <= 40 &&
+        data.tipo in ['fluidez', 'precision', 'comprension', 'auditiva'] &&
+        data.mensaje is string &&
+        data.mensaje.size() >= 1 &&
+        data.mensaje.size() <= 400 &&
+        data.gravedad in ['alta', 'media', 'baja'] &&
+        data.atendida is bool &&
+        data.createdAt == request.time;
+    }
+
+    function isValidAlertStaffUpdate(newData, oldData) {
+      return newData.keys().hasOnly([
+          'id',
+          'alumnoId',
+          'alumnoNombre',
+          'colegioId',
+          'aulaId',
+          'curso',
+          'tipo',
+          'mensaje',
+          'gravedad',
+          'atendida',
+          'observacionesDocente',
+          'resueltaPorUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        newData.id == oldData.id &&
+        newData.alumnoId == oldData.alumnoId &&
+        newData.colegioId == oldData.colegioId &&
+        newData.aulaId == oldData.aulaId &&
+        newData.createdAt == oldData.createdAt &&
+        newData.diff(oldData).affectedKeys().hasOnly([
+          'atendida',
+          'observacionesDocente',
+          'resueltaPorUid',
+          'updatedAt'
+        ]) &&
+        newData.atendida is bool &&
+        (!('observacionesDocente' in newData) || (newData.observacionesDocente is string && newData.observacionesDocente.size() <= 600)) &&
+        (!('resueltaPorUid' in newData) || (isValidId(newData.resueltaPorUid) && newData.resueltaPorUid == request.auth.uid)) &&
+        newData.updatedAt == request.time;
+    }
+
+    function isValidEvaluacionFormativa(data, docId) {
+      return data.keys().hasAll([
+          'id',
+          'teacherUid',
+          'colegioId',
+          'aulaId',
+          'alumnoId',
+          'criterionId',
+          'ciclo',
+          'scorePct',
+          'acquisitionLevel',
+          'trend',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'teacherUid',
+          'colegioId',
+          'aulaId',
+          'alumnoId',
+          'criterionId',
+          'modality',
+          'ciclo',
+          'scorePct',
+          'acquisitionLevel',
+          'trend',
+          'observaciones',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == docId &&
+        isValidId(data.teacherUid) &&
+        isValidId(data.colegioId) &&
+        isValidId(data.aulaId) &&
+        isValidId(data.alumnoId) &&
+        data.criterionId in ['CE2', 'CE3', 'CE4', 'CE9'] &&
+        (!('modality' in data) || data.modality in ['INDIVIDUAL', 'COPILOTO']) &&
+        (data.criterionId != 'CE2' || !('modality' in data) || data.modality in ['INDIVIDUAL', 'COPILOTO']) &&
+        data.ciclo is number &&
+        data.ciclo >= 1 &&
+        data.ciclo <= 3 &&
+        data.scorePct is number &&
+        data.scorePct >= 0 &&
+        data.scorePct <= 100 &&
+        data.acquisitionLevel in ['INICIADO', 'EN_PROCESO', 'ADQUIRIDO'] &&
+        data.trend in ['ASCENDENTE', 'ESTABLE', 'DESCENDENTE'] &&
+        (!('observaciones' in data) || (data.observaciones is string && data.observaciones.size() <= 600)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -----------------------------------------------------------------
+    // /users/{userId}: PII aislado al propio usuario o personal docente del colegio
+    // -----------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() &&
+        isValidId(userId) &&
+        (
+          request.auth.uid == userId ||
+          isSuperAdmin() ||
+          ('colegioId' in existing() && existing().colegioId is string && isStaffForSchool(existing().colegioId))
+        );
+
+      allow list: if isSignedIn() && (
+        isSuperAdmin() ||
+        ('colegioId' in resource.data && resource.data.colegioId is string && isStaffForSchool(resource.data.colegioId))
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        (
+          isSuperAdmin() ||
+          (userId == request.auth.uid && incoming().rol == 'alumno')
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        (
+          isSuperAdmin() ||
+          (
+            request.auth.uid == userId &&
+            incoming().rol == existing().rol &&
+            incoming().activo == existing().activo &&
+            (!('colegioId' in existing()) || incoming().colegioId == existing().colegioId) &&
+            (!('aulaId' in existing()) || incoming().aulaId == existing().aulaId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'apellidos', 'curso', 'avatar'])
+          )
+        );
+
+      allow delete: if isSuperAdmin() && isValidId(userId);
+    }
+
+    // -----------------------------------------------------------------
+    // /classrooms/{aulaId}/activities/{activityId}: Actividades asignadas al aulaId
+    // Solo profesor, coordinador_etapa o super_admin pueden crear/editar/borrar
+    // -----------------------------------------------------------------
+    match /classrooms/{aulaId}/activities/{activityId} {
+      allow get: if isSignedIn() &&
+        isValidId(aulaId) &&
+        isValidId(activityId) &&
+        (
+          isStudentInClassroom(aulaId) ||
+          isTeacherOrCoordinatorOrAdmin(existing().colegioId)
+        );
+
+      allow list: if isSignedIn() &&
+        isValidId(aulaId) &&
+        (
+          isStudentInClassroom(aulaId) ||
+          isTeacherOrCoordinatorOrAdmin(resource.data.colegioId)
+        );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(aulaId) &&
+        isValidId(activityId) &&
+        isValidClassroomActivity(incoming(), aulaId) &&
+        incoming().createdAt == request.time &&
+        isTeacherOrCoordinatorOrAdmin(incoming().colegioId);
+
+      allow update: if isVerifiedUser() &&
+        isValidId(aulaId) &&
+        isValidId(activityId) &&
+        isValidClassroomActivity(incoming(), aulaId) &&
+        incoming().id == existing().id &&
+        incoming().aulaId == existing().aulaId &&
+        incoming().colegioId == existing().colegioId &&
+        incoming().createdAt == existing().createdAt &&
+        isTeacherOrCoordinatorOrAdmin(existing().colegioId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'titulo',
+          'desbloqueada',
+          'modoDesbloqueo',
+          'nivelActividad',
+          'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(aulaId) &&
+        isValidId(activityId) &&
+        isTeacherOrCoordinatorOrAdmin(existing().colegioId);
+    }
+
+    // -----------------------------------------------------------------
+    // /progress/{progressId}: Métricas validadas anti-cheat + evaluaciones docentes
+    // -----------------------------------------------------------------
+    match /progress/{progressId} {
+      allow get: if isSignedIn() &&
+        isValidId(progressId) &&
+        (
+          existing().alumnoId == request.auth.uid ||
+          isTeacherOrCoordinatorOrAdmin(existing().colegioId)
+        );
+
+      allow list: if isSignedIn() && (
+        resource.data.alumnoId == request.auth.uid ||
+        isTeacherOrCoordinatorOrAdmin(resource.data.colegioId)
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(progressId) &&
+        isValidProgressCreate(incoming());
+
+      allow update: if isVerifiedUser() &&
+        isValidId(progressId) &&
+        isTeacherOrCoordinatorOrAdmin(existing().colegioId) &&
+        isValidProgressStaffUpdate(incoming(), existing());
+
+      allow delete: if isSuperAdmin() && isValidId(progressId);
+    }
+
+    // -----------------------------------------------------------------
+    // /evaluacion_formativa/{docId}: Restringido exclusivamente al teacherUid propietario del aula
+    // -----------------------------------------------------------------
+    match /evaluacion_formativa/{docId} {
+      allow get: if isSignedIn() &&
+        isValidId(docId) &&
+        (
+          isSuperAdmin() ||
+          (
+            existing().teacherUid == request.auth.uid &&
+            isTeacherOrCoordinatorOrAdmin(existing().colegioId)
+          )
+        );
+
+      allow list: if isSignedIn() && (
+        isSuperAdmin() ||
+        (
+          resource.data.teacherUid == request.auth.uid &&
+          isTeacherOrCoordinatorOrAdmin(resource.data.colegioId)
+        )
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidEvaluacionFormativa(incoming(), docId) &&
+        incoming().teacherUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isTeacherOrCoordinatorOrAdmin(incoming().colegioId);
+
+      allow update: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidEvaluacionFormativa(incoming(), docId) &&
+        existing().teacherUid == request.auth.uid &&
+        incoming().teacherUid == existing().teacherUid &&
+        incoming().id == existing().id &&
+        incoming().colegioId == existing().colegioId &&
+        incoming().aulaId == existing().aulaId &&
+        incoming().alumnoId == existing().alumnoId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isTeacherOrCoordinatorOrAdmin(existing().colegioId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'criterionId',
+          'modality',
+          'ciclo',
+          'scorePct',
+          'acquisitionLevel',
+          'trend',
+          'observaciones',
+          'updatedAt'
+        ]);
+
+      allow delete: if isSuperAdmin() && isValidId(docId);
+    }
+
+    // -----------------------------------------------------------------
+    // /alerts/{alertId}: Alertas tempranas restringidas a profesorado y dirección
+    // -----------------------------------------------------------------
+    match /alerts/{alertId} {
+      allow get: if isSignedIn() &&
+        isValidId(alertId) &&
+        isTeacherOrCoordinatorOrAdmin(existing().colegioId);
+
+      allow list: if isSignedIn() &&
+        isTeacherOrCoordinatorOrAdmin(resource.data.colegioId);
+
+      allow create: if isSignedIn() &&
+        isValidId(alertId) &&
+        isValidAlertCreate(incoming()) &&
+        (
+          (incoming().alumnoId == request.auth.uid && incoming().atendida == false) ||
+          (isVerifiedUser() && isTeacherOrCoordinatorOrAdmin(incoming().colegioId))
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(alertId) &&
+        isTeacherOrCoordinatorOrAdmin(existing().colegioId) &&
+        isValidAlertStaffUpdate(incoming(), existing());
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(alertId) &&
+        isTeacherOrCoordinatorOrAdmin(existing().colegioId);
+    }
+  }
+}

@@ -1,0 +1,935 @@
+{
+  "schools": [
+    {
+      "id": "col_1",
+      "nombre": "CEIP San Isidro",
+      "codigoCentro": "28014521",
+      "localidad": "Madrid",
+      "provincia": "Madrid",
+      "etapas": [
+        "Educación Infantil",
+        "Educación Primaria"
+      ],
+      "coordinadorEtapaId": "usr_coord_1",
+      "responsableId": "usr_resp_1",
+      "fechaCreacion": "2026-09-01",
+      "activo": true,
+      "anoAcademicoActivo": "2026/2027",
+      "calendarioTrimestres": {
+        "anoAcademico": "2026/2027",
+        "t1": {
+          "numero": 1,
+          "nombre": "1º Trimestre",
+          "fechaInicio": "2026-09-01",
+          "fechaFin": "2026-12-09"
+        },
+        "t2": {
+          "numero": 2,
+          "nombre": "2º Trimestre",
+          "fechaInicio": "2026-12-10",
+          "fechaFin": "2027-03-19"
+        },
+        "t3": {
+          "numero": 3,
+          "nombre": "3º Trimestre",
+          "fechaInicio": "2027-03-20",
+          "fechaFin": "2027-06-23"
+        }
+      }
+    },
+    {
+      "id": "col_2",
+      "nombre": "CEIP Federico García Lorca",
+      "codigoCentro": "41009823",
+      "localidad": "Sevilla",
+      "provincia": "Sevilla",
+      "etapas": [
+        "Educación Primaria"
+      ],
+      "coordinadorEtapaId": "usr_coord_2",
+      "responsableId": "usr_resp_1",
+      "fechaCreacion": "2026-09-01",
+      "activo": true,
+      "anoAcademicoActivo": "2026/2027",
+      "calendarioTrimestres": {
+        "anoAcademico": "2026/2027",
+        "t1": {
+          "numero": 1,
+          "nombre": "1º Trimestre",
+          "fechaInicio": "2026-09-01",
+          "fechaFin": "2026-12-09"
+        },
+        "t2": {
+          "numero": 2,
+          "nombre": "2º Trimestre",
+          "fechaInicio": "2026-12-10",
+          "fechaFin": "2027-03-19"
+        },
+        "t3": {
+          "numero": 3,
+          "nombre": "3º Trimestre",
+          "fechaInicio": "2027-03-20",
+          "fechaFin": "2027-06-23"
+        }
+      }
+    }
+  ],
+  "classrooms": [
+    {
+      "id": "aula_1",
+      "colegioId": "col_1",
+      "nombre": "2º Primaria A",
+      "curso": "2º Primaria",
+      "letra": "A",
+      "profesorId": "usr_prof_1",
+      "tutorNombre": "Carmen Ruiz",
+      "anoAcademico": "2026/2027",
+      "alumnosIds": [
+        "usr_alum_1",
+        "usr_alum_2",
+        "usr_alum_3",
+        "usr_alum_4",
+        "usr_alum_5"
+      ],
+      "configuracionActividades": {
+        "evaluador": {
+          "modo": "adaptativo",
+          "misionesDesbloqueadas": [
+            1,
+            2,
+            3
+          ]
+        },
+        "taquitoscopio": {
+          "modo": "adaptativo",
+          "misionesDesbloqueadas": [
+            1,
+            2,
+            3
+          ]
+        },
+        "estrategias": {
+          "modo": "adaptativo",
+          "misionesDesbloqueadas": [
+            1,
+            2
+          ]
+        },
+        "eleva": {
+          "modo": "adaptativo",
+          "misionesDesbloqueadas": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "id": "aula_2b",
+      "colegioId": "col_1",
+      "nombre": "2º Primaria B",
+      "curso": "2º Primaria",
+      "letra": "B",
+      "profesorId": "usr_prof_1",
+      "tutorNombre": "Carmen Ruiz",
+      "anoAcademico": "2026/2027",
+      "alumnosIds": [
+        "usr_alum_b1",
+        "usr_alum_b2",
+        "usr_alum_b3",
+        "usr_alum_b4"
+      ],
+      "configuracionActividades": {
+        "evaluador": {
+          "modo": "manual",
+          "misionesDesbloqueadas": [
+            1
+          ]
+        },
+        "taquitoscopio": {
+          "modo": "manual",
+          "misionesDesbloqueadas": [
+            1
+          ]
+        },
+        "estrategias": {
+          "modo": "manual",
+          "misionesDesbloqueadas": [
+            1
+          ]
+        },
+        "eleva": {
+          "modo": "manual",
+          "misionesDesbloqueadas": [
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "aula_2",
+      "colegioId": "col_1",
+      "nombre": "3º Primaria B",
+      "curso": "3º Primaria",
+      "letra": "B",
+      "profesorId": "usr_prof_1",
+      "tutorNombre": "Carmen Ruiz",
+      "anoAcademico": "2026/2027",
+      "alumnosIds": []
+    },
+    {
+      "id": "aula_3",
+      "colegioId": "col_1",
+      "nombre": "4º Primaria A",
+      "curso": "4º Primaria",
+      "letra": "A",
+      "profesorId": "usr_prof_2",
+      "tutorNombre": "Alberto Sánchez",
+      "anoAcademico": "2026/2027",
+      "alumnosIds": []
+    }
+  ],
+  "users": [
+    {
+      "id": "usr_jasalvador",
+      "nombre": "J. A.",
+      "apellidos": "Salvador",
+      "email": "jasalvador@lasalle.es",
+      "rol": "super_admin",
+      "colegioId": "col_2",
+      "activo": true,
+      "fechaCreacion": "2026-01-01"
+    },
+    {
+      "id": "usr_super_1",
+      "nombre": "Don Fernando",
+      "apellidos": "Mendoza",
+      "email": "direccion.general@rededucativa.es",
+      "rol": "super_admin",
+      "activo": true,
+      "fechaCreacion": "2026-01-10"
+    },
+    {
+      "id": "usr_resp_1",
+      "nombre": "Helena",
+      "apellidos": "Vargas",
+      "email": "h.vargas@fundacioneduca.org",
+      "rol": "responsable_institucion",
+      "activo": true,
+      "fechaCreacion": "2026-01-15"
+    },
+    {
+      "id": "usr_coord_1",
+      "nombre": "Marta",
+      "apellidos": "Beltrán",
+      "email": "m.beltran@ceipsanisidro.es",
+      "rol": "coordinador_etapa",
+      "colegioId": "col_1",
+      "activo": true,
+      "fechaCreacion": "2026-02-01"
+    },
+    {
+      "id": "usr_prof_1",
+      "nombre": "Carmen",
+      "apellidos": "Ruiz",
+      "email": "carmen.ruiz@ceipsanisidro.es",
+      "rol": "profesor",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "activo": true,
+      "fechaCreacion": "2026-02-05"
+    },
+    {
+      "id": "usr_prof_2",
+      "nombre": "Alberto",
+      "apellidos": "Sánchez",
+      "email": "alberto.sanchez@ceipsanisidro.es",
+      "rol": "profesor",
+      "colegioId": "col_1",
+      "aulaId": "aula_3",
+      "activo": true,
+      "fechaCreacion": "2026-02-05"
+    },
+    {
+      "id": "usr_alum_1",
+      "nombre": "Lucas",
+      "apellidos": "Mateo",
+      "email": "lucas.mateo@alumno.ceipsanisidro.es",
+      "rol": "alumno",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "curso": "2º Primaria",
+      "activo": true,
+      "fechaCreacion": "2026-02-10",
+      "codigoPin": "4812"
+    },
+    {
+      "id": "usr_alum_2",
+      "nombre": "Sofía",
+      "apellidos": "Navarro",
+      "email": "sofia.navarro@alumno.ceipsanisidro.es",
+      "rol": "alumno",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "curso": "2º Primaria",
+      "activo": true,
+      "fechaCreacion": "2026-02-10",
+      "codigoPin": "7391"
+    },
+    {
+      "id": "usr_alum_3",
+      "nombre": "Martín",
+      "apellidos": "Vega",
+      "email": "martin.vega@alumno.ceipsanisidro.es",
+      "rol": "alumno",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "curso": "2º Primaria",
+      "activo": true,
+      "fechaCreacion": "2026-02-10",
+      "codigoPin": "3154"
+    },
+    {
+      "id": "usr_alum_4",
+      "nombre": "Elena",
+      "apellidos": "Castillo",
+      "email": "elena.castillo@alumno.ceipsanisidro.es",
+      "rol": "alumno",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "curso": "2º Primaria",
+      "activo": true,
+      "fechaCreacion": "2026-02-10",
+      "codigoPin": "9028"
+    },
+    {
+      "id": "usr_alum_5",
+      "nombre": "Hugo",
+      "apellidos": "Serrano",
+      "email": "hugo.serrano@alumno.ceipsanisidro.es",
+      "rol": "alumno",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "curso": "2º Primaria",
+      "activo": true,
+      "fechaCreacion": "2026-02-10",
+      "codigoPin": "6240"
+    },
+    {
+      "id": "usr_alum_b1",
+      "nombre": "Mateo",
+      "apellidos": "Gómez",
+      "email": "mateo.gomez@alumno.ceipsanisidro.es",
+      "rol": "alumno",
+      "colegioId": "col_1",
+      "aulaId": "aula_2b",
+      "curso": "2º Primaria",
+      "activo": true,
+      "fechaCreacion": "2026-02-12",
+      "codigoPin": "1489"
+    },
+    {
+      "id": "usr_alum_b2",
+      "nombre": "Clara",
+      "apellidos": "Sanz",
+      "email": "clara.sanz@alumno.ceipsanisidro.es",
+      "rol": "alumno",
+      "colegioId": "col_1",
+      "aulaId": "aula_2b",
+      "curso": "2º Primaria",
+      "activo": true,
+      "fechaCreacion": "2026-02-12",
+      "codigoPin": "2863"
+    },
+    {
+      "id": "usr_alum_b3",
+      "nombre": "Daniel",
+      "apellidos": "Morales",
+      "email": "daniel.morales@alumno.ceipsanisidro.es",
+      "rol": "alumno",
+      "colegioId": "col_1",
+      "aulaId": "aula_2b",
+      "curso": "2º Primaria",
+      "activo": true,
+      "fechaCreacion": "2026-02-12",
+      "codigoPin": "7741"
+    },
+    {
+      "id": "usr_alum_b4",
+      "nombre": "Lucía",
+      "apellidos": "Díaz",
+      "email": "lucia.diaz@alumno.ceipsanisidro.es",
+      "rol": "alumno",
+      "colegioId": "col_1",
+      "aulaId": "aula_2b",
+      "curso": "2º Primaria",
+      "activo": true,
+      "fechaCreacion": "2026-02-12",
+      "codigoPin": "3905"
+    },
+    {
+      "id": "usr_profesor_google_gmail_com",
+      "nombre": "Profesor",
+      "apellidos": "Google",
+      "email": "profesor.google@gmail.com",
+      "rol": "profesor",
+      "colegioId": "col_1",
+      "curso": "2º Primaria",
+      "cursoMisionesAsignado": "2º Primaria",
+      "tiempoTotalPracticaSegundos": 0,
+      "tiempoLecturaPilotoSegundos": 0,
+      "tiempoEscuchaCopilotoSegundos": 0,
+      "puntosCooperacion": 0,
+      "activo": true,
+      "fechaCreacion": "2026-10-30"
+    }
+  ],
+  "progress": [
+    {
+      "id": "prog_1",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-01",
+      "tipoSesion": "lectura_adaptativa",
+      "tituloActividad": "El erizo Pipo y la manzana dorada",
+      "pcpm": 68,
+      "ppm": 74,
+      "precisionLectura": 92,
+      "puntuacionComprension": 83,
+      "preguntasAcertadas": 5,
+      "preguntasTotales": 6,
+      "calificacionLomloe": "Amarillo",
+      "observaciones": "Buen ritmo. Titubeos leves en consonantes compuestas pr/tr.",
+      "desgloseComprension": {
+        "literalesAcertadas": 2,
+        "literalesTotales": 2,
+        "inferencialesAcertadas": 1,
+        "inferencialesTotales": 2,
+        "globalesAcertadas": 1,
+        "globalesTotales": 2
+      },
+      "tiemposReaccionMs": [
+        2800,
+        3100,
+        4200,
+        3600,
+        41500,
+        3400
+      ]
+    },
+    {
+      "id": "prog_2",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-05",
+      "tipoSesion": "taquitoscopio",
+      "tituloActividad": "Entrenamiento Reconocimiento Léxico Rápido",
+      "microhabilidadEntrenada": "reconocimiento_lexico",
+      "tiempoEntrenadoSegundos": 180,
+      "calificacionLomloe": "Verde",
+      "observaciones": "Reconoció 14 de 15 palabras a 200ms sin silabear.",
+      "desgloseComprension": {
+        "literalesAcertadas": 4,
+        "literalesTotales": 4,
+        "inferencialesAcertadas": 1,
+        "inferencialesTotales": 4,
+        "globalesAcertadas": 2,
+        "globalesTotales": 2
+      },
+      "tiemposReaccionMs": [
+        2200,
+        2500,
+        2900,
+        3100,
+        3400,
+        2800
+      ]
+    },
+    {
+      "id": "prog_3",
+      "alumnoId": "usr_alum_2",
+      "alumnoNombre": "Sofía Navarro",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-02",
+      "tipoSesion": "lectura_adaptativa",
+      "tituloActividad": "El dragón Bruno y el frasco de estrellas",
+      "pcpm": 82,
+      "ppm": 85,
+      "precisionLectura": 96,
+      "puntuacionComprension": 100,
+      "preguntasAcertadas": 6,
+      "preguntasTotales": 6,
+      "calificacionLomloe": "Verde",
+      "observaciones": "Excelente prosodia y comprensión global impecable.",
+      "tiemposReaccionMs": [
+        1950,
+        2300,
+        2100,
+        2450
+      ]
+    },
+    {
+      "id": "prog_4",
+      "alumnoId": "usr_alum_3",
+      "alumnoNombre": "Martín Vega",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-03",
+      "tipoSesion": "lectura_adaptativa",
+      "tituloActividad": "El misterio del relojero de los vientos",
+      "pcpm": 58,
+      "ppm": 64,
+      "precisionLectura": 89,
+      "puntuacionComprension": 67,
+      "preguntasAcertadas": 4,
+      "preguntasTotales": 6,
+      "calificacionLomloe": "Naranja",
+      "observaciones": "En desarrollo. Se recomiendan sesiones de campo visual.",
+      "desgloseComprension": {
+        "literalesAcertadas": 2,
+        "literalesTotales": 2,
+        "inferencialesAcertadas": 2,
+        "inferencialesTotales": 2,
+        "globalesAcertadas": 2,
+        "globalesTotales": 2
+      },
+      "tiemposReaccionMs": [
+        1800,
+        2100,
+        1950,
+        2400
+      ]
+    },
+    {
+      "id": "prog_1b",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-03",
+      "tipoSesion": "evaluacion_oral",
+      "tituloActividad": "Misión 2: El misterio del faro antiguo",
+      "pcpm": 70,
+      "ppm": 76,
+      "precisionLectura": 92,
+      "puntuacionComprension": 83,
+      "preguntasAcertadas": 5,
+      "preguntasTotales": 6,
+      "desgloseComprension": {
+        "literalesAcertadas": 2,
+        "literalesTotales": 2,
+        "inferencialesAcertadas": 1,
+        "inferencialesTotales": 2,
+        "globalesAcertadas": 2,
+        "globalesTotales": 2
+      },
+      "tiemposReaccionMs": [
+        2400,
+        2900,
+        3300,
+        2700
+      ],
+      "calificacionCurricular": "Amarillo",
+      "calificacionLomloe": "Amarillo",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 58
+    },
+    {
+      "id": "prog_5",
+      "alumnoId": "usr_alum_2",
+      "alumnoNombre": "Sofía Navarro",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-08",
+      "tipoSesion": "estrategias_lectoras",
+      "tituloActividad": "Eficacia: El dragón Bruno (Voz Baja)",
+      "ppmSilenciosa": 104,
+      "puntuacionComprension": 100,
+      "eficaciaLectora": 104,
+      "preguntasAcertadas": 10,
+      "preguntasTotales": 10,
+      "desgloseComprension": {
+        "literalesAcertadas": 4,
+        "literalesTotales": 4,
+        "inferencialesAcertadas": 4,
+        "inferencialesTotales": 4,
+        "globalesAcertadas": 2,
+        "globalesTotales": 2
+      },
+      "tiemposReaccionMs": [
+        1700,
+        1850,
+        2000,
+        2200
+      ],
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 48
+    },
+    {
+      "id": "prog_5b",
+      "alumnoId": "usr_alum_2",
+      "alumnoNombre": "Sofía Navarro",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-11",
+      "tipoSesion": "eleva",
+      "tituloActividad": "ELEVA: Entonación y Modulación - El jardín secreto",
+      "habilidadEleva": "respiracion_entonacion",
+      "puntuacionComprension": 95,
+      "preguntasAcertadas": 6,
+      "preguntasTotales": 6,
+      "tiemposReaccionMs": [
+        1650,
+        1900,
+        2050
+      ],
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 70
+    },
+    {
+      "id": "prog_6",
+      "alumnoId": "usr_alum_8",
+      "alumnoNombre": "Jon Uriarte",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-06",
+      "tipoSesion": "evaluacion_oral",
+      "tituloActividad": "El misterio de la cometa azul de Clara",
+      "pcpm": 76,
+      "ppm": 80,
+      "precisionLectura": 95,
+      "puntuacionComprension": 85,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "copiloto",
+      "rolEnSesion": "piloto",
+      "copilotoNombre": "Ane Mendibil",
+      "tiempoLecturaActivaSegundos": 95,
+      "tiempoEntrenadoSegundos": 95,
+      "medallaOtorgada": "medalla_expresividad"
+    },
+    {
+      "id": "prog_7",
+      "alumnoId": "usr_alum_8",
+      "alumnoNombre": "Jon Uriarte",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-12",
+      "tipoSesion": "estrategias_lectoras",
+      "tituloActividad": "Eficacia: El dragón Bruno (Voz Baja)",
+      "ppmSilenciosa": 92,
+      "puntuacionComprension": 90,
+      "eficaciaLectora": 83,
+      "preguntasAcertadas": 9,
+      "preguntasTotales": 10,
+      "desgloseComprension": {
+        "literalesAcertadas": 4,
+        "literalesTotales": 4,
+        "inferencialesAcertadas": 3,
+        "inferencialesTotales": 4,
+        "globalesAcertadas": 2,
+        "globalesTotales": 2
+      },
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 55
+    },
+    {
+      "id": "prog_8",
+      "alumnoId": "usr_alum_10",
+      "alumnoNombre": "Markel Zubia",
+      "curso": "5º Primaria",
+      "fecha": "2026-03-04",
+      "tipoSesion": "evaluacion_oral",
+      "tituloActividad": "El telescopio solar de Valleverde",
+      "pcpm": 122,
+      "ppm": 126,
+      "precisionLectura": 97,
+      "puntuacionComprension": 92,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 70
+    },
+    {
+      "id": "prog_9",
+      "alumnoId": "usr_alum_10",
+      "alumnoNombre": "Markel Zubia",
+      "curso": "5º Primaria",
+      "fecha": "2026-03-11",
+      "tipoSesion": "estrategias_lectoras",
+      "tituloActividad": "Eficacia: Las micorrizas (Voz Baja)",
+      "ppmSilenciosa": 154,
+      "puntuacionComprension": 90,
+      "eficaciaLectora": 139,
+      "preguntasAcertadas": 9,
+      "preguntasTotales": 10,
+      "desgloseComprension": {
+        "literalesAcertadas": 4,
+        "literalesTotales": 4,
+        "inferencialesAcertadas": 4,
+        "inferencialesTotales": 4,
+        "globalesAcertadas": 1,
+        "globalesTotales": 2
+      },
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 58
+    },
+    {
+      "id": "prog_10",
+      "alumnoId": "usr_alum_11",
+      "alumnoNombre": "Leire Iturbe",
+      "curso": "6º Primaria",
+      "fecha": "2026-03-09",
+      "tipoSesion": "evaluacion_oral",
+      "tituloActividad": "La expedición botánica del Valle del Silencio",
+      "pcpm": 138,
+      "ppm": 142,
+      "precisionLectura": 98,
+      "puntuacionComprension": 95,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 65
+    },
+    {
+      "id": "prog_11",
+      "alumnoId": "usr_alum_11",
+      "alumnoNombre": "Leire Iturbe",
+      "curso": "6º Primaria",
+      "fecha": "2026-03-14",
+      "tipoSesion": "estrategias_lectoras",
+      "tituloActividad": "Eficacia: Biblioteca de Alejandría (Voz Baja)",
+      "ppmSilenciosa": 172,
+      "puntuacionComprension": 100,
+      "eficaciaLectora": 172,
+      "preguntasAcertadas": 10,
+      "preguntasTotales": 10,
+      "desgloseComprension": {
+        "literalesAcertadas": 4,
+        "literalesTotales": 4,
+        "inferencialesAcertadas": 4,
+        "inferencialesTotales": 4,
+        "globalesAcertadas": 2,
+        "globalesTotales": 2
+      },
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 60
+    }
+  ],
+  "books": [
+    {
+      "id": "book_1",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "tituloOriginal": "El Principito",
+      "tituloCanonico": "El Principito",
+      "autor": "Antoine de Saint-Exupéry",
+      "estrellas": 5,
+      "comentario": "Me encantó la parte del zorro y cuando viaja entre los pequeños asteroides.",
+      "fechaLectura": "2026-02-14",
+      "validado": true,
+      "preguntasValidacion": [
+        {
+          "pregunta": "¿Quién es el protagonista y qué flor cuidaba con tanto esmero?",
+          "respuestaAlumno": "El principito y cuidaba a una rosa muy coqueta en su asteroide",
+          "esCorrecta": true,
+          "comentarioIa": "¡Respuesta exacta y demostrativa de la lectura!"
+        }
+      ],
+      "insigniaOtorgada": "Viajero Estelar 🌟"
+    },
+    {
+      "id": "book_2",
+      "alumnoId": "usr_alum_2",
+      "alumnoNombre": "Sofía Navarro",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "tituloOriginal": "el prinsipio",
+      "tituloCanonico": "El Principito",
+      "autor": "San exuperi",
+      "estrellas": 5,
+      "comentario": "Es muy bonito cuando dibuja un cordero en una caja con agujeros.",
+      "fechaLectura": "2026-02-18",
+      "validado": true,
+      "preguntasValidacion": [
+        {
+          "pregunta": "¿Qué animal se hace amigo suyo y le enseña qué es domesticar?",
+          "respuestaAlumno": "Un zorro en el desierto",
+          "esCorrecta": true,
+          "comentarioIa": "¡Excelente validación de comprensión profunda!"
+        }
+      ],
+      "insigniaOtorgada": "Lector Sensible 🦊"
+    },
+    {
+      "id": "book_3",
+      "alumnoId": "usr_alum_3",
+      "alumnoNombre": "Martín Vega",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "tituloOriginal": "Principito",
+      "tituloCanonico": "El Principito",
+      "autor": "Saint-Exupéry",
+      "estrellas": 4,
+      "comentario": "Tiene dibujos curiosos del aviador y el rey mandón.",
+      "fechaLectura": "2026-02-25",
+      "validado": true,
+      "preguntasValidacion": [
+        {
+          "pregunta": "¿En qué lugar se estrella el avión del narrador?",
+          "respuestaAlumno": "En el desierto del Sáhara",
+          "esCorrecta": true,
+          "comentarioIa": "¡Muy bien recordado!"
+        }
+      ]
+    },
+    {
+      "id": "book_4",
+      "alumnoId": "usr_alum_4",
+      "alumnoNombre": "Elena Castillo",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "tituloOriginal": "Manolito Gafotas",
+      "tituloCanonico": "Manolito Gafotas",
+      "autor": "Elvira Lindo",
+      "estrellas": 5,
+      "comentario": "¡Me morí de risa con el Imbécil de su hermano pequeño y las collejas!",
+      "fechaLectura": "2026-02-20",
+      "validado": true,
+      "preguntasValidacion": [
+        {
+          "pregunta": "¿Cómo llama cariñosamente Manolito a su hermano pequeño?",
+          "respuestaAlumno": "El Imbécil",
+          "esCorrecta": true,
+          "comentarioIa": "¡Totalmente acertado!"
+        }
+      ],
+      "insigniaOtorgada": "Maestro del Humor 👓"
+    },
+    {
+      "id": "book_5",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "tituloOriginal": "manolito gafota",
+      "tituloCanonico": "Manolito Gafotas",
+      "autor": "Elvira Lindo",
+      "estrellas": 4,
+      "comentario": "Muy divertido cuando van en el camión de su abuelo Nicolás.",
+      "fechaLectura": "2026-03-02",
+      "validado": true,
+      "preguntasValidacion": [
+        {
+          "pregunta": "¿En qué barrio de Madrid vive Manolito?",
+          "respuestaAlumno": "En Carabanchel Alto",
+          "esCorrecta": true,
+          "comentarioIa": "¡Dato verificado!"
+        }
+      ]
+    },
+    {
+      "id": "book_6",
+      "alumnoId": "usr_alum_2",
+      "alumnoNombre": "Sofía Navarro",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "tituloOriginal": "Cuentos de buenas noches para niñas rebeldes",
+      "tituloCanonico": "Cuentos de Buenas Noches Para Niñas Rebeldes",
+      "autor": "Elena Favilli",
+      "estrellas": 5,
+      "comentario": "Las historias de científicas y exploradoras son súper inspiradoras.",
+      "fechaLectura": "2026-03-04",
+      "validado": true,
+      "preguntasValidacion": [
+        {
+          "pregunta": "¿Qué tipo de mujeres aparecen en el libro?",
+          "respuestaAlumno": "Mujeres científicas, piratas, reinas y deportistas reales",
+          "esCorrecta": true,
+          "comentarioIa": "¡Excelente síntesis!"
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "id": "alerta_1",
+      "alumnoId": "usr_alum_3",
+      "alumnoNombre": "Martín Vega",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-03",
+      "tipo": "velocidad_baja",
+      "titulo": "Velocidad lectora por debajo del baremo (44 PCPM)",
+      "descripcion": "Martín ha alcanzado 44 palabras correctas por minuto en la última sesión oral (baremo oficial de 2º Primaria: 60 - 84 PCPM). Muestra silabeo continuado en palabras polisílabas y vacilaciones.",
+      "severidad": "alta",
+      "sugerenciaDua": "Recomendado activar itinerario adaptado con misiones de 1º Primaria para afianzar fonemas directos y ajustar Taquitoscopio a Nivel 1 (300 ms).",
+      "cursoSugerido": "1º Primaria",
+      "nivelZpdSugerido": 1,
+      "atendida": false
+    },
+    {
+      "id": "alerta_2",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-05",
+      "tipo": "inversion_grafica",
+      "titulo": "Confusión grafofonémica en pares mínimos (inversión b/d)",
+      "descripcion": "En los ejercicios de lectura y taquitoscopio se han detectado rotaciones reiteradas entre las grafías \"b\" y \"d\" (ej. \"Druno\" por \"Bruno\", \"bormir\" por \"dormir\").",
+      "severidad": "media",
+      "sugerenciaDua": "Ajustar entrenamiento en Taquitoscopio con foco específico en \"Agudeza y Pares Mínimos b/d\" a 220 ms con andamiaje visual reforzado.",
+      "cursoSugerido": "2º Primaria",
+      "nivelZpdSugerido": 2,
+      "atendida": false
+    },
+    {
+      "id": "alerta_3",
+      "alumnoId": "usr_alum_4",
+      "alumnoNombre": "Elena Castillo",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-06",
+      "tipo": "comprension_deficiente",
+      "titulo": "Dificultad en preguntas inferenciales de comprensión lectora",
+      "descripcion": "Elena decodifica con buena fluidez (88 PCPM) pero muestra dificultades recurrentes en deducir causas e intenciones no explícitas (acierto 2 de 6 en cuestionario).",
+      "severidad": "media",
+      "sugerenciaDua": "Proporcionar pautas de lectura guiada anticipando el conflicto del texto y modelar preguntas \"por qué\" antes de evaluar.",
+      "cursoSugerido": "2º Primaria",
+      "nivelZpdSugerido": 3,
+      "atendida": false
+    }
+  ],
+  "copilotSessions": [
+    {
+      "id": "copiloto_1",
+      "pilotoId": "usr_alum_1",
+      "pilotoNombre": "Lucas Mateo",
+      "copilotoId": "usr_alum_2",
+      "copilotoNombre": "Sofía Navarro",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-10",
+      "actividadTitulo": "ELEVA: Anticipación Ocular - El tren de vapor",
+      "duracionSegundos": 120,
+      "tiempoLecturaPilotoSegundos": 120,
+      "tiempoEscuchaCopilotoSegundos": 120,
+      "puntosCooperacionOtorgados": 50,
+      "medallaOtorgada": "medalla_supervelocidad",
+      "palabrasAliento": "¡Leíste rapidísimo y no te trabaste con las palabras de Bruno!"
+    },
+    {
+      "id": "copiloto_2",
+      "pilotoId": "usr_alum_8",
+      "pilotoNombre": "Jon Uriarte",
+      "copilotoId": "usr_alum_9",
+      "copilotoNombre": "Ane Mendibil",
+      "curso": "2º Primaria",
+      "fecha": "2026-03-06",
+      "actividadTitulo": "Lectura Oral Compartida: La cometa azul",
+      "duracionSegundos": 95,
+      "tiempoLecturaPilotoSegundos": 95,
+      "tiempoEscuchaCopilotoSegundos": 95,
+      "puntosCooperacionOtorgados": 50,
+      "medallaOtorgada": "medalla_expresividad",
+      "palabrasAliento": "¡Hiciste muy bien las voces de los personajes!"
+    }
+  ]
+}
