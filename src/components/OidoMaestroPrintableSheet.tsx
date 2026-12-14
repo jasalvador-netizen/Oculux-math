@@ -197,7 +197,7 @@ export const OidoMaestroPrintableSheet: React.FC<OidoMaestroPrintableSheetProps>
       <div className="space-y-1">
         <div className="text-[11px] font-black text-indigo-700 uppercase tracking-widest flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Universo Oculux • Oído Maestro · Modo Copiloto (LOMLOE CE2)</span>
+          <span>Universo Oculux • Oído Maestro · Modo Copiloto (CE2)</span>
         </div>
         <h1 className="text-xl font-black text-slate-900 font-['Fredoka'] leading-tight">
           {u.title}

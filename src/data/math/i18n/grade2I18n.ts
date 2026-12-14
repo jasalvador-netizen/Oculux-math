@@ -305,10 +305,10 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
   eu: {
     salon: {
       g2_salon_1: {
-        titulo: 'Itxi 10aren Kutxa',
-        subtitulo: '10era arteko batuketa eta kenketa estrategiak',
-        objetivoCurricular: 'Buruzko arintasuna hamarrekora arteko batuketa eta kenketetan.',
-        reglaCopiloto: 'Saiatu lehenengo bi dadoak batzen edo kentzen fitxa altuak ixteko.',
+        titulo: 'Itxi Kutxa (1etik 9ra)',
+        subtitulo: 'Itxi 1etik 9ra +, −, ×, ÷ edo dado solteekin',
+        objetivoCurricular: 'Buruzko arintasuna 2 dado manipulatuz 1etik 9ra ixteko.',
+        reglaCopiloto: 'Probatu ea bi dadoak soltean ixtea edo +, −, ×, ÷ bidez konbinatzea komeni den.',
       },
       g2_salon_2: {
         titulo: '50erantz Kartekin',
@@ -326,7 +326,7 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
       g2_salon_4: {
         titulo: 'Suziri Esploratzailea (Tangrama)',
         subtitulo: 'Konposizio geometrikoa gidekin',
-        objetivoCurricular: 'Simetria, 90°-ko birak eta poligonoen konposizioa.',
+        objetivoCurricular: 'Simetria, bira bisualak eta poligonoen konposizioa.',
         reglaCopiloto: 'Kokatu lehenengo gorputz nagusia eta gero hegalak.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.eu.cohete,
       },
@@ -337,8 +337,8 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         reglaCopiloto: 'Gogoratu zein zifrutan amaitzen diren 5aren eta 10aren multiploak.',
         contenedores: [
           { etiqueta: '2aren Taula Bakarrik', descripcion: '0an eta 5ean amaitzen ez diren bikoitiak' },
-          { etiqueta: '5aren Taula (5ean amaitua)', descripcion: '5ean amaitutako bakoitiak' },
-          { etiqueta: '10aren Taula (0an amaitua)', descripcion: 'Hamarreko zehatzak' },
+          { etiqueta: '5aren Taula', descripcion: '0an edo 5ean amaitzen dira (5ekin zatigarriak)' },
+          { etiqueta: '10aren Taula (0an amaitua)', descripcion: 'Hamarreko zehatzak (10ekin zatigarriak)' },
         ],
       },
       g2_salon_6: {
@@ -348,10 +348,10 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         reglaCopiloto: 'Konparatu lehenengo ehunekoak fitxan.',
       },
       g2_salon_7: {
-        titulo: 'Itxi 12aren Kutxa',
-        subtitulo: 'Bi txanda batuketak eta kenketak konbinatuz',
-        objetivoCurricular: 'Malgutasuna batuketa eta kenketetan.',
-        reglaCopiloto: 'Erabaki taldean dadoak batzea edo kentzea komeni den.',
+        titulo: 'Itxi Kutxa Taktikoa',
+        subtitulo: 'Konbinatu eragiketak edo dado solteak 1etik 9ra',
+        objetivoCurricular: 'Malgutasuna oinarrizko eragiketekin eta bi dadorekin.',
+        reglaCopiloto: 'Erabaki taldean dadoak operatzea edo biak bere horretan ixtea komeni den.',
       },
       g2_salon_8: {
         titulo: '15eko Karratu Magikoa',
@@ -362,9 +362,9 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
       },
       g2_salon_9: {
         titulo: 'Iparrorratz Arraina (Tangrama)',
-        subtitulo: 'Irudiak erronboidearekin eta 45°-ko birekin',
-        objetivoCurricular: 'Eraldaketa geometrikoak planoan.',
-        reglaCopiloto: 'Behatu erronboidearen angelua biratu aurretik.',
+        subtitulo: 'Irudiak erronboidearekin eta bira bisualekin',
+        objetivoCurricular: 'Eraldaketa geometriko bisualak planoan.',
+        reglaCopiloto: 'Behatu erronboidearen punta inklinatua biratu aurretik.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.eu.pez,
       },
       g2_salon_10: {
@@ -402,10 +402,10 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
   ca: {
     salon: {
       g2_salon_1: {
-        titulo: 'Tanca la Caixa del 10',
-        subtitulo: 'Estratègies de suma i resta fins a 10',
-        objetivoCurricular: 'Agilitat mental en sumes i restes fins a la desena.',
-        reglaCopiloto: 'Proveu primer de restar o sumar els dos daus per tancar fitxes altes.',
+        titulo: 'Tanca la Caixa (1 al 9)',
+        subtitulo: 'Tanca de l’1 al 9 amb +, −, ×, ÷ o daus sols',
+        objetivoCurricular: 'Agilitat mental manipulant 2 daus per tancar de l’1 al 9.',
+        reglaCopiloto: 'Proveu si convé tancar els dos daus sols o combinar-los amb +, −, ×, ÷.',
       },
       g2_salon_2: {
         titulo: 'Rumb al 50 amb Cartes',
@@ -423,7 +423,7 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
       g2_salon_4: {
         titulo: 'Coet Explorador (Tangram)',
         subtitulo: 'Composició geomètrica amb guies',
-        objetivoCurricular: 'Simetria, girs de 90° i composició de polígons.',
+        objetivoCurricular: 'Simetria, girs visuals i composició de polígons.',
         reglaCopiloto: 'Col·loqueu primer el cos central i després les aletes.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.ca.cohete,
       },
@@ -434,8 +434,8 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         reglaCopiloto: 'Recordeu en quina xifra acaben els múltiples de 5 i els de 10.',
         contenedores: [
           { etiqueta: 'Només Taula del 2', descripcion: 'Parells que no acaben en 0 ni 5' },
-          { etiqueta: 'Taula del 5 (acaba en 5)', descripcion: 'Senars acabats en 5' },
-          { etiqueta: 'Taula del 10 (acaba en 0)', descripcion: 'Desenes exactes' },
+          { etiqueta: 'Taula del 5', descripcion: 'Acaben en 0 o en 5 (divisibles per 5)' },
+          { etiqueta: 'Taula del 10 (acaba en 0)', descripcion: 'Desenes exactes (divisibles per 10)' },
         ],
       },
       g2_salon_6: {
@@ -445,10 +445,10 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         reglaCopiloto: 'Compareu primer les centenes a la fitxa.',
       },
       g2_salon_7: {
-        titulo: 'Tanca la Caixa del 12',
-        subtitulo: 'Dues rondes combinant sumes i restes',
-        objetivoCurricular: 'Flexibilitat additiva i subtractiva.',
-        reglaCopiloto: 'Decidiu en equip si convé sumar o restar els daus.',
+        titulo: 'Tanca la Caixa Tàctica',
+        subtitulo: 'Combina operacions o daus sols de l’1 al 9',
+        objetivoCurricular: 'Flexibilitat amb operacions bàsiques i dos daus.',
+        reglaCopiloto: 'Decidiu en equip si convé operar els daus o tancar-los tal qual.',
       },
       g2_salon_8: {
         titulo: 'Quadrat Màgic del 15',
@@ -459,9 +459,9 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
       },
       g2_salon_9: {
         titulo: 'Peix Brúixola (Tangram)',
-        subtitulo: 'Figures amb romboide i girs de 45°',
-        objetivoCurricular: 'Transformacions geomètriques en el pla.',
-        reglaCopiloto: 'Observeu l’angle del romboide abans de girar-lo.',
+        subtitulo: 'Figures amb romboide i girs visuals',
+        objetivoCurricular: 'Transformacions geomètriques visuals en el pla.',
+        reglaCopiloto: 'Observeu la punta inclinada del romboide abans de girar-lo.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.ca.pez,
       },
       g2_salon_10: {
@@ -499,10 +499,10 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
   gl: {
     salon: {
       g2_salon_1: {
-        titulo: 'Pecha a Caixa do 10',
-        subtitulo: 'Estratexias de suma e resta ata 10',
-        objetivoCurricular: 'Axilidade mental en sumas e restas ata a decena.',
-        reglaCopiloto: 'Probade primeiro restar ou sumar os dous dados para pechar fichas altas.',
+        titulo: 'Pecha a Caixa (1 ao 9)',
+        subtitulo: 'Pecha do 1 ao 9 con +, −, ×, ÷ ou dados soltos',
+        objetivoCurricular: 'Axilidade mental manipulando 2 dados para pechar do 1 ao 9.',
+        reglaCopiloto: 'Probade se convén pechar os dous dados soltos ou combinalos con +, −, ×, ÷.',
       },
       g2_salon_2: {
         titulo: 'Rumbo ao 50 con Cartas',
@@ -520,7 +520,7 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
       g2_salon_4: {
         titulo: 'Foguete Explorador (Tangram)',
         subtitulo: 'Composición xeométrica con guías',
-        objetivoCurricular: 'Simetría, xiros de 90° e composición de polígonos.',
+        objetivoCurricular: 'Simetría, xiros visuais e composición de polígonos.',
         reglaCopiloto: 'Colocade primeiro o corpo central e despois as aletas.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.gl.cohete,
       },
@@ -531,8 +531,8 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         reglaCopiloto: 'Lembrade en que cifra rematan os múltiplos de 5 e os de 10.',
         contenedores: [
           { etiqueta: 'Só Táboa do 2', descripcion: 'Pares que non rematan en 0 nin 5' },
-          { etiqueta: 'Táboa do 5 (remata en 5)', descripcion: 'Impares rematados en 5' },
-          { etiqueta: 'Táboa do 10 (remata en 0)', descripcion: 'Decenas exactas' },
+          { etiqueta: 'Táboa do 5', descripcion: 'Rematan en 0 ou en 5 (divisibles por 5)' },
+          { etiqueta: 'Táboa do 10 (remata en 0)', descripcion: 'Decenas exactas (divisibles por 10)' },
         ],
       },
       g2_salon_6: {
@@ -542,10 +542,10 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         reglaCopiloto: 'Comparade primeiro as centenas na ficha.',
       },
       g2_salon_7: {
-        titulo: 'Pecha a Caixa do 12',
-        subtitulo: 'Dúas roldas combinando sumas e restas',
-        objetivoCurricular: 'Flexibilidade aditiva e subtractiva.',
-        reglaCopiloto: 'Decidide en equipo se convén sumar ou restar os dados.',
+        titulo: 'Pecha a Caixa Táctica',
+        subtitulo: 'Combina operacións ou dados soltos do 1 ao 9',
+        objetivoCurricular: 'Flexibilidade con operacións básicas e dous dados.',
+        reglaCopiloto: 'Decidide en equipo se convén operar os dados ou pechar ambos tal cal.',
       },
       g2_salon_8: {
         titulo: 'Cadrado Máxico do 15',
@@ -556,9 +556,9 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
       },
       g2_salon_9: {
         titulo: 'Peixe Compás (Tangram)',
-        subtitulo: 'Figuras con romboide e xiros de 45°',
-        objetivoCurricular: 'Transformacións xeométricas no plano.',
-        reglaCopiloto: 'Observade o ángulo do romboide antes de xiralo.',
+        subtitulo: 'Figuras con romboide e xiros visuais',
+        objetivoCurricular: 'Transformacións xeométricas visuais no plano.',
+        reglaCopiloto: 'Observade a punta inclinada do romboide antes de xiralo.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.gl.pez,
       },
       g2_salon_10: {

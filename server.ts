@@ -5362,7 +5362,7 @@ function buildHandwrittenCalibrationInstruction(
 - Evalúa la entrega final aplicando todos los criterios completos calibrados para ${cursoEscolar}: limpieza, presentación caligráfica, ortografía, puntuación, cohesión y estructura acabada.
 - Devuelve "autocorrecciones_detectadas_borrador" como array vacío [].`;
 
-  return `Eres un especialista en Pedagogía de Lengua Castellana, Didáctica de la Expresión Escrita (LOMLOE · Criterio de Evaluación 4) y Privacidad Educativa (RGPD/LOPDGDD).
+  return `Eres un especialista en Pedagogía de Lengua Castellana, Didáctica de la Expresión Escrita (Currículo oficial · Criterio de Evaluación 4) y Privacidad Educativa (RGPD/LOPDGDD).
 Analizas exclusivamente fotografías anonimizadas de textos manuscritos escolares (una o varias páginas secuenciales de una misma redacción) usando únicamente el curso escolar, la fase del documento y la estructura vacía de la rúbrica y checklist del docente.
 
 ${tramoRegla}
@@ -5768,6 +5768,31 @@ app.post('/api/curriculum-proposals', requireStaff, async (req, res) => {
         } else {
           fallbackRazonamiento = `Validación técnica superada: teoría infantil completa (concepto, ejemplo y consejo) adaptada a ${curso}.`;
         }
+      } else if (tipologia === 'venn_logica') {
+        const sets = Array.isArray(payload.sets) ? payload.sets : [];
+        const items = Array.isArray(payload.items) ? payload.items : [];
+        if (sets.length === 0 || items.length === 0) {
+          fallbackRecomendacion = 'revisar';
+          fallbackRazonamiento = 'El diagrama de Venn necesita al menos 1 conjunto definido y elementos clasificables.';
+        } else {
+          fallbackRazonamiento = `Validación técnica superada: Diagrama de Venn con ${sets.length} conjunto(s) y ${items.length} elementos adaptado a ${curso}.`;
+        }
+      } else if (tipologia === 'mindmap_logica') {
+        const branches = Array.isArray(payload.branches) ? payload.branches : [];
+        if (!String(payload.centralLabel || '').trim() || branches.length < 2) {
+          fallbackRecomendacion = 'revisar';
+          fallbackRazonamiento = 'El mapa mental debe incluir nodo central y al menos 2 ramas con respuestas.';
+        } else {
+          fallbackRazonamiento = `Validación técnica superada: Mapa conceptual con ${branches.length} ramas y conectores lógicos para ${curso}.`;
+        }
+      } else if (tipologia === 'carroll_logica') {
+        const items = Array.isArray(payload.items) ? payload.items : [];
+        if (!payload.row0 || !payload.row1 || !payload.col0 || !payload.col1 || items.length < 2) {
+          fallbackRecomendacion = 'revisar';
+          fallbackRazonamiento = 'El diagrama de Carroll requiere los 4 encabezados de doble entrada y al menos 2 elementos.';
+        } else {
+          fallbackRazonamiento = `Validación técnica superada: Tabla de Carroll (2×2) con ${items.length} elementos para ${curso}.`;
+        }
       }
     } catch {}
 
@@ -5786,7 +5811,7 @@ app.post('/api/curriculum-proposals', requireStaff, async (req, res) => {
     };
 
     try {
-      const prompt = `Actúa como un inspector educativo y experto pedagogo en el marco LOMLOE de Educación Primaria en España.
+      const prompt = `Actúa como un inspector educativo y experto pedagogo en el currículo oficial de Educación Primaria en España.
 Analiza la siguiente propuesta de mejora didáctica enviada por un docente:
 - Módulo destino: ${modulo}
 - Curso escolar: ${curso}

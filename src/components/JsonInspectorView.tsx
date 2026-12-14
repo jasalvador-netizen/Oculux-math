@@ -59,10 +59,10 @@ export const JsonInspectorView: React.FC<JsonInspectorViewProps> = ({
           </div>
           <p className="text-xs text-slate-500 mt-1">
             {pick({
-              es: 'Objeto JSON puro estricto generado por el motor pedagógico de Oculux conforme a las reglas LOMLOE.',
-              eu: 'Oculuxen motor pedagogikoak LOMLOE arauen arabera sortutako JSON objektu purua.',
-              ca: 'Objecte JSON pur estricte generat pel motor pedagògic d’Oculux conforme a les regles LOMLOE.',
-              gl: 'Obxecto JSON puro estrito xerado polo motor pedagóxico de Oculux conforme ás regras LOMLOE.',
+              es: 'Objeto JSON puro estricto generado por el motor pedagógico de Oculux conforme al currículo oficial.',
+              eu: 'Oculuxen motor pedagogikoak oinarrizko curriculumaren arabera sortutako JSON objektu purua.',
+              ca: 'Objecte JSON pur estricte generat pel motor pedagògic d’Oculux conforme al currículum oficial.',
+              gl: 'Obxecto JSON puro estrito xerado polo motor pedagóxico de Oculux conforme ao currículo oficial.',
             })}
           </p>
         </div>

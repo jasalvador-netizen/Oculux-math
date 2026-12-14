@@ -290,9 +290,9 @@ const SALON_5: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
   eu: {
     g5_salon_1: {
       titulo: 'Itxi Kutxa Hierarkiarekin',
-      subtitulo: 'Erabili +, -, × 1etik 12ra ixteko',
-      objetivoCurricular: 'Konbinatoria numerikoa eta biderketa bidezko buruzko kalkulua.',
-      reglaCopiloto: 'Bilatu zenbaki lehen altuak (11, 7) ixtea ahalbidetzen duten bi fitxako konbinazioak.',
+      subtitulo: 'Erabili +, −, ×, ÷ edo dado solteak 1etik 9ra ixteko',
+      objetivoCurricular: 'Konbinatoria numerikoa eta buruzko kalkulua 4 eragiketekin.',
+      reglaCopiloto: 'Bilatu ea hobe den bi dado solteak ixtea edo konbinatzea fitxa altuak (7, 8, 9) ixteko.',
     },
     g5_salon_2: {
       titulo: '99 Hamartarra (+2.5 eta -1.5 kartak)',
@@ -365,9 +365,9 @@ const SALON_5: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
     },
     g5_salon_11: {
       titulo: 'Itxi Kutxa ×3 Txanda',
-      subtitulo: 'Erresistentzia biderkatzailea eta batukorra',
+      subtitulo: 'Eragiketa-erresistentzia 1etik 9ra',
       objetivoCurricular: '2 dadorekin konbinazioen kalkulu arina.',
-      reglaCopiloto: 'Bilatu lehenengo 12, 11 eta 10 ixtea faktore bateragarriak ateratzen direnean.',
+      reglaCopiloto: 'Saiatu lehenengo 9, 8 eta 7 ixten konbinazio bateragarriak ateratzen direnean.',
     },
     g5_salon_12: {
       titulo: 'Suziri Aurreratua Gidarik Gabe',
@@ -380,9 +380,9 @@ const SALON_5: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
   ca: {
     g5_salon_1: {
       titulo: 'Tanca la Caixa amb Jerarquia',
-      subtitulo: 'Fes servir +, -, × per tancar de l’1 al 12',
-      objetivoCurricular: 'Combinatòria numèrica i càlcul mental multiplicatiu.',
-      reglaCopiloto: 'Busqueu combinacions de dues fitxes que permetin tancar nombres primers alts (11, 7).',
+      subtitulo: 'Fes servir +, −, ×, ÷ o daus sols per tancar de l’1 al 9',
+      objetivoCurricular: 'Combinatòria numèrica i càlcul mental amb les 4 operacions.',
+      reglaCopiloto: 'Busqueu si és millor tancar els dos daus sols o combinar-los per tancar fitxes altes (7, 8, 9).',
     },
     g5_salon_2: {
       titulo: 'El 99 Decimal (Cartes +2.5 i -1.5)',
@@ -455,9 +455,9 @@ const SALON_5: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
     },
     g5_salon_11: {
       titulo: 'Tanca la Caixa ×3 Rondes',
-      subtitulo: 'Resistència multiplicativa i additiva',
+      subtitulo: 'Resistència operacional de l’1 al 9',
       objetivoCurricular: 'Càlcul àgil de combinacions amb 2 daus.',
-      reglaCopiloto: 'Busqueu tancar primer 12, 11 i 10 sempre que surtin factors compatibles.',
+      reglaCopiloto: 'Busqueu tancar primer 9, 8 i 7 sempre que surtin combinacions compatibles.',
     },
     g5_salon_12: {
       titulo: 'Coet Avançat sense Guies',
@@ -470,9 +470,9 @@ const SALON_5: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
   gl: {
     g5_salon_1: {
       titulo: 'Pecha a Caixa con Xerarquía',
-      subtitulo: 'Usa +, -, × para pechar do 1 ao 12',
-      objetivoCurricular: 'Combinatoria numérica e cálculo mental multiplicativo.',
-      reglaCopiloto: 'Buscade combinacións de dúas fichas que permitan pechar números primos altos (11, 7).',
+      subtitulo: 'Usa +, −, ×, ÷ ou dados soltos para pechar do 1 ao 9',
+      objetivoCurricular: 'Combinatoria numérica e cálculo mental coas 4 operacións.',
+      reglaCopiloto: 'Buscade se é mellor pechar os dous dados soltos ou combinalos para pechar fichas altas (7, 8, 9).',
     },
     g5_salon_2: {
       titulo: 'O 99 Decimal (Cartas +2.5 e -1.5)',
@@ -545,9 +545,9 @@ const SALON_5: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
     },
     g5_salon_11: {
       titulo: 'Pecha a Caixa ×3 Roldas',
-      subtitulo: 'Resistencia multiplicativa e aditiva',
+      subtitulo: 'Resistencia operacional do 1 ao 9',
       objetivoCurricular: 'Cálculo áxil de combinacións con 2 dados.',
-      reglaCopiloto: 'Buscade pechar primeiro 12, 11 e 10 sempre que saian factores compatibles.',
+      reglaCopiloto: 'Buscade pechar primeiro 9, 8 e 7 sempre que saian combinacións compatibles.',
     },
     g5_salon_12: {
       titulo: 'Foguete Avanzado sen Guías',

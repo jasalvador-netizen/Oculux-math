@@ -286,9 +286,9 @@ export const GRADE_3_I18N: GradeMultiLocalePatch = {
     salon: {
       g3_salon_1: {
         titulo: 'Itxi Erabilera Anitzeko Kutxa',
-        subtitulo: 'Konbinatu batuketa, kenketa eta biderkadura 12ra arte',
-        objetivoCurricular: 'Arintasuna oinarrizko biderketekin eta kalkulu konbinatuarekin.',
-        reglaCopiloto: 'Kalkulatzaileak egiaztatzen du dadoak biderkatzeak fitxa altuak desblokeatzen dituen.',
+        subtitulo: 'Konbinatu +, −, ×, ÷ edo dado solteak 1etik 9ra',
+        objetivoCurricular: 'Arintasuna 4 oinarrizko eragiketekin eta kalkulu konbinatuarekin.',
+        reglaCopiloto: 'Kalkulatzaileak egiaztatzen du biderkatzeak, zatitzeak edo dadoak solte uzteak fitxa gehiago desblokeatzen dituen.',
       },
       g3_salon_2: {
         titulo: 'Iparrorratzaren 99a',
@@ -307,7 +307,7 @@ export const GRADE_3_I18N: GradeMultiLocalePatch = {
         titulo: 'Oculux Belaontzia (Tangrama)',
         subtitulo: 'Hiruki eta karratuen osaketa gidekin',
         objetivoCurricular: 'Biraketak, translazioak eta azaleren baliokidetasuna.',
-        reglaCopiloto: 'Biratu piezak 45°-ka belak ahokatu arte.',
+        reglaCopiloto: 'Biratu piezak urratsez urrats belak siluetan ahokatu arte.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.eu.barco,
       },
       g3_salon_5: {
@@ -330,8 +330,8 @@ export const GRADE_3_I18N: GradeMultiLocalePatch = {
       },
       g3_salon_7: {
         titulo: 'Itxi Kutxa ×2 Txanda',
-        subtitulo: 'Txanda bikoitza ×, + eta - konbinatuz',
-        objetivoCurricular: 'Taula ixteko eragiketen aukeraketa estrategikoa.',
+        subtitulo: 'Txanda bikoitza +, −, ×, ÷ edo eragiketarik gabe',
+        objetivoCurricular: '1etik 9ra ixteko eragiketen aukeraketa estrategikoa.',
         reglaCopiloto: 'Konparatu zein konbinaziok uzten dituen aukera gehiago irekita hurrengo jaurtiketarako.',
       },
       g3_salon_8: {
@@ -378,9 +378,9 @@ export const GRADE_3_I18N: GradeMultiLocalePatch = {
     salon: {
       g3_salon_1: {
         titulo: 'Tanca la Caixa Multipropòsit',
-        subtitulo: 'Combina suma, resta i producte fins a 12',
-        objetivoCurricular: 'Agilitat amb multiplicacions elementals i càlcul combinat.',
-        reglaCopiloto: 'Calculista comprova si multiplicar els daus desbloqueja fitxes altes.',
+        subtitulo: 'Combina +, −, ×, ÷ o daus sols de l’1 al 9',
+        objetivoCurricular: 'Agilitat amb les 4 operacions elementals i càlcul combinat.',
+        reglaCopiloto: 'El Calculista comprova si multiplicar, dividir o deixar els daus sols desbloqueja més fitxes.',
       },
       g3_salon_2: {
         titulo: 'El 99 de la Brúixola',
@@ -399,7 +399,7 @@ export const GRADE_3_I18N: GradeMultiLocalePatch = {
         titulo: 'Veler de Navegació (Tangram)',
         subtitulo: 'Composició de triangles i quadrats amb guies',
         objetivoCurricular: 'Girs, translacions i equivalència d’àrees.',
-        reglaCopiloto: 'Roteu les peces de 45° en 45° fins a encaixar les veles.',
+        reglaCopiloto: 'Gireu les peces pas a pas fins a encaixar les veles en la silueta.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.ca.barco,
       },
       g3_salon_5: {
@@ -422,8 +422,8 @@ export const GRADE_3_I18N: GradeMultiLocalePatch = {
       },
       g3_salon_7: {
         titulo: 'Tanca la Caixa ×2 Rondes',
-        subtitulo: 'Doble ronda combinant ×, + i -',
-        objetivoCurricular: 'Selecció estratègica d’operacions per tancar el tauler.',
+        subtitulo: 'Doble ronda combinant +, −, ×, ÷ o sense operar',
+        objetivoCurricular: 'Selecció estratègica d’operacions per tancar de l’1 al 9.',
         reglaCopiloto: 'Compareu quina combinació deixa més opcions obertes per a la tirada següent.',
       },
       g3_salon_8: {
@@ -470,9 +470,9 @@ export const GRADE_3_I18N: GradeMultiLocalePatch = {
     salon: {
       g3_salon_1: {
         titulo: 'Pecha a Caixa Multipropósito',
-        subtitulo: 'Combina suma, resta e produto ata 12',
-        objetivoCurricular: 'Axilidade con multiplicacións elementais e cálculo combinado.',
-        reglaCopiloto: 'Calculista comproba se multiplicar os dados desbloquea fichas altas.',
+        subtitulo: 'Combina +, −, ×, ÷ ou dados soltos do 1 ao 9',
+        objetivoCurricular: 'Axilidade coas 4 operacións elementais e cálculo combinado.',
+        reglaCopiloto: 'Calculista comproba se multiplicar, dividir ou deixar os dados soltos desbloquea máis fichas.',
       },
       g3_salon_2: {
         titulo: 'O 99 do Compás',
@@ -491,7 +491,7 @@ export const GRADE_3_I18N: GradeMultiLocalePatch = {
         titulo: 'Veleiro de Navegación (Tangram)',
         subtitulo: 'Composición de triángulos e cadrados con guías',
         objetivoCurricular: 'Xiros, translacións e equivalencia de áreas.',
-        reglaCopiloto: 'Rotade as pezas de 45° en 45° ata encaixar as velas.',
+        reglaCopiloto: 'Xirade as pezas paso a paso ata encaixar as velas na silueta.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.gl.barco,
       },
       g3_salon_5: {
@@ -514,8 +514,8 @@ export const GRADE_3_I18N: GradeMultiLocalePatch = {
       },
       g3_salon_7: {
         titulo: 'Pecha a Caixa ×2 Roldas',
-        subtitulo: 'Dobre rolda combinando ×, + e -',
-        objetivoCurricular: 'Selección estratéxica de operacións para pechar o taboleiro.',
+        subtitulo: 'Dobre rolda combinando +, −, ×, ÷ ou sen operar',
+        objetivoCurricular: 'Selección estratéxica de operacións para pechar do 1 ao 9.',
         reglaCopiloto: 'Comparade que combinación deixa máis opcións abertas para a seguinte tirada.',
       },
       g3_salon_8: {

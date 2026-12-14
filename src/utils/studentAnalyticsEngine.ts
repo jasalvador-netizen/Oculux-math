@@ -980,7 +980,7 @@ export function detectarPatronesPedagogicos(params: {
         .join(', ')}.`,
       accionRecomendada:
         'Priorizar evidencias de recuperación adaptadas (pistas guiadas y refuerzo DUA) en el Cuaderno Semafórico.',
-      moduloRelacionado: 'Criterios LOMLOE',
+      moduloRelacionado: 'Criterios de evaluación',
     });
   }
 
@@ -1162,7 +1162,7 @@ export function calcularAnaliticaAlumno(params: {
     subo_nivel: resumirModulo(
       'subo_nivel',
       'Subo de Nivel',
-      'Seminarios LOMLOE de ortografía, gramática y uso de la lengua (CE5)',
+      'Seminarios curriculares de ortografía, gramática y uso de la lengua (CE5)',
       suboSesiones
     ),
     taquitoscopio: resumirModulo(
@@ -1458,7 +1458,7 @@ export function generarHtmlInformeIndividualAlumno(
       <tbody>${filasCognitivas}</tbody>
     </table>
 
-    <h2 style="font-size:14px;font-weight:800;margin:14px 0 8px 0;">3. Criterios de Evaluación LOMLOE (Sin penalizar no evaluados)</h2>
+    <h2 style="font-size:14px;font-weight:800;margin:14px 0 8px 0;">3. Criterios de Evaluación (Sin penalizar no evaluados)</h2>
     <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
       <thead>
         <tr style="background:#f8fafc;color:#475569;text-align:left;">
@@ -1535,7 +1535,7 @@ export function generarCsvInformeIndividualAlumno(
   for (const cr of analitica.criteriosEstado) {
     const evDesc = cr.evidencias.map((ev, i) => `E${i + 1}:${ev ?? '—'}`).join(' ');
     rows.push([
-      'Criterio LOMLOE',
+      'Criterio de evaluación',
       `${cr.codigo} - ${cr.nombre}`,
       cr.notaMedia !== null ? cr.notaMedia.toFixed(2) : 'Sin evaluar',
       `Peso ${cr.ponderacionPct}% | ${evDesc} | Semáforo:${cr.grado ?? 'Sin evaluar'}`,

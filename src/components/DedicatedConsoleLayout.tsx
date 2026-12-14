@@ -112,12 +112,14 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
   const printMeta = consoleCtx?.printMeta;
   const customActionMeta = consoleCtx?.customActionMeta;
   const speedControlMeta = consoleCtx?.speedControlMeta;
+  const isFullscreenGame = Boolean(consoleCtx?.fullscreenGame);
 
   return (
     <div
       className={`fixed inset-0 z-50 ${currentTheme.wrapperBg} overflow-hidden flex flex-col animate-in fade-in duration-200`}
     >
-      {/* BARRA SUPERIOR DE CONSOLA DEDICADA */}
+      {/* BARRA SUPERIOR DE CONSOLA DEDICADA (se oculta en juego a pantalla completa) */}
+      {!isFullscreenGame && (
       <header
         className={`sticky top-0 z-50 backdrop-blur-md border-b-2 ${currentTheme.headerBg} px-2.5 py-1.5 sm:px-4 sm:py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 shadow-2xl shrink-0`}
       >
@@ -482,10 +484,23 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
           {extraHeaderActions}
         </div>
       </header>
+      )}
 
-      {/* CUERPO PRINCIPAL DE LA CONSOLA (SCROLLABLE & FULL WIDTH) */}
-      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 sm:p-4 lg:p-6 w-full">
-        <div className="w-full max-w-[1700px] mx-auto pb-12">
+      {/* CUERPO PRINCIPAL DE LA CONSOLA (SCROLLABLE EN LOBBY, PANTALLA COMPLETA EN JUEGO) */}
+      <main
+        className={
+          isFullscreenGame
+            ? 'flex-1 min-h-0 overflow-hidden p-0 w-full flex flex-col'
+            : 'flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 sm:p-4 lg:p-6 w-full'
+        }
+      >
+        <div
+          className={
+            isFullscreenGame
+              ? 'w-full h-full flex-1 min-h-0 flex flex-col'
+              : 'w-full max-w-[1700px] mx-auto pb-12'
+          }
+        >
           {children}
         </div>
       </main>

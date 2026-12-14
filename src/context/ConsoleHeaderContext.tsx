@@ -66,6 +66,9 @@ interface ConsoleHeaderContextValue {
   triggerSpeedCycle: () => void;
   triggerSpeedCustomMs: (ms: number) => void;
   triggerSpeedCloseConfig: () => void;
+  fullscreenGame: boolean;
+  setFullscreenGame: React.Dispatch<React.SetStateAction<boolean>>;
+  fullscreenOwnerRef: React.MutableRefObject<string | null>;
 }
 
 const ConsoleHeaderContext = createContext<ConsoleHeaderContextValue | null>(null);
@@ -73,6 +76,8 @@ const ConsoleHeaderContext = createContext<ConsoleHeaderContextValue | null>(nul
 export const ConsoleHeaderProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Predeterminado en "oculto" para que la zona de juego esté limpia al entrar
   const [workModeVisible, setWorkModeVisible] = useState<boolean>(false);
+  const [fullscreenGame, setFullscreenGame] = useState<boolean>(false);
+  const fullscreenOwnerRef = useRef<string | null>(null);
   const [workModeMeta, setWorkModeMeta] = useState<WorkModeMeta>({
     active: false,
     code: '1P',
@@ -162,6 +167,9 @@ export const ConsoleHeaderProvider: React.FC<{ children: React.ReactNode }> = ({
         triggerSpeedCycle,
         triggerSpeedCustomMs,
         triggerSpeedCloseConfig,
+        fullscreenGame,
+        setFullscreenGame,
+        fullscreenOwnerRef,
       }}
     >
       {children}
@@ -171,6 +179,30 @@ export const ConsoleHeaderProvider: React.FC<{ children: React.ReactNode }> = ({
 
 export function useConsoleHeader(): ConsoleHeaderContextValue | null {
   return useContext(ConsoleHeaderContext);
+}
+
+export function useConsoleFullscreen(active: boolean) {
+  const ctx = useConsoleHeader();
+  const ownerId = useId();
+  const setFullscreenGame = ctx?.setFullscreenGame;
+  const fullscreenOwnerRef = ctx?.fullscreenOwnerRef;
+
+  useEffect(() => {
+    if (!setFullscreenGame || !fullscreenOwnerRef) return;
+    if (active) {
+      fullscreenOwnerRef.current = ownerId;
+      setFullscreenGame(true);
+    } else if (fullscreenOwnerRef.current === ownerId) {
+      fullscreenOwnerRef.current = null;
+      setFullscreenGame(false);
+    }
+    return () => {
+      if (fullscreenOwnerRef.current === ownerId) {
+        fullscreenOwnerRef.current = null;
+        setFullscreenGame(false);
+      }
+    };
+  }, [active, ownerId, setFullscreenGame, fullscreenOwnerRef]);
 }
 
 interface RegisterConsoleControlsOptions {

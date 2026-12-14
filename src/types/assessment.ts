@@ -553,7 +553,7 @@ export interface CurriculumProposal {
   docenteNombre: string;
   colegioId?: string;
   curso: string;
-  modulo: 'evaluador' | 'taquitoscopio' | 'estrategias' | 'eleva' | 'subo_nivel';
+  modulo: 'evaluador' | 'taquitoscopio' | 'estrategias' | 'eleva' | 'subo_nivel' | 'logica_conjuntos';
   tipoAccion: 'crear' | 'editar' | 'eliminar';
   tipologia?:
     | 'cuestionario_lectura'
@@ -564,6 +564,9 @@ export interface CurriculumProposal {
     | 'minijuego_mision'
     | 'taquitoscopio_palabras'
     | 'teoria_subcontenido'
+    | 'venn_logica'
+    | 'mindmap_logica'
+    | 'carroll_logica'
     | string;
   actividadOrigenId?: string;
   grupoCategoria?: string;

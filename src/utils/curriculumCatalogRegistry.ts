@@ -27,8 +27,20 @@ import {
   obtenerExplicacionTeoricaBase,
   obtenerExplicacionTeoricaSubcontenido,
 } from '../data/suboNivel/teoriaInfantil';
+import {
+  CURATED_LOGIC_CHALLENGES,
+  type LogicDifficultyLevel,
+  type VennVariant,
+} from '../data/math/logicVisualData';
+import { convertProposalsToLogicChallenges } from '../engine/logicVisualGenerator';
 
-export type ModuloJuegoId = 'estrategias' | 'taquitoscopio' | 'evaluador' | 'eleva' | 'subo_nivel';
+export type ModuloJuegoId =
+  | 'estrategias'
+  | 'taquitoscopio'
+  | 'evaluador'
+  | 'eleva'
+  | 'subo_nivel'
+  | 'logica_conjuntos';
 
 export interface TipologiaSchemaMeta {
   id: string;
@@ -95,6 +107,27 @@ export const TIPOLOGIAS_REGISTRO: TipologiaSchemaMeta[] = [
     icono: '💡',
     modulosCompatibles: ['subo_nivel'],
   },
+  {
+    id: 'venn_logica',
+    nombre: 'Diagrama de Venn Lógico',
+    descripcion: 'Conjuntos (1, 2 o 3 círculos, intersección, inclusión o negación) y elementos clasificables.',
+    icono: '⭕',
+    modulosCompatibles: ['logica_conjuntos'],
+  },
+  {
+    id: 'mindmap_logica',
+    nombre: 'Mapa Mental / Conceptual',
+    descripcion: 'Nodo central con ramas, conectores lógicos y huecos completables con fichas.',
+    icono: '🧠',
+    modulosCompatibles: ['logica_conjuntos'],
+  },
+  {
+    id: 'carroll_logica',
+    nombre: 'Diagrama de Carroll (2×2)',
+    descripcion: 'Tabla lógica de doble entrada cruzando dos criterios horizontales y dos verticales.',
+    icono: '▦',
+    modulosCompatibles: ['logica_conjuntos'],
+  },
 ];
 
 export interface ModuloConsolaMeta {
@@ -156,8 +189,18 @@ export const MODULOS_CONSOLA: ModuloConsolaMeta[] = [
     icono: '🚀',
     gradiente: 'from-fuchsia-600 via-purple-600 to-indigo-900',
     bordeActivo: 'border-fuchsia-400 ring-fuchsia-400/70',
-    descripcion: '8 seminarios curriculares LOMLOE con retos de Practicar y Mejorar.',
+    descripcion: '8 seminarios curriculares con retos de Practicar y Mejorar.',
     tipologiaPorDefecto: 'cuestionario_lectura',
+  },
+  {
+    id: 'logica_conjuntos',
+    nombre: 'Lógica Visual y Conjuntos',
+    arcadeTitle: 'VENN · MINDMAP · CARROLL',
+    icono: '⭕',
+    gradiente: 'from-cyan-600 via-sky-600 to-indigo-800',
+    bordeActivo: 'border-cyan-400 ring-cyan-400/70',
+    descripcion: 'Retos visuales de Venn, Mapas Mentales y Diagramas de Carroll por ciclo.',
+    tipologiaPorDefecto: 'venn_logica',
   },
 ];
 
@@ -290,6 +333,28 @@ export function getGruposPorModulo(modulo: ModuloJuegoId, curso: string): GrupoC
         ]),
       }));
     }
+
+    case 'logica_conjuntos':
+      return [
+        {
+          id: 'venn',
+          nombre: 'Diagramas de Venn',
+          descripcion: '1, 2 o 3 conjuntos, intersección, inclusión y regla oculta.',
+          icono: '⭕',
+        },
+        {
+          id: 'mindmap',
+          nombre: 'Mapas Mentales y Conceptuales',
+          descripcion: 'Organizadores radiales y jerárquicos con conectores.',
+          icono: '🧠',
+        },
+        {
+          id: 'carroll',
+          nombre: 'Diagramas de Carroll (2×2)',
+          descripcion: 'Tablas de doble entrada para cruzar dos criterios lógicos.',
+          icono: '▦',
+        },
+      ];
   }
 }
 
@@ -322,6 +387,25 @@ export interface PreloadedEditorPayload {
     concepto: string;
     ejemplo: string;
     consejo: string;
+  };
+  logicVisualConfig?: {
+    level: LogicDifficultyLevel;
+    prompt: string;
+    hintLevel1: string;
+    hintLevel2: string;
+    vennVariant?: VennVariant;
+    vennSetALabel?: string;
+    vennSetBLabel?: string;
+    vennSetCLabel?: string;
+    vennOutsideLabel?: string;
+    vennItems?: { label: string; targetRegion: string; hintText: string }[];
+    mindmapCentralLabel?: string;
+    mindmapBranches?: { connectorLabel: string; nodeLabel: string; slotAnswer: string; clue: string }[];
+    carrollRow0?: string;
+    carrollRow1?: string;
+    carrollCol0?: string;
+    carrollCol1?: string;
+    carrollItems?: { label: string; targetCell: 'r0c0' | 'r0c1' | 'r1c0' | 'r1c1' }[];
   };
   datosOriginalesJson: string;
 }
@@ -362,6 +446,104 @@ export function getCatalogoActividadesModulo(
 ): ConsoleActivityItem[] {
   const cursoNorm = normalizeCursoKey(curso);
   const cursoNum = parseInt(cursoNorm.charAt(0), 10) || 2;
+
+  // 0. LÓGICA VISUAL Y CONJUNTOS (Venn, Mindmap, Carroll)
+  if (modulo === 'logica_conjuntos') {
+    const custom = convertProposalsToLogicChallenges(approvedProposals, cursoNorm);
+    const baseFiltered = CURATED_LOGIC_CHALLENGES.filter((c) => {
+      if (cursoNum <= 2) return c.grade <= 2;
+      if (cursoNum <= 4) return c.grade >= 3 && c.grade <= 4;
+      return c.grade >= 5;
+    });
+    const combined = [...custom, ...baseFiltered];
+    return combined.map((ch, idx) => {
+      const tip =
+        ch.kind === 'venn'
+          ? 'venn_logica'
+          : ch.kind === 'mindmap'
+          ? 'mindmap_logica'
+          : 'carroll_logica';
+      return {
+        id: ch.id,
+        numero: idx + 1,
+        titulo: ch.title,
+        subtitulo: `${ch.kind.toUpperCase()} · Nivel ${ch.level} · ${ch.lomloeCriterion}`,
+        icono: ch.kind === 'venn' ? '⭕' : ch.kind === 'mindmap' ? '🧠' : '▦',
+        modulo: 'logica_conjuntos',
+        grupoId: ch.kind,
+        grupoNombre:
+          ch.kind === 'venn'
+            ? 'Diagramas de Venn'
+            : ch.kind === 'mindmap'
+            ? 'Mapas Mentales'
+            : 'Diagramas de Carroll',
+        tipologiaDefault: tip,
+        tipologiasDisponibles: [tip],
+        badgeMeta: `${ch.level.toUpperCase()} · ${ch.lomloeCriterion}`,
+        esPersonalizada: Boolean(ch.isCustomProposal),
+        preload: () => ({
+          tituloActividad: ch.title,
+          tipologia: tip,
+          grupoCategoria: ch.kind,
+          cuestionarioTexto: '',
+          preguntasList: [],
+          palabrasGrilla: [],
+          paresList: [],
+          categoriasList: [],
+          textoHuecos: '',
+          solucionesHuecos: '',
+          parametrosMision: '',
+          condicionVictoria: '',
+          taquitoConfig: createEmptyTaquitoConfig(),
+          logicVisualConfig: {
+            level: ch.level,
+            prompt: ch.prompt,
+            hintLevel1: ch.hintLevel1,
+            hintLevel2: ch.hintLevel2,
+            vennVariant: ch.kind === 'venn' ? ch.variant : 'intersect_2',
+            vennSetALabel: ch.kind === 'venn' ? ch.sets[0]?.label || '' : '',
+            vennSetBLabel: ch.kind === 'venn' ? ch.sets[1]?.label || '' : '',
+            vennSetCLabel: ch.kind === 'venn' ? ch.sets[2]?.label || '' : '',
+            vennOutsideLabel: ch.kind === 'venn' ? ch.outsideLabel || 'Fuera' : 'Fuera',
+            vennItems:
+              ch.kind === 'venn'
+                ? ch.items.map((it) => ({
+                    label: it.label,
+                    targetRegion: it.targetRegion,
+                    hintText: it.hintText || '',
+                  }))
+                : [],
+            mindmapCentralLabel: ch.kind === 'mindmap' ? ch.centralNode.label : '',
+            mindmapBranches:
+              ch.kind === 'mindmap'
+                ? ch.branches.map((b) => {
+                    const slot = (b.children || []).find((c) => c.isSlot);
+                    const tok = ch.tokens.find((t) => t.id === slot?.correctTokenId);
+                    return {
+                      connectorLabel: b.connectorLabel || '',
+                      nodeLabel: b.nodeLabel,
+                      slotAnswer: tok?.label || '',
+                      clue: slot?.attributeClue || '',
+                    };
+                  })
+                : [],
+            carrollRow0: ch.kind === 'carroll' ? ch.rowHeaders[0].label : '',
+            carrollRow1: ch.kind === 'carroll' ? ch.rowHeaders[1].label : '',
+            carrollCol0: ch.kind === 'carroll' ? ch.colHeaders[0].label : '',
+            carrollCol1: ch.kind === 'carroll' ? ch.colHeaders[1].label : '',
+            carrollItems:
+              ch.kind === 'carroll'
+                ? ch.items.map((it) => ({
+                    label: it.label,
+                    targetCell: it.targetCell,
+                  }))
+                : [],
+          },
+          datosOriginalesJson: JSON.stringify(ch, null, 2),
+        }),
+      };
+    });
+  }
 
   // 1. EVALUADOR (Misiones Lectoras 1..45+)
   if (modulo === 'evaluador') {

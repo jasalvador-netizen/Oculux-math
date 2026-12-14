@@ -138,13 +138,17 @@ export const SudokuMagicSquareGame: React.FC<SudokuMagicSquareGameProps> = ({
   };
 
   const cellSizeClass =
-    size >= 9 ? 'w-9 h-9 sm:w-11 sm:h-11 text-sm sm:text-base' : size >= 6 ? 'w-11 h-11 sm:w-12 sm:h-12 text-base' : 'w-14 h-14 sm:w-16 sm:h-16 text-xl';
+    size >= 9
+      ? 'w-[30px] h-[30px] sm:w-11 sm:h-11 text-xs sm:text-base'
+      : size >= 6
+      ? 'w-10 h-10 sm:w-12 sm:h-12 text-sm sm:text-base'
+      : 'w-12 h-12 sm:w-16 sm:h-16 text-lg sm:text-xl';
 
   return (
-    <div className="bg-slate-900 border border-cyan-500/40 rounded-3xl p-5 sm:p-6 text-white space-y-5 shadow-xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
+    <div className="bg-slate-900 border border-cyan-500/40 rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 text-white flex-1 min-h-0 h-full flex flex-col justify-between gap-2 sm:gap-4 shadow-xl">
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <div className="min-w-0">
+          <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-cyan-300 block truncate">
             {isMagicSquare
               ? pick({
                   es: `Cuadrado Mágico (${t('games.sudoku.magicSum')} ${config.sumaObjetivo})`,
@@ -154,23 +158,23 @@ export const SudokuMagicSquareGame: React.FC<SudokuMagicSquareGameProps> = ({
                 })
               : `Sudoku ${size}×${size}`}
           </span>
-          <h3 className="text-xl font-black font-['Fredoka'] text-white">{titulo}</h3>
+          <h3 className="hidden sm:block text-xl font-black font-['Fredoka'] text-white truncate">{titulo}</h3>
         </div>
         <button
           type="button"
           onClick={handleReset}
-          className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>{pick({ es: 'Reiniciar', eu: 'Berrabiarazi', ca: 'Reiniciar', gl: 'Reiniciar' })}</span>
         </button>
       </div>
 
-      <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
+      <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-2.5 sm:gap-5 flex-1 min-h-0">
         {/* Cuadrícula */}
-        <div className="overflow-x-auto max-w-full">
+        <div className="flex flex-col items-center max-w-full shrink-0">
           <div
-            className="inline-grid gap-1 p-2.5 bg-slate-950 rounded-2xl border-2 border-slate-700"
+            className="inline-grid gap-1 p-1.5 sm:p-2.5 bg-slate-950 rounded-2xl border-2 border-slate-700"
             style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
           >
             {grid.map((row, r) =>
@@ -180,12 +184,12 @@ export const SudokuMagicSquareGame: React.FC<SudokuMagicSquareGameProps> = ({
                 const borderRight =
                   !isMagicSquare &&
                   ((size === 4 && c === 1) || (size === 6 && c === 2) || (size === 9 && (c === 2 || c === 5)))
-                    ? 'mr-1.5'
+                    ? 'mr-1 sm:mr-1.5'
                     : '';
                 const borderBottom =
                   !isMagicSquare &&
                   ((size === 4 && r === 1) || (size === 6 && (r === 1 || r === 3)) || (size === 9 && (r === 2 || r === 5)))
-                    ? 'mb-1.5'
+                    ? 'mb-1 sm:mb-1.5'
                     : '';
 
                 return (
@@ -197,7 +201,7 @@ export const SudokuMagicSquareGame: React.FC<SudokuMagicSquareGameProps> = ({
                       gameAudio.playPop();
                       setSelectedCell([r, c]);
                     }}
-                    className={`${cellSizeClass} ${borderRight} ${borderBottom} rounded-xl font-black font-mono tabular-nums flex items-center justify-center transition-all border-2 ${
+                    className={`${cellSizeClass} ${borderRight} ${borderBottom} rounded-lg sm:rounded-xl font-black font-mono tabular-nums flex items-center justify-center transition-all border-2 ${
                       isFixed
                         ? 'bg-slate-800 border-slate-700 text-amber-300 cursor-default'
                         : isSelected
@@ -215,23 +219,23 @@ export const SudokuMagicSquareGame: React.FC<SudokuMagicSquareGameProps> = ({
           </div>
 
           {isMagicSquare && (
-            <div className="mt-3 flex flex-wrap justify-center gap-2 text-xs font-bold text-slate-300">
+            <div className="mt-1.5 sm:mt-3 flex flex-wrap justify-center gap-1.5 text-[11px] sm:text-xs font-bold text-slate-300">
               {grid.map((row, idx) => {
                 const sum = row.reduce<number>((a, b) => a + (b || 0), 0);
                 return (
                   <span
                     key={idx}
-                    className={`px-2.5 py-1 rounded-lg border tabular-nums ${
+                    className={`px-2 py-0.5 rounded-lg border tabular-nums ${
                       sum === config.sumaObjetivo
                         ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
                         : 'bg-slate-800 border-slate-700 text-slate-300'
                     }`}
                   >
                     {pick({
-                      es: `Fila ${idx + 1}: ${sum}`,
-                      eu: `${idx + 1}. errenkada: ${sum}`,
-                      ca: `Fila ${idx + 1}: ${sum}`,
-                      gl: `Fila ${idx + 1}: ${sum}`,
+                      es: `F${idx + 1}: ${sum}`,
+                      eu: `${idx + 1}. e: ${sum}`,
+                      ca: `F${idx + 1}: ${sum}`,
+                      gl: `F${idx + 1}: ${sum}`,
                     })}
                   </span>
                 );
@@ -241,30 +245,30 @@ export const SudokuMagicSquareGame: React.FC<SudokuMagicSquareGameProps> = ({
         </div>
 
         {/* Teclado numérico */}
-        <div className="w-full max-w-xs bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
-          <div className="text-xs font-bold text-slate-300">
+        <div className="w-full max-w-md lg:max-w-xs bg-slate-950/80 border border-slate-800 rounded-2xl p-2.5 sm:p-4 space-y-2 sm:space-y-3">
+          <div className="text-[11px] sm:text-xs font-bold text-slate-300 truncate">
             {selectedCell
               ? pick({
-                  es: `Casilla elegida: Fila ${selectedCell[0] + 1}, Columna ${selectedCell[1] + 1}`,
-                  eu: `Hautatutako laukia: ${selectedCell[0] + 1}. errenkada, ${selectedCell[1] + 1}. zutabea`,
-                  ca: `Casella triada: Fila ${selectedCell[0] + 1}, Columna ${selectedCell[1] + 1}`,
-                  gl: `Casa elixida: Fila ${selectedCell[0] + 1}, Columna ${selectedCell[1] + 1}`,
+                  es: `Casilla: F${selectedCell[0] + 1} · C${selectedCell[1] + 1}`,
+                  eu: `Laukia: ${selectedCell[0] + 1}. e · ${selectedCell[1] + 1}. z`,
+                  ca: `Casella: F${selectedCell[0] + 1} · C${selectedCell[1] + 1}`,
+                  gl: `Casa: F${selectedCell[0] + 1} · C${selectedCell[1] + 1}`,
                 })
               : pick({
-                  es: 'Toca una casilla vacía y elige su número:',
-                  eu: 'Ukitu lauki huts bat eta aukeratu bere zenbakia:',
-                  ca: 'Toca una casella buida i tria el seu número:',
-                  gl: 'Toca unha casa baleira e elixe o seu número:',
+                  es: 'Toca una casilla vacía y elige número:',
+                  eu: 'Ukitu lauki huts bat eta aukeratu zenbakia:',
+                  ca: 'Toca una casella buida i tria número:',
+                  gl: 'Toca unha casa baleira e elixe número:',
                 })}
           </div>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
             {numberChoices.map((num) => (
               <button
                 key={num}
                 type="button"
                 disabled={!selectedCell || completed}
                 onClick={() => handleSetNumber(num)}
-                className="min-h-[44px] rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 border border-slate-600 font-black text-base font-mono tabular-nums cursor-pointer disabled:opacity-40"
+                className="min-h-[38px] sm:min-h-[44px] rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 border border-slate-600 font-black text-sm sm:text-base font-mono tabular-nums cursor-pointer disabled:opacity-40"
               >
                 {num}
               </button>
@@ -273,7 +277,7 @@ export const SudokuMagicSquareGame: React.FC<SudokuMagicSquareGameProps> = ({
               type="button"
               disabled={!selectedCell || completed}
               onClick={() => handleSetNumber(null)}
-              className="col-span-2 min-h-[44px] rounded-xl bg-slate-800 hover:bg-rose-500/30 border border-slate-600 text-xs font-bold text-rose-200 cursor-pointer disabled:opacity-40"
+              className="col-span-2 min-h-[38px] sm:min-h-[44px] rounded-xl bg-slate-800 hover:bg-rose-500/30 border border-slate-600 text-[11px] sm:text-xs font-bold text-rose-200 cursor-pointer disabled:opacity-40"
             >
               {t('games.sudoku.clearCell')}
             </button>
@@ -283,7 +287,7 @@ export const SudokuMagicSquareGame: React.FC<SudokuMagicSquareGameProps> = ({
             type="button"
             disabled={completed}
             onClick={handleVerify}
-            className="w-full min-h-[46px] rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full min-h-[40px] sm:min-h-[46px] rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{t('games.sudoku.checkBoard')}</span>
@@ -291,9 +295,9 @@ export const SudokuMagicSquareGame: React.FC<SudokuMagicSquareGameProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-xs font-semibold text-slate-200 bg-slate-800/80 border border-slate-700 rounded-xl px-4 py-3">
+      <div className="flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-slate-200 bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2 sm:px-4 sm:py-3 shrink-0">
         <Lightbulb className="w-4 h-4 text-amber-300 shrink-0" />
-        <span>{renderFeedback()}</span>
+        <span className="line-clamp-2">{renderFeedback()}</span>
       </div>
     </div>
   );

@@ -912,16 +912,16 @@ function renderSalonVisualHtml(payload: SalonChallengePayload, labels: WorkbookL
     const t = payload.tangram;
     const shapeSvg =
       t.formaTipo === 'cuadrado'
-        ? `<rect x="14" y="14" width="36" height="36" fill="#FDE68A" stroke="#0F172A" stroke-width="2" transform="rotate(${t.rotacionObjetivo} 32 32)"/>`
+        ? `<rect x="14" y="14" width="36" height="36" fill="${t.visualOnly ? 'none' : '#FDE68A'}" stroke="#0F172A" stroke-width="2"${t.visualOnly ? ' stroke-dasharray="4 3"' : ''} transform="rotate(${t.rotacionObjetivo} 32 32)"/>`
         : t.formaTipo === 'romboide'
-        ? `<polygon points="16,46 44,46 54,18 26,18" fill="#A7F3D0" stroke="#0F172A" stroke-width="2" transform="rotate(${t.rotacionObjetivo} 32 32)"/>`
-        : `<polygon points="12,48 52,48 12,12" fill="#BFDBFE" stroke="#0F172A" stroke-width="2" transform="rotate(${t.rotacionObjetivo} 32 32)"/>`;
+        ? `<polygon points="16,46 44,46 54,18 26,18" fill="${t.visualOnly ? 'none' : '#A7F3D0'}" stroke="#0F172A" stroke-width="2"${t.visualOnly ? ' stroke-dasharray="4 3"' : ''} transform="rotate(${t.rotacionObjetivo} 32 32)"/>`
+        : `<polygon points="12,48 52,48 12,12" fill="${t.visualOnly ? 'none' : '#BFDBFE'}" stroke="#0F172A" stroke-width="2"${t.visualOnly ? ' stroke-dasharray="4 3"' : ''} transform="rotate(${t.rotacionObjetivo} 32 32)"/>`;
     return `<div class="visual-box">
       <div class="visual-row">
         <svg viewBox="0 0 64 64" width="54" height="54" xmlns="http://www.w3.org/2000/svg">${shapeSvg}</svg>
         <div class="micro-meta">
           <div><strong>${esc(t.siluetaNombre)}</strong></div>
-          <div>${esc(labels.shapeLabel)} ${esc(t.formaNombre)} · ${esc(labels.rotationLabel)} ${t.rotacionObjetivo}°</div>
+          <div>${esc(labels.shapeLabel)} ${esc(t.formaNombre)}${t.visualOnly ? '' : ` · ${esc(labels.rotationLabel)} ${t.rotacionObjetivo}°`}</div>
         </div>
       </div>
     </div>`;
@@ -1036,11 +1036,34 @@ function renderSingleMission(
           optsHtml = renderMcqOptionsHtml(p.sudokuCell.opciones, labels);
           ansText = p.sudokuCell.opciones[p.sudokuCell.correctaIndex] || '';
         } else if (p.tangram) {
-          optsHtml = renderMcqOptionsHtml(p.tangram.opciones, labels);
+          if (p.tangram.visualOnly && p.tangram.opcionesRotacion) {
+            const t = p.tangram;
+            const letters = ['A', 'B', 'C', 'D'];
+            optsHtml = `<div class="mcq-grid">${t.opciones
+              .map((opt, oIdx) => {
+                const r = t.opcionesRotacion?.[oIdx] ?? 0;
+                const miniSvg =
+                  t.formaTipo === 'cuadrado'
+                    ? `<rect x="14" y="14" width="36" height="36" fill="#FDE68A" stroke="#0F172A" stroke-width="2" transform="rotate(${r} 32 32)"/>`
+                    : t.formaTipo === 'romboide'
+                    ? `<polygon points="16,46 44,46 54,18 26,18" fill="#A7F3D0" stroke="#0F172A" stroke-width="2" transform="rotate(${r} 32 32)"/>`
+                    : `<polygon points="12,48 52,48 12,12" fill="#BFDBFE" stroke="#0F172A" stroke-width="2" transform="rotate(${r} 32 32)"/>`;
+                return `<div class="mcq-opt"><span class="mcq-letter">${letters[oIdx] || oIdx + 1}</span><svg viewBox="0 0 64 64" width="34" height="34" xmlns="http://www.w3.org/2000/svg">${miniSvg}</svg><span>${esc(opt)}</span></div>`;
+              })
+              .join('')}</div>`;
+          } else {
+            optsHtml = renderMcqOptionsHtml(p.tangram.opciones, labels);
+          }
           ansText = p.tangram.opciones[p.tangram.correctaIndex] || '';
         } else if (p.classify) {
           optsHtml = renderMcqOptionsHtml(p.classify.opciones, labels);
-          ansText = p.classify.opciones[p.classify.correctaIndex] || '';
+          ansText =
+            p.classify.multiSelect && p.classify.correctaIndices?.length
+              ? p.classify.correctaIndices
+                  .map((i) => p.classify!.opciones[i])
+                  .filter(Boolean)
+                  .join(' + ')
+              : p.classify.opciones[p.classify.correctaIndex] || '';
         }
         answers.push({
           exerciseNumber: idx + 1,

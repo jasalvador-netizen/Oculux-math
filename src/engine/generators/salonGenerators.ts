@@ -1,3 +1,10 @@
+import {
+  ALL_SHUT_BOX_OPS,
+  SHUT_THE_BOX_TILES,
+  formatShutBoxMoveText,
+  getShutTheBoxValidMoves,
+  type ShutBoxArithmeticOp,
+} from '../shutTheBoxRules';
 import type { MecanicaSalonJuegos, SalonMision, ScaffoldingLevel } from '../../data/math/types';
 import type {
   ChallengeGenerator,
@@ -33,7 +40,7 @@ export interface SalonChallengePayload {
   shutBox?: {
     dados: number[];
     fichasDisponibles: number[];
-    operacionesPermitidas: ('+' | '-' | '×')[];
+    operacionesPermitidas: ShutBoxArithmeticOp[];
     solucionEjemplo: string;
   };
   el99?: {
@@ -54,7 +61,11 @@ export interface SalonChallengePayload {
     siluetaNombre: string;
     formaNombre: string;
     formaTipo: 'triangulo_grande' | 'triangulo_mediano' | 'triangulo_pequeno' | 'cuadrado' | 'romboide';
+    formaColor?: string;
     rotacionObjetivo: number;
+    rotacionInicial?: number;
+    visualOnly?: boolean;
+    opcionesRotacion?: number[];
     opciones: string[];
     correctaIndex: number;
   };
@@ -63,6 +74,8 @@ export interface SalonChallengePayload {
     itemTexto: string;
     opciones: string[];
     correctaIndex: number;
+    correctaIndices?: number[];
+    multiSelect?: boolean;
   };
 }
 
@@ -87,27 +100,33 @@ function buildSalonChallenge(
   };
 }
 
-function genShutTheBox(mision: SalonMision, salt: number, level: ScaffoldingLevel = 2): GeneratedChallenge<SalonChallengePayload> {
+function genShutTheBox(_mision: SalonMision, salt: number, level: ScaffoldingLevel = 2): GeneratedChallenge<SalonChallengePayload> {
   const loc = getActiveLocale();
-  const g = getMathGlossary(loc);
-  const maxFicha = level === 1 ? 9 : mision.shutTheBox?.maxFicha || 12;
-  const ops = level === 1 ? (['+'] as ('+' | '-' | '×')[]) : level === 3 ? (['+', '-', '×'] as ('+' | '-' | '×')[]) : mision.shutTheBox?.permitirOperaciones || ['+', '-', '×'];
+  const maxFicha = 9;
+  const ops: ShutBoxArithmeticOp[] = ['+', '-', '×', '÷'];
   const d1 = level === 1 ? randInt(1, 5) : randInt(1, 6);
   const d2 = level === 1 ? randInt(1, 4) : randInt(1, 6);
-  const allTiles = Array.from({ length: maxFicha }, (_, i) => i + 1);
+  const allTiles = [...SHUT_THE_BOX_TILES];
   const dropCount = level === 1 ? 0 : level === 3 ? (salt % 2) + 3 : salt % 3;
   const dropped = new Set<number>();
+
   for (let i = 0; i < dropCount; i += 1) {
     const candidate = randInt(1, maxFicha);
-    if (candidate !== d1 + d2 && candidate !== Math.abs(d1 - d2)) dropped.add(candidate);
+    const nextDropped = new Set(dropped);
+    nextDropped.add(candidate);
+    const nextOpen = allTiles.filter((t) => !nextDropped.has(t));
+    if (getShutTheBoxValidMoves([d1, d2], nextOpen, ALL_SHUT_BOX_OPS).length > 0) {
+      dropped.add(candidate);
+    }
   }
   const fichas = allTiles.filter((t) => !dropped.has(t));
-
-  const targets: string[] = [];
-  if (ops.includes('+')) targets.push(`${g.calculo.suma}: ${d1} + ${d2} = ${d1 + d2}`);
-  if (ops.includes('-') && d1 !== d2) targets.push(`${g.calculo.resta}: |${d1} − ${d2}| = ${Math.abs(d1 - d2)}`);
-  if (ops.includes('×') && d1 * d2 <= maxFicha) targets.push(`${g.rectaOperaciones.producto}: ${d1} × ${d2} = ${d1 * d2}`);
-  const ejemplo = targets[0] || `${d1} + ${d2} = ${d1 + d2}`;
+  const validMoves = getShutTheBoxValidMoves([d1, d2], fichas, ALL_SHUT_BOX_OPS);
+  const preferredOrder: ('÷' | '×' | '-' | '+' | 'nada')[] =
+    level === 1 ? ['+', 'nada', '-', '×', '÷'] : ['÷', '×', '-', '+', 'nada'];
+  const sortedMoves = [...validMoves].sort(
+    (a, b) => preferredOrder.indexOf(a.op) - preferredOrder.indexOf(b.op)
+  );
+  const ejemplo = sortedMoves.length > 0 ? formatShutBoxMoveText(sortedMoves[0], loc) : `${d1} + ${d2}`;
 
   const tituloReto =
     level === 1
@@ -125,33 +144,22 @@ function genShutTheBox(mision: SalonMision, salt: number, level: ScaffoldingLeve
           loc
         );
 
-  const enunciado =
-    level === 1
-      ? pickL(
-          {
-            es: `Dados: [${d1}] y [${d2}]. Suma los puntos (${d1} + ${d2}) y cierra esa ficha o dos fichas que sumen lo mismo.`,
-            eu: `Dadoak: [${d1}] eta [${d2}]. Batu puntuak (${d1} + ${d2}) eta itxi fitxa hori edo batura bera duten bi fitxa.`,
-            ca: `Daus: [${d1}] i [${d2}]. Suma els punts (${d1} + ${d2}) i tanca aquesta fitxa o dues fitxes que sumin el mateix.`,
-            gl: `Dados: [${d1}] e [${d2}]. Suma os puntos (${d1} + ${d2}) e pecha esa ficha ou dúas fichas que sumen o mesmo.`,
-          },
-          loc
-        )
-      : pickL(
-          {
-            es: `Dados: [${d1}] y [${d2}]. Elige 1 o varias fichas cuya combinación (${ops.join(', ')}) iguale una operación válida con la tirada.`,
-            eu: `Dadoak: [${d1}] eta [${d2}]. Aukeratu konbinazioarekin (${ops.join(', ')}) jaurtiketako baliozko eragiketa bat berdintzen duen fitxa bat edo gehiago.`,
-            ca: `Daus: [${d1}] i [${d2}]. Tria 1 o diverses fitxes la combinació de les quals (${ops.join(', ')}) iguali una operació vàlida amb la tirada.`,
-            gl: `Dados: [${d1}] e [${d2}]. Escolle 1 ou varias fichas cuxa combinación (${ops.join(', ')}) iguale unha operación válida coa tirada.`,
-          },
-          loc
-        );
+  const enunciado = pickL(
+    {
+      es: `Dados: [${d1}] y [${d2}]. Manipula los dados con suma (+), resta (−), multiplicación (×), división (÷) o sin operar (los 2 dados) para cerrar ficha(s) del 1 al 9.`,
+      eu: `Dadoak: [${d1}] eta [${d2}]. Manipulatu dadoak batuketa (+), kenketa (−), biderketa (×), zatiketa (÷) edo eragiketarik gabe (2 dadoak) erabiliz 1etik 9ra fitxak ixteko.`,
+      ca: `Daus: [${d1}] i [${d2}]. Manipula els daus amb suma (+), resta (−), multiplicació (×), divisió (÷) o sense operar (tots 2 daus) per tancar fitxes de l’1 al 9.`,
+      gl: `Dados: [${d1}] e [${d2}]. Manipula os dados con suma (+), resta (−), multiplicación (×), división (÷) ou sen operar (os 2 dados) para pechar fichas do 1 ao 9.`,
+    },
+    loc
+  );
 
   const explicacion = pickL(
     {
-      es: `Con los dados ${d1} y ${d2}, puedes cerrar ${ejemplo} (o descomponer ese objetivo en varias fichas libres).`,
-      eu: `${d1} eta ${d2} dadoekin, ${ejemplo} itxi dezakezu (edo helburu hori libre dauden hainbat fitxatan deskonposatu).`,
-      ca: `Amb els daus ${d1} i ${d2}, pots tancar ${ejemplo} (o descompondre aquest objectiu en diverses fitxes lliures).`,
-      gl: `Cos dados ${d1} e ${d2}, podes pechar ${ejemplo} (ou descompoñer ese obxectivo en varias fichas libres).`,
+      es: `Con los dados ${d1} y ${d2}, una jugada válida es ${ejemplo} (también valen las demás operaciones +, −, ×, ÷ exactas o cerrar los dos dados si están abiertos).`,
+      eu: `${d1} eta ${d2} dadoekin, jokaldi baliozko bat ${ejemplo} da (+, −, ×, ÷ zehatzak edo bi dadoak irekita badaude biak ixtea ere balio dute).`,
+      ca: `Amb els daus ${d1} i ${d2}, una jugada vàlida és ${ejemplo} (també serveixen les altres operacions +, −, ×, ÷ exactes o tancar els dos daus si són oberts).`,
+      gl: `Cos dados ${d1} e ${d2}, unha xogada válida é ${ejemplo} (tamén valen as outras operacións +, −, ×, ÷ exactas ou pechar os dous dados se están abertos).`,
     },
     loc
   );
@@ -160,7 +168,7 @@ function genShutTheBox(mision: SalonMision, salt: number, level: ScaffoldingLeve
 
   return buildSalonChallenge(
     `salon_stb_l${level}`,
-    `stb_l${level}_${maxFicha}_${d1}_${d2}_${Array.from(dropped).join('_')}`,
+    `stb_l${level}_9_${d1}_${d2}_${Array.from(dropped).join('_')}`,
     {
       mecanica: 'shut_the_box',
       kind: 'shut_the_box_round',
@@ -492,8 +500,15 @@ function genSudokuOrMagicCell(mision: SalonMision, salt: number): GeneratedChall
 
 function genTangramChallenge(mision: SalonMision, salt: number): GeneratedChallenge<SalonChallengePayload> {
   const loc = getActiveLocale();
-  const piezas = mision.tangram?.piezas || [];
-  const p = piezas[(salt + randInt(0, Math.max(0, piezas.length - 1))) % Math.max(1, piezas.length)] || {
+  const isVisualOnlyCycle =
+    mision.curso === '1º Primaria' ||
+    mision.curso === '2º Primaria' ||
+    mision.curso === '3º Primaria' ||
+    mision.curso === '4º Primaria';
+  const allPiezas = mision.tangram?.piezas || [];
+  const visualPiezas = allPiezas.filter((piece) => piece.forma !== 'cuadrado');
+  const poolPiezas = isVisualOnlyCycle && visualPiezas.length > 0 ? visualPiezas : allPiezas;
+  const p = poolPiezas[(salt + randInt(0, Math.max(0, poolPiezas.length - 1))) % Math.max(1, poolPiezas.length)] || {
     id: 'p1',
     forma: 'triangulo_grande' as const,
     color: '#3b82f6',
@@ -532,6 +547,71 @@ function genTangramChallenge(mision: SalonMision, salt: number): GeneratedChalle
     },
   };
   const formaNombre = (formaLabelMap[loc] || formaLabelMap.es)[p.forma];
+  const siluetaNombre = mision.tangram?.siluetaNombre || 'Tangram';
+
+  if (isVisualOnlyCycle) {
+    const validRots = p.forma === 'romboide' ? [0, 45, 90, 135] : [0, 45, 90, 135, 180, 225, 270, 315];
+    const baseRot = validRots[(salt + Math.round((p.targetRot || 0) / 45)) % validRots.length];
+    const distractorsPool = validRots.filter((r) => r !== baseRot);
+    const pickedDistractors = shuffleArray(distractorsPool).slice(0, 3);
+    const opcionesRotacion = shuffleArray([baseRot, ...pickedDistractors]);
+    const correctaIndex = opcionesRotacion.indexOf(baseRot);
+    const startRot = (baseRot + pickOne([45, 90, 135, 270])) % 360;
+    const posWord = pickL({ es: 'Posición', eu: 'Posizioa', ca: 'Posició', gl: 'Posición' }, loc);
+    const opciones = opcionesRotacion.map((_, i) => `${posWord} ${i + 1}`);
+    const exp = pickL(
+      {
+        es: `La posición correcta coloca «${formaNombre}» exactamente con la misma orientación que el hueco de «${siluetaNombre}».`,
+        eu: `Posizio zuzenak «${formaNombre}» pieza «${siluetaNombre}» siluetako hutsunearen orientazio berarekin jartzen du.`,
+        ca: `La posició correcta col·loca «${formaNombre}» exactament amb la mateixa orientació que el buit de «${siluetaNombre}».`,
+        gl: `A posición correcta coloca «${formaNombre}» exactamente coa mesma orientación que o oco de «${siluetaNombre}».`,
+      },
+      loc
+    );
+
+    return buildSalonChallenge(
+      'salon_tangram',
+      `tang_vis_${mision.id}_${p.forma}_${baseRot}_${correctaIndex}`,
+      {
+        mecanica: 'tangram',
+        kind: 'tangram_match',
+        tituloReto: pickL(
+          {
+            es: `Encaja la pieza en «${siluetaNombre}»`,
+            eu: `Ahokatu pieza hemen: «${siluetaNombre}»`,
+            ca: `Encaixa la peça a «${siluetaNombre}»`,
+            gl: `Encaixa a peza en «${siluetaNombre}»`,
+          },
+          loc
+        ),
+        enunciado: pickL(
+          {
+            es: `Observa el hueco de «${formaNombre}» en la silueta. Gira tu pieza de prueba si lo necesitas y toca la posición exacta que encaja.`,
+            eu: `Behatu «${formaNombre}» piezaren hutsunea siluetan. Biratu zure proba-pieza behar baduzu eta ukitu ahokatzen den posizio zehatza.`,
+            ca: `Observa el buit de «${formaNombre}» a la silueta. Gira la teva peça de prova si cal i toca la posició exacta que hi encaixa.`,
+            gl: `Observa o oco de «${formaNombre}» na silueta. Xira a túa peza de proba se o precisas e toca a posición exacta que encaixa.`,
+          },
+          loc
+        ),
+        tangram: {
+          siluetaNombre,
+          formaNombre,
+          formaTipo: p.forma,
+          formaColor: p.color,
+          rotacionObjetivo: baseRot,
+          rotacionInicial: startRot,
+          visualOnly: true,
+          opcionesRotacion,
+          opciones,
+          correctaIndex,
+        },
+      },
+      'estimacion',
+      exp,
+      { kind: 'geometria_grid', base: 4, altura: 4, unidad: 'u' }
+    );
+  }
+
   const baseRot = [0, 45, 90, 135, 180, 225, 270, 315][(salt + p.targetRot) % 8];
   const step = pickOne([45, 90, 135, 180]);
   const startRot = (baseRot - step + 360) % 360;
@@ -585,7 +665,6 @@ function genTangramChallenge(mision: SalonMision, salt: number): GeneratedChalle
     },
     loc
   );
-  const siluetaNombre = mision.tangram?.siluetaNombre || 'Tangram';
 
   return buildSalonChallenge(
     'salon_tangram',
@@ -615,6 +694,7 @@ function genTangramChallenge(mision: SalonMision, salt: number): GeneratedChalle
         siluetaNombre,
         formaNombre,
         formaTipo: p.forma,
+        formaColor: p.color,
         rotacionObjetivo: baseRot,
         opciones,
         correctaIndex,
@@ -900,11 +980,80 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
     { id: 'nopar', etiqueta: pickL({ es: 'No Paralelogramos', eu: 'Ez-paralelogramoak', ca: 'No Paral·lelograms', gl: 'Non Paralelogramos' }, loc), descripcion: '' },
   ];
   const elems = cfg?.elementos || [];
-  const item = elems[salt % Math.max(1, elems.length)] || { id: 'e1', texto: 'Elemento', contenedorCorrectoId: contenedores[0].id };
-  const correctLabel = contenedores.find((c) => c.id === item.contenedorCorrectoId)?.etiqueta || contenedores[0].etiqueta;
+  const item = elems[salt % Math.max(1, elems.length)] || {
+    id: 'e1',
+    texto: 'Elemento',
+    contenedorCorrectoId: contenedores[0].id,
+  };
+  const supportsMulti = elems.some((e) => (e.contenedoresCorrectosIds?.length ?? 0) > 1);
+  const correctIds =
+    item.contenedoresCorrectosIds && item.contenedoresCorrectosIds.length > 0
+      ? item.contenedoresCorrectosIds
+      : [item.contenedorCorrectoId];
+  const correctLabels = correctIds
+    .map((cid) => contenedores.find((c) => c.id === cid)?.etiqueta)
+    .filter((v): v is string => Boolean(v));
+  const primaryCorrectLabel = correctLabels[0] || contenedores[0].etiqueta;
+
+  if (supportsMulti) {
+    const opciones = shuffleArray(contenedores.map((c) => c.etiqueta));
+    const correctaIndices = opciones
+      .map((opt, idx) => (correctLabels.includes(opt) ? idx : -1))
+      .filter((idx) => idx >= 0);
+    const correctaIndex = correctaIndices[0] ?? 0;
+    const joinedLabels = correctLabels.join(' + ');
+    return buildSalonChallenge(
+      'salon_class_gen',
+      `cls_${mision.id}_${item.id}_${salt}`,
+      {
+        mecanica: 'clasificacion_orden',
+        kind: 'classify_set',
+        tituloReto: mision.titulo,
+        enunciado: pickL(
+          {
+            es: `Clasifica «${item.texto}» seleccionando todos los contenedores donde encaja:`,
+            eu: `Sailkatu «${item.texto}» dagozkion edukiontzi guztiak hautatuz:`,
+            ca: `Classifica «${item.texto}» seleccionant tots els contenidors on encaixa:`,
+            gl: `Clasifica «${item.texto}» seleccionando todos os contedores onde encaixa:`,
+          },
+          loc
+        ),
+        classify: {
+          subtipo: 'clasificar_contenedores',
+          itemTexto: item.texto,
+          opciones,
+          correctaIndex,
+          correctaIndices,
+          multiSelect: true,
+        },
+      },
+      'valor_posicional',
+      correctLabels.length > 1
+        ? pickL(
+            {
+              es: `«${item.texto}» es divisible entre 5 y entre 10, así que pertenece a: ${joinedLabels}.`,
+              eu: `«${item.texto}» 5ekin eta 10ekin zatigarria da; beraz, hauetara doa: ${joinedLabels}.`,
+              ca: `«${item.texto}» és divisible per 5 i per 10, així que pertany a: ${joinedLabels}.`,
+              gl: `«${item.texto}» é divisible por 5 e por 10, así que pertence a: ${joinedLabels}.`,
+            },
+            loc
+          )
+        : pickL(
+            {
+              es: `«${item.texto}» va en ${primaryCorrectLabel}.`,
+              eu: `«${item.texto}» ${primaryCorrectLabel} edukiontzian doa.`,
+              ca: `«${item.texto}» va a ${primaryCorrectLabel}.`,
+              gl: `«${item.texto}» vai en ${primaryCorrectLabel}.`,
+            },
+            loc
+          ),
+      { kind: 'flash_patron', resumen: `${item.texto} → ${joinedLabels}` }
+    );
+  }
+
   const { opciones, correctaIndex } = buildUniqueStringOptions(
-    correctLabel,
-    contenedores.filter((c) => c.etiqueta !== correctLabel).map((c) => c.etiqueta),
+    primaryCorrectLabel,
+    contenedores.filter((c) => c.etiqueta !== primaryCorrectLabel).map((c) => c.etiqueta),
     contenedores.length
   );
   return buildSalonChallenge(
@@ -933,14 +1082,14 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
     'valor_posicional',
     pickL(
       {
-        es: `«${item.texto}» va en ${correctLabel}.`,
-        eu: `«${item.texto}» ${correctLabel} edukiontzian doa.`,
-        ca: `«${item.texto}» va a ${correctLabel}.`,
-        gl: `«${item.texto}» vai en ${correctLabel}.`,
+        es: `«${item.texto}» va en ${primaryCorrectLabel}.`,
+        eu: `«${item.texto}» ${primaryCorrectLabel} edukiontzian doa.`,
+        ca: `«${item.texto}» va a ${primaryCorrectLabel}.`,
+        gl: `«${item.texto}» vai en ${primaryCorrectLabel}.`,
       },
       loc
     ),
-    { kind: 'flash_patron', resumen: `${item.texto} → ${correctLabel}` }
+    { kind: 'flash_patron', resumen: `${item.texto} → ${primaryCorrectLabel}` }
   );
 }
 

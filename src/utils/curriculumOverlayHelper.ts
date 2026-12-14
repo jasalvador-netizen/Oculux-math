@@ -373,7 +373,7 @@ export function applyProposalsToMisionesEvaluador(
         titulo: prop.tituloActividad,
         subtitulo: payload.subtitulo || `Creada por ${prop.docenteNombre}`,
         icono: payload.icono || '📖',
-        focoHabilidad: payload.focoHabilidad || 'Fluidez y comprensión LOMLOE',
+        focoHabilidad: payload.focoHabilidad || 'Fluidez y comprensión lectora',
         texto: texto || prop.descripcionDetallada,
         preguntas: mappedPreguntas,
         palabrasTaquitoscopio: Array.isArray(payload.palabrasTaquitoscopio)

@@ -368,6 +368,7 @@ export interface RecordMathResultInput {
   adaptiveGrading?: AdaptiveGradingSummary;
   fastMasteryEarned?: boolean;
   stuckInLevel1?: boolean;
+  skipMissionCount?: boolean;
 }
 
 export function recordMathMissionResult(input: RecordMathResultInput): {
@@ -449,25 +450,27 @@ export function recordMathMissionResult(input: RecordMathResultInput): {
   const mKey = `${input.modulo}_${input.misionNumero}`;
 
   const prevStatus = current.missionStatusByKey[mKey];
-  if (mastered || prevStatus === 'dominada') {
-    const completedSet = new Set(current.completedByModule[input.modulo] || []);
-    completedSet.add(input.misionNumero);
-    current.completedByModule[input.modulo] = Array.from(completedSet).sort((a, b) => a - b);
-    current.inProgressByModule[input.modulo] = (current.inProgressByModule[input.modulo] || []).filter(
-      (n) => n !== input.misionNumero
-    );
-    current.missionStatusByKey[mKey] = 'dominada';
-    // Si logra dominar la misión, retirarla de alertas de bloqueo en Nivel 1
-    current.stuckLevel1Missions = (current.stuckLevel1Missions || []).filter((k) => k !== mKey);
-  } else {
-    const inProgSet = new Set(current.inProgressByModule[input.modulo] || []);
-    inProgSet.add(input.misionNumero);
-    current.inProgressByModule[input.modulo] = Array.from(inProgSet).sort((a, b) => a - b);
-    current.missionStatusByKey[mKey] = 'en_progreso';
-    if (input.stuckInLevel1) {
-      const stuckSet = new Set(current.stuckLevel1Missions || []);
-      stuckSet.add(mKey);
-      current.stuckLevel1Missions = Array.from(stuckSet);
+  if (!input.skipMissionCount) {
+    if (mastered || prevStatus === 'dominada') {
+      const completedSet = new Set(current.completedByModule[input.modulo] || []);
+      completedSet.add(input.misionNumero);
+      current.completedByModule[input.modulo] = Array.from(completedSet).sort((a, b) => a - b);
+      current.inProgressByModule[input.modulo] = (current.inProgressByModule[input.modulo] || []).filter(
+        (n) => n !== input.misionNumero
+      );
+      current.missionStatusByKey[mKey] = 'dominada';
+      // Si logra dominar la misión, retirarla de alertas de bloqueo en Nivel 1
+      current.stuckLevel1Missions = (current.stuckLevel1Missions || []).filter((k) => k !== mKey);
+    } else {
+      const inProgSet = new Set(current.inProgressByModule[input.modulo] || []);
+      inProgSet.add(input.misionNumero);
+      current.inProgressByModule[input.modulo] = Array.from(inProgSet).sort((a, b) => a - b);
+      current.missionStatusByKey[mKey] = 'en_progreso';
+      if (input.stuckInLevel1) {
+        const stuckSet = new Set(current.stuckLevel1Missions || []);
+        stuckSet.add(mKey);
+        current.stuckLevel1Missions = Array.from(stuckSet);
+      }
     }
   }
 

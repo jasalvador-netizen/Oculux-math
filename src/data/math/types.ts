@@ -75,7 +75,7 @@ export type MecanicaSalonJuegos =
 export interface ShutTheBoxConfig {
   maxFicha: 9 | 10 | 12;
   numDados: 1 | 2;
-  permitirOperaciones?: ('+' | '-' | '×')[];
+  permitirOperaciones?: ('+' | '-' | '×' | '÷')[];
   rondasObjetivo: number;
 }
 
@@ -114,7 +114,13 @@ export interface ClasificacionOrdenConfig {
   subtipo: 'clasificar_contenedores' | 'ordenar_recta';
   // Si clasificar_contenedores:
   contenedores?: { id: string; etiqueta: string; descripcion: string }[];
-  elementos?: { id: string; texto: string; valor?: number; contenedorCorrectoId: string }[];
+  elementos?: {
+    id: string;
+    texto: string;
+    valor?: number;
+    contenedorCorrectoId: string;
+    contenedoresCorrectosIds?: string[];
+  }[];
   // Si ordenar_recta:
   rectaMin?: number;
   rectaMax?: number;

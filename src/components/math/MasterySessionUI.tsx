@@ -53,22 +53,22 @@ export const MasteryProgressBar: React.FC<{
       : 'bg-cyan-950/45 border-cyan-500/40 text-cyan-200';
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
+    <div className="bg-slate-900/90 border border-slate-800 rounded-xl sm:rounded-2xl p-2 sm:p-3.5 space-y-1.5 sm:space-y-2.5 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
           {/* Indicador discreto y motivador de modo adaptativo */}
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-bold ${levelCls}`}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg border font-bold ${levelCls}`}
             title={levelMeta.description}
           >
             {level === 1 ? (
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
+              <ShieldCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300" />
             ) : level === 3 ? (
-              <Zap className="w-3.5 h-3.5 text-violet-300" />
+              <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-violet-300" />
             ) : (
-              <Compass className="w-3.5 h-3.5 text-cyan-300" />
+              <Compass className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-300" />
             )}
-            <span>{levelMeta.label}</span>
+            <span className="truncate max-w-[110px] sm:max-w-none">{levelMeta.label}</span>
           </span>
 
           <span className="font-mono tabular-nums font-black text-white">
@@ -77,10 +77,10 @@ export const MasteryProgressBar: React.FC<{
               total: session.queue.length,
             })}
           </span>
-          <span className="text-slate-500" aria-hidden="true">
+          <span className="hidden sm:inline text-slate-500" aria-hidden="true">
             ·
           </span>
-          <span className="font-mono tabular-nums text-slate-300 font-bold">
+          <span className="hidden sm:inline font-mono tabular-nums text-slate-300 font-bold">
             {pick({
               es: 'Consolidados:',
               eu: 'Finkatuak:',
@@ -101,9 +101,9 @@ export const MasteryProgressBar: React.FC<{
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {level === 3 && (
-            <span className="font-mono tabular-nums font-black text-violet-300">
+            <span className="hidden sm:inline font-mono tabular-nums font-black text-violet-300">
               {pick({
                 es: 'Dominio Rápido:',
                 eu: 'Domeinu Azkarra:',
@@ -114,7 +114,7 @@ export const MasteryProgressBar: React.FC<{
             </span>
           )}
           <span className="inline-flex items-center gap-1 font-mono tabular-nums font-black text-amber-300">
-            <Flame className="w-3.5 h-3.5 text-amber-400" />
+            <Flame className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400" />
             <span>{t('mastery.streak', { count: session.streak })}</span>
           </span>
           <span className="text-slate-500" aria-hidden="true">
@@ -125,20 +125,24 @@ export const MasteryProgressBar: React.FC<{
               accuracyPct >= session.minMasteryPct ? 'text-emerald-300' : 'text-rose-300'
             }`}
           >
-            {pick({
-              es: `Precisión: ${accuracyPct}% (meta ${session.minMasteryPct}%)`,
-              eu: `Zehaztasuna: %${accuracyPct} (helburua %${session.minMasteryPct})`,
-              ca: `Precisió: ${accuracyPct}% (meta ${session.minMasteryPct}%)`,
-              gl: `Precisión: ${accuracyPct}% (meta ${session.minMasteryPct}%)`,
-            })}
+            {accuracyPct}%
+            <span className="hidden sm:inline">
+              {' '}
+              ({pick({
+                es: `meta ${session.minMasteryPct}%`,
+                eu: `helb. %${session.minMasteryPct}`,
+                ca: `meta ${session.minMasteryPct}%`,
+                gl: `meta ${session.minMasteryPct}%`,
+              })})
+            </span>
           </span>
         </div>
       </div>
 
       {session.adaptive.lastTransitionMessage && (
-        <div className="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs font-bold text-cyan-200 flex items-center gap-2">
+        <div className="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold text-cyan-200 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-          <span>{session.adaptive.lastTransitionMessage}</span>
+          <span className="line-clamp-1">{session.adaptive.lastTransitionMessage}</span>
         </div>
       )}
 
@@ -156,7 +160,7 @@ export const MasteryProgressBar: React.FC<{
             !session.completed && session.queue[session.currentIndex]?.originBaseIndex === idx;
           let cls = 'bg-slate-800 border-slate-700 text-slate-500';
           let symbol = '·';
-          let title = `${t('common.challenge')} ${idx + 1}`;
+          const title = `${t('common.challenge')} ${idx + 1}`;
           if (status === 'acierto_primera') {
             cls = 'bg-emerald-500/85 border-emerald-300 text-slate-950';
             symbol = '✓';
@@ -172,7 +176,7 @@ export const MasteryProgressBar: React.FC<{
             <div
               key={idx}
               title={title}
-              className={`h-6 rounded-md border text-[10px] font-mono font-black flex items-center justify-center transition-all ${cls} ${
+              className={`h-4 sm:h-6 rounded-md border text-[9px] sm:text-[10px] font-mono font-black flex items-center justify-center transition-all ${cls} ${
                 isCurrent ? 'ring-2 ring-cyan-300 ring-offset-1 ring-offset-slate-950' : ''
               }`}
             >
@@ -182,8 +186,8 @@ export const MasteryProgressBar: React.FC<{
         })}
       </div>
 
-      {/* Leyenda accesible */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+      {/* Leyenda accesible (oculta en móvil muy compacto para ganar altura útil) */}
+      <div className="hidden sm:flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
         <span className="inline-flex items-center gap-1">
           <CheckCircle2 className="w-3 h-3 text-emerald-400" />
           <span>
@@ -627,13 +631,13 @@ export const AdaptiveScaffoldPanel: React.FC<{
   // Nivel 1 (o pista recién activada): muestra automáticamente el apoyo visual CPA integrado
   if (level === 1 || session.adaptive.currentHintUsed) {
     return (
-      <div className="rounded-2xl border border-amber-400/40 bg-amber-950/25 p-3.5 space-y-2">
-        <div className="flex items-center justify-between gap-2 text-xs font-black text-amber-200">
+      <div className="rounded-xl sm:rounded-2xl border border-amber-400/40 bg-amber-950/25 p-2 sm:p-3.5 space-y-1.5 sm:space-y-2 shrink-0">
+        <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-black text-amber-200">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-amber-300" />
+            <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />
             <span>{t('mastery.visualHintActive')} · {levelMeta[1].label}</span>
           </span>
-          <span className="text-[11px] font-mono text-amber-300/80">
+          <span className="hidden sm:inline text-[11px] font-mono text-amber-300/80">
             {pick({
               es: '2 aciertos para subir a Nivel 2',
               eu: '2 asmatze 2. mailara igotzeko',
@@ -650,19 +654,19 @@ export const AdaptiveScaffoldPanel: React.FC<{
   // Nivel 2: el apoyo visual permanece oculto tras botón opcional
   if (level === 2 && onRequestHint) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2">
-        <span className="text-[11px] text-slate-400">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 shrink-0">
+        <span className="text-[11px] text-slate-400 truncate">
           {pick({
-            es: '¿Necesitas ver el esquema o apoyo visual CPA?',
-            eu: 'CPA eskema edo laguntza bisuala ikusi behar duzu?',
-            ca: 'Necessites veure l’esquema o suport visual CPA?',
-            gl: 'Necesitas ver o esquema ou apoio visual CPA?',
+            es: '¿Necesitas apoyo visual CPA?',
+            eu: 'CPA laguntza bisuala behar duzu?',
+            ca: 'Necessites suport visual CPA?',
+            gl: 'Necesitas apoio visual CPA?',
           })}
         </span>
         <button
           type="button"
           onClick={onRequestHint}
-          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-200 text-[11px] sm:text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
         >
           <Eye className="w-3.5 h-3.5 text-cyan-300" />
           <span>{t('mastery.showVisualHint')}</span>
@@ -674,12 +678,12 @@ export const AdaptiveScaffoldPanel: React.FC<{
   // Nivel 3: aviso motivador hacia Dominio Rápido
   if (level === 3) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-500/35 bg-violet-950/25 px-3.5 py-2 text-xs">
-        <span className="inline-flex items-center gap-1.5 font-bold text-violet-200">
-          <Zap className="w-3.5 h-3.5 text-violet-300" />
-          <span>{levelMeta[3].label} · {levelMeta[3].sublabel}</span>
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-violet-500/35 bg-violet-950/25 px-2.5 py-1.5 text-[11px] sm:text-xs shrink-0">
+        <span className="inline-flex items-center gap-1.5 font-bold text-violet-200 truncate">
+          <Zap className="w-3.5 h-3.5 text-violet-300 shrink-0" />
+          <span className="truncate">{levelMeta[3].label} · {levelMeta[3].sublabel}</span>
         </span>
-        <span className="font-mono tabular-nums text-[11px] font-black text-violet-300">
+        <span className="font-mono tabular-nums text-[11px] font-black text-violet-300 shrink-0">
           {Math.min(4, session.adaptive.level3CorrectStreak)}/4
         </span>
       </div>
@@ -700,40 +704,40 @@ export const CpaErrorScaffoldCard: React.FC<{
   const { pick, t } = useTranslation();
   return (
     <div
-      className={`rounded-2xl border p-4 space-y-3 ${
+      className={`rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 space-y-2 sm:space-y-3 shrink-0 ${
         isCorrect
           ? 'bg-emerald-950/35 border-emerald-500/40'
           : 'bg-rose-950/35 border-rose-400/50'
       }`}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+        <div className="space-y-0.5 sm:space-y-1">
           <div className="flex items-center gap-2 text-xs font-black">
             {isCorrect ? (
               <>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span className="text-emerald-300">{t('common.correct')}</span>
               </>
             ) : (
               <>
-                <AlertTriangle className="w-4 h-4 text-rose-300" />
+                <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0" />
                 <span className="text-rose-200">
                   {pick({
-                    es: 'Andamiaje CPA · Observa la representación antes de continuar',
-                    eu: 'CPA laguntza · Behatu irudikapena jarraitu aurretik',
-                    ca: 'Bastida CPA · Observa la representació abans de continuar',
-                    gl: 'Andamiaxe CPA · Observa a representación antes de continuar',
+                    es: 'Andamiaje CPA · Observa antes de continuar',
+                    eu: 'CPA laguntza · Behatu jarraitu aurretik',
+                    ca: 'Bastida CPA · Observa abans de continuar',
+                    gl: 'Andamiaxe CPA · Observa antes de continuar',
                   })}
                 </span>
               </>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-100 leading-relaxed">{explanation}</p>
+          <p className="text-xs sm:text-sm text-slate-100 leading-snug">{explanation}</p>
         </div>
         <button
           type="button"
           onClick={onNext}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
         >
           <span>{nextLabel}</span>
           <ArrowRight className="w-4 h-4" />
@@ -743,14 +747,14 @@ export const CpaErrorScaffoldCard: React.FC<{
       {!isCorrect && scaffold && <CpaMiniSvg scaffold={scaffold} />}
 
       {!isCorrect && requeuedVariant && (
-        <div className="flex items-center gap-2 text-xs font-bold text-amber-200 bg-amber-950/40 border border-amber-400/30 rounded-xl px-3 py-2">
+        <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-amber-200 bg-amber-950/40 border border-amber-400/30 rounded-xl px-2.5 py-1.5">
           <RotateCcw className="w-3.5 h-3.5 text-amber-300 shrink-0" />
           <span>
             {pick({
-              es: 'Hemos añadido una variante con otros números de este ejercicio más adelante para consolidarlo.',
-              eu: 'Ariketa honen beste zenbaki batzuekin aldaera bat gehitu dugu aurrerago, finkatzeko.',
-              ca: 'Hem afegit una variant amb altres nombres d’aquest exercici més endavant per consolidar-lo.',
-              gl: 'Engadimos unha variante con outros números deste exercicio máis adiante para consolidalo.',
+              es: 'Hemos añadido una variante de este ejercicio más adelante para consolidarlo.',
+              eu: 'Ariketa honen aldaera bat gehitu dugu aurrerago, finkatzeko.',
+              ca: 'Hem afegit una variant d’aquest exercici més endavant per consolidar-lo.',
+              gl: 'Engadimos unha variante deste exercicio máis adiante para consolidalo.',
             })}
           </span>
         </div>

@@ -3,6 +3,14 @@ import { RotateCcw, Sparkles, Trophy, Cpu } from 'lucide-react';
 import type { El99Config, ErrorConceptualTipo } from '../../../data/math/types';
 import { gameAudio, lanzarConfeti } from '../../../utils/gameAudioAndEffects';
 import { formatNumberLocale, useTranslation } from '../../../i18n';
+import { useOculuxBridgeOptional } from '../../../context/OculuxContextBridge';
+import { PlayingCard } from './cards/PlayingCard';
+import {
+  SPANISH_SUITS,
+  type CardRank,
+  type CardSuit,
+  type DeckStyle,
+} from './cards/cardTypes';
 
 interface El99CardGameProps {
   config: El99Config;
@@ -16,6 +24,8 @@ interface CardItem {
   delta: number; // suma al pozo (0 si es pasar/invertir)
   kind: 'numero' | 'especial';
   special?: 'invertir' | 'pasar';
+  suit: CardSuit;
+  rank: CardRank;
 }
 
 type El99LogState =
@@ -39,22 +49,93 @@ function createDeck(config: El99Config): CardItem[] {
 
   let uid = 0;
   for (let rep = 0; rep < 4; rep++) {
+    const suit = SPANISH_SUITS[rep % SPANISH_SUITS.length];
     for (const n of baseNums) {
-      deck.push({ id: `c_${uid++}`, rawNumber: n, delta: n, kind: 'numero' });
+      deck.push({
+        id: `c_${uid++}`,
+        rawNumber: n,
+        delta: n,
+        kind: 'numero',
+        suit,
+        rank: n as CardRank,
+      });
     }
   }
 
   for (let rep = 0; rep < 2; rep++) {
+    const positiveSuit: CardSuit = rep === 0 ? 'oros' : 'copas';
+    const negativeSuit: CardSuit = rep === 0 ? 'espadas' : 'bastos';
     for (const esp of config.cartasEspeciales) {
-      if (esp === '+10') deck.push({ id: `c_${uid++}`, rawNumber: 10, delta: 10, kind: 'especial' });
-      if (esp === '-10') deck.push({ id: `c_${uid++}`, rawNumber: -10, delta: -10, kind: 'especial' });
-      if (esp === '-5') deck.push({ id: `c_${uid++}`, rawNumber: -5, delta: -5, kind: 'especial' });
-      if (esp === '+2.5') deck.push({ id: `c_${uid++}`, rawNumber: 2.5, delta: 2.5, kind: 'especial' });
-      if (esp === '-1.5') deck.push({ id: `c_${uid++}`, rawNumber: -1.5, delta: -1.5, kind: 'especial' });
-      if (esp === 'invertir')
-        deck.push({ id: `c_${uid++}`, delta: 0, kind: 'especial', special: 'invertir' });
-      if (esp === 'pasar')
-        deck.push({ id: `c_${uid++}`, delta: 0, kind: 'especial', special: 'pasar' });
+      if (esp === '+10') {
+        deck.push({
+          id: `c_${uid++}`,
+          rawNumber: 10,
+          delta: 10,
+          kind: 'especial',
+          suit: positiveSuit,
+          rank: 10,
+        });
+      }
+      if (esp === '-10') {
+        deck.push({
+          id: `c_${uid++}`,
+          rawNumber: -10,
+          delta: -10,
+          kind: 'especial',
+          suit: negativeSuit,
+          rank: 12,
+        });
+      }
+      if (esp === '-5') {
+        deck.push({
+          id: `c_${uid++}`,
+          rawNumber: -5,
+          delta: -5,
+          kind: 'especial',
+          suit: negativeSuit,
+          rank: 5,
+        });
+      }
+      if (esp === '+2.5') {
+        deck.push({
+          id: `c_${uid++}`,
+          rawNumber: 2.5,
+          delta: 2.5,
+          kind: 'especial',
+          suit: positiveSuit,
+          rank: 2,
+        });
+      }
+      if (esp === '-1.5') {
+        deck.push({
+          id: `c_${uid++}`,
+          rawNumber: -1.5,
+          delta: -1.5,
+          kind: 'especial',
+          suit: negativeSuit,
+          rank: 1,
+        });
+      }
+      if (esp === 'invertir') {
+        deck.push({
+          id: `c_${uid++}`,
+          delta: 0,
+          kind: 'especial',
+          special: 'invertir',
+          suit: rep === 0 ? 'oros' : 'espadas',
+          rank: 11,
+        });
+      }
+      if (esp === 'pasar') {
+        deck.push({
+          id: `c_${uid++}`,
+          delta: 0,
+          kind: 'especial',
+          special: 'pasar',
+          suit: rep === 0 ? 'copas' : 'bastos',
+          rank: 12,
+        });
+      }
     }
   }
 
@@ -67,6 +148,13 @@ function createDeck(config: El99Config): CardItem[] {
 
 export const El99CardGame: React.FC<El99CardGameProps> = ({ config, titulo, onComplete }) => {
   const { locale, t, pick } = useTranslation();
+  const bridge = useOculuxBridgeOptional();
+  const activeCycle = bridge?.activeCycle ?? 2;
+
+  const defaultDeckStyle: DeckStyle = config.modoAvanzado === 'negativos' ? 'francesa' : 'espanola';
+  const [deckStyle, setDeckStyle] = useState<DeckStyle>(defaultDeckStyle);
+  const [feltTheme, setFeltTheme] = useState<'green' | 'blue'>(activeCycle === 3 ? 'blue' : 'green');
+
   const [ronda, setRonda] = useState(1);
   const [winsPlayer, setWinsPlayer] = useState(0);
   const [winsBot, setWinsBot] = useState(0);
@@ -74,10 +162,15 @@ export const El99CardGame: React.FC<El99CardGameProps> = ({ config, titulo, onCo
   const [deck, setDeck] = useState<CardItem[]>(() => createDeck(config));
   const [playerHand, setPlayerHand] = useState<CardItem[]>([]);
   const [botHand, setBotHand] = useState<CardItem[]>([]);
+  const [lastPlayed, setLastPlayed] = useState<{ card: CardItem; by: 'player' | 'bot' } | null>(null);
   const [turn, setTurn] = useState<'player' | 'bot'>('player');
   const [logState, setLogState] = useState<El99LogState>({ kind: 'dealing' });
   const [roundResult, setRoundResult] = useState<'playing' | 'player_won' | 'bot_won'>('playing');
   const [matchFinished, setMatchFinished] = useState(false);
+
+  useEffect(() => {
+    setDeckStyle(config.modoAvanzado === 'negativos' ? 'francesa' : 'espanola');
+  }, [config.modoAvanzado]);
 
   const formatCardLabel = (card: CardItem): string => {
     if (card.special === 'invertir') {
@@ -89,6 +182,33 @@ export const El99CardGame: React.FC<El99CardGameProps> = ({ config, titulo, onCo
     const val = card.rawNumber ?? card.delta;
     const prefix = val > 0 ? '+' : '';
     return `${prefix}${formatNumberLocale(val, locale)}`;
+  };
+
+  const getCardVisualProps = (card: CardItem) => {
+    if (card.special === 'invertir') {
+      return {
+        actionBadge: pick({ es: 'Invertir', eu: 'Alderantz.', ca: 'Invertir', gl: 'Inverter' }),
+        customCornerLabel: undefined,
+      };
+    }
+    if (card.special === 'pasar') {
+      return {
+        actionBadge: pick({ es: 'Pasar', eu: 'Pasatu', ca: 'Passar', gl: 'Pasar' }),
+        customCornerLabel: undefined,
+      };
+    }
+    if (card.kind === 'especial') {
+      const lbl = formatCardLabel(card);
+      const isDecimal = !Number.isInteger(card.delta);
+      return {
+        actionBadge: isDecimal ? undefined : lbl,
+        customCornerLabel: isDecimal ? lbl : undefined,
+      };
+    }
+    return {
+      actionBadge: undefined,
+      customCornerLabel: undefined,
+    };
   };
 
   const renderLog = (): string => {
@@ -175,6 +295,7 @@ export const El99CardGame: React.FC<El99CardGameProps> = ({ config, titulo, onCo
     setPlayerHand(fresh.slice(0, 4));
     setBotHand(fresh.slice(4, 8));
     setDeck(fresh.slice(8));
+    setLastPlayed(null);
     setPool(0);
     setTurn('player');
     setRoundResult('playing');
@@ -224,6 +345,7 @@ export const El99CardGame: React.FC<El99CardGameProps> = ({ config, titulo, onCo
     if (turn !== 'player' || roundResult !== 'playing' || matchFinished) return;
     gameAudio.playPop();
 
+    setLastPlayed({ card, by: 'player' });
     const nextPool = round1(pool + card.delta);
     const remainingHand = playerHand.filter((c) => c.id !== card.id);
     const { card: drawn, nextDeck } = drawOne(deck);
@@ -264,6 +386,7 @@ export const El99CardGame: React.FC<El99CardGameProps> = ({ config, titulo, onCo
         chosen = botHand[0];
       }
 
+      setLastPlayed({ card: chosen, by: 'bot' });
       const nextPool = round1(pool + chosen.delta);
       const remaining = botHand.filter((c) => c.id !== chosen.id);
       const { card: drawn, nextDeck } = drawOne(deck);
@@ -283,187 +406,353 @@ export const El99CardGame: React.FC<El99CardGameProps> = ({ config, titulo, onCo
         isSpecial: Boolean(chosen.special),
       });
       setTurn('player');
-    }, 620);
+    }, 680);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn, roundResult, matchFinished, pool, botHand]);
 
+  const poolRatio = Math.max(0, Math.min(100, (pool / config.metaLimite) * 100));
+  const fanAngles = [-6, -2, 2, 6];
+
   return (
-    <div className="bg-slate-900 border border-indigo-500/40 rounded-3xl p-5 sm:p-6 text-white space-y-5 shadow-xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span className="text-xs font-black uppercase tracking-wider text-indigo-300">
+    <div
+      className={`flex-1 min-h-0 h-full rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 text-white flex flex-col justify-between gap-2 sm:gap-4 border-2 sm:border-4 border-[#5C3A21]/80 ${
+        feltTheme === 'green' ? 'oculux-felt-green' : 'oculux-felt-blue'
+      }`}
+    >
+      {/* Cabecera compacta de Mesa y Controles */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-white/15">
+        <div className="min-w-0">
+          <div className="text-[11px] sm:text-xs font-bold text-amber-200/95 truncate">
             {pick({
-              es: `El ${config.metaLimite} · Ronda ${ronda} (A ganar ${config.rondasParaGanar})`,
-              eu: `${config.metaLimite} jokoa · ${ronda}. txanda (${config.rondasParaGanar} irabaztera)`,
-              ca: `El ${config.metaLimite} · Ronda ${ronda} (A guanyar ${config.rondasParaGanar})`,
-              gl: `O ${config.metaLimite} · Rolda ${ronda} (A gañar ${config.rondasParaGanar})`,
+              es: `El ${config.metaLimite} · Ronda ${ronda}/${config.rondasParaGanar * 2 - 1}`,
+              eu: `${config.metaLimite} jokoa · ${ronda}. txanda`,
+              ca: `El ${config.metaLimite} · Ronda ${ronda}`,
+              gl: `O ${config.metaLimite} · Rolda ${ronda}`,
             })}
-          </span>
-          <h3 className="text-xl font-black font-['Fredoka'] text-white">{titulo}</h3>
+          </div>
+          <h3 className="hidden sm:block text-lg font-black font-['Fredoka'] text-white leading-tight truncate">{titulo}</h3>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs font-black tabular-nums text-emerald-200">
-            {pick({ es: 'Tú', eu: 'Zu', ca: 'Tu', gl: 'Ti' })}: {winsPlayer}
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Selector de Baraja */}
+          <div
+            role="group"
+            aria-label={pick({
+              es: 'Tipo de baraja',
+              eu: 'Karta sorta mota',
+              ca: 'Tipus de baralla',
+              gl: 'Tipo de baralla',
+            })}
+            className="inline-flex items-center p-0.5 rounded-lg bg-black/35 border border-white/15"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                gameAudio.playPop();
+                setDeckStyle('espanola');
+              }}
+              className={`min-h-[32px] px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                deckStyle === 'espanola'
+                  ? 'bg-amber-400 text-slate-950 shadow-sm'
+                  : 'text-white/80 hover:text-white'
+              }`}
+            >
+              <span className="sm:hidden">Esp</span>
+              <span className="hidden sm:inline">
+                {pick({ es: 'Baraja Española', eu: 'Espainiarra', ca: 'Baralla Espanyola', gl: 'Baralla Española' })}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                gameAudio.playPop();
+                setDeckStyle('francesa');
+              }}
+              className={`min-h-[32px] px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                deckStyle === 'francesa'
+                  ? 'bg-amber-400 text-slate-950 shadow-sm'
+                  : 'text-white/80 hover:text-white'
+              }`}
+            >
+              <span className="sm:hidden">Fra</span>
+              <span className="hidden sm:inline">
+                {pick({ es: 'Baraja Francesa', eu: 'Frantsesa', ca: 'Baralla Francesa', gl: 'Baralla Francesa' })}
+              </span>
+            </button>
           </div>
-          <div className="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs font-black tabular-nums text-rose-200">
-            {pick({ es: 'IA', eu: 'AA', ca: 'IA', gl: 'IA' })}: {winsBot}
+
+          {/* Selector de Tapete */}
+          <div className="inline-flex items-center p-0.5 rounded-lg bg-black/35 border border-white/15">
+            <button
+              type="button"
+              onClick={() => setFeltTheme('green')}
+              aria-label="Tapete verde"
+              className={`min-h-[32px] px-2 py-1 rounded-md text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
+                feltTheme === 'green' ? 'bg-emerald-500 text-slate-950' : 'text-white/75 hover:text-white'
+              }`}
+            >
+              <span className="sm:hidden">V</span>
+              <span className="hidden sm:inline">Verde</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFeltTheme('blue')}
+              aria-label="Tapete azul"
+              className={`min-h-[32px] px-2 py-1 rounded-md text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer ${
+                feltTheme === 'blue' ? 'bg-sky-400 text-slate-950' : 'text-white/75 hover:text-white'
+              }`}
+            >
+              <span className="sm:hidden">A</span>
+              <span className="hidden sm:inline">Azul</span>
+            </button>
           </div>
+
+          {/* Marcador limpio y Reiniciar */}
+          <div className="px-2.5 py-1 rounded-lg bg-black/30 border border-white/15 text-[11px] sm:text-xs font-black font-mono tabular-nums whitespace-nowrap">
+            <span className="text-emerald-300">
+              {pick({ es: 'Tú', eu: 'Zu', ca: 'Tu', gl: 'Ti' })} {winsPlayer}
+            </span>
+            <span className="mx-1 text-white/40">·</span>
+            <span className="text-rose-300">
+              {pick({ es: 'IA', eu: 'AA', ca: 'IA', gl: 'IA' })} {winsBot}
+            </span>
+          </div>
+
           <button
             type="button"
+            title={pick({ es: 'Reiniciar', eu: 'Berrabiarazi', ca: 'Reiniciar', gl: 'Reiniciar' })}
+            aria-label={pick({ es: 'Reiniciar', eu: 'Berrabiarazi', ca: 'Reiniciar', gl: 'Reiniciar' })}
             onClick={() => {
               setWinsPlayer(0);
               setWinsBot(0);
               setMatchFinished(false);
               dealRound(1);
             }}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[34px] min-w-[34px] px-2 sm:px-3 py-1 rounded-lg bg-black/35 hover:bg-black/55 border border-white/20 text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>{pick({ es: 'Reiniciar', eu: 'Berrabiarazi', ca: 'Reiniciar', gl: 'Reiniciar' })}</span>
+            <span className="hidden sm:inline">{pick({ es: 'Reiniciar', eu: 'Berrabiarazi', ca: 'Reiniciar', gl: 'Reiniciar' })}</span>
           </button>
         </div>
       </div>
 
-      {/* Zona central: Pozo acumulado y rival IA */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center bg-slate-950/80 border border-slate-800 rounded-2xl p-5">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center">
-            <Cpu className="w-6 h-6 text-indigo-300" />
+      {/* ZONA RIVAL (Siempre en 1 línea horizontal compacta) */}
+      <div className="shrink-0 flex items-center justify-between gap-2 bg-black/20 rounded-xl sm:rounded-2xl px-3 py-1.5 sm:py-2.5 border border-white/10">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+            <Cpu className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300" />
           </div>
-          <div>
-            <div className="text-xs font-bold text-slate-400">
+          <div className="min-w-0">
+            <div className="text-[10px] sm:text-xs font-bold text-white/75 truncate">
               {pick({
-                es: `Rival IA (${botHand.length} cartas)`,
-                eu: `AA aurkaria (${botHand.length} karta)`,
-                ca: `Rival IA (${botHand.length} cartes)`,
-                gl: `Rival IA (${botHand.length} cartas)`,
+                es: `Rival IA · ${botHand.length} cartas`,
+                eu: `AA aurkaria · ${botHand.length} karta`,
+                ca: `Rival IA · ${botHand.length} cartes`,
+                gl: `Rival IA · ${botHand.length} cartas`,
               })}
             </div>
-            <div className="text-sm font-black text-white">
+            <div className="text-xs sm:text-sm font-black text-white truncate">
               {turn === 'bot' && roundResult === 'playing'
                 ? pick({
-                    es: 'Calculando jugada...',
-                    eu: 'Jokaldia kalkulatzen...',
-                    ca: 'Calculant jugada...',
-                    gl: 'Calculando xogada...',
+                    es: 'Eligiendo naipe...',
+                    eu: 'Karta aukeratzen...',
+                    ca: 'Triant carta...',
+                    gl: 'Elixindo naipe...',
                   })
                 : pick({
-                    es: 'Esperando tu turno',
-                    eu: 'Zure txandaren zain',
-                    ca: 'Esperant el teu torn',
-                    gl: 'Agardando a túa quenda',
+                    es: 'Tu turno en la mesa',
+                    eu: 'Zure txanda mahaian',
+                    ca: 'El teu torn a la taula',
+                    gl: 'A túa quenda na mesa',
                   })}
             </div>
           </div>
         </div>
 
-        <div className="text-center py-2 px-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400/50">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block">
-            {t('games.el99.total')} ({pick({ es: `Límite ${config.metaLimite}`, eu: `Muga ${config.metaLimite}`, ca: `Límit ${config.metaLimite}`, gl: `Límite ${config.metaLimite}` })})
+        <div className="flex items-center justify-center -space-x-3 py-0.5 shrink-0">
+          {botHand.map((card, i) => (
+            <PlayingCard
+              key={card.id}
+              deckStyle={deckStyle}
+              suit={card.suit}
+              rank={card.rank}
+              faceDown={true}
+              size="xs"
+              fanAngleDeg={(i - 1.5) * 4}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* ZONA CENTRAL: MAZO + POZO + ÚLTIMA CARTA (3 columnas incluso en móvil) */}
+      <div className="flex-1 min-h-0 grid grid-cols-3 gap-2 sm:gap-5 items-center py-1">
+        {/* Mazo de robo apilado */}
+        <div className="flex flex-col items-center gap-1">
+          <div className="relative">
+            {deck.length > 4 && (
+              <div className="absolute top-1 left-1 w-[52px] sm:w-20 md:w-24 aspect-[5/7] rounded-[10px] sm:rounded-[12px] bg-[#0B1D39] border border-amber-300/40 shadow-md pointer-events-none" />
+            )}
+            {deck.length > 1 && (
+              <div className="absolute top-0.5 left-0.5 w-[52px] sm:w-20 md:w-24 aspect-[5/7] rounded-[10px] sm:rounded-[12px] bg-[#132C57] border border-amber-300/50 shadow-md pointer-events-none" />
+            )}
+            <PlayingCard
+              deckStyle={deckStyle}
+              suit="oros"
+              rank={1}
+              faceDown={true}
+              size="sm"
+              ariaLabel={`Mazo de robo con ${deck.length} cartas`}
+            />
+          </div>
+          <span className="text-[10px] sm:text-xs font-bold text-white/85 font-mono tabular-nums">
+            {pick({ es: 'Mazo', eu: 'Sorta', ca: 'Pila', gl: 'Mazo' })}: {deck.length}
+          </span>
+        </div>
+
+        {/* Marcador central del pozo */}
+        <div className="flex flex-col items-center justify-center text-center bg-black/30 border-2 border-amber-300/45 rounded-xl sm:rounded-2xl px-2 py-2.5 sm:px-5 sm:py-4 shadow-inner">
+          <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-200 leading-tight">
+            {t('games.el99.total')} · {config.metaLimite}
           </span>
           <div
-            className={`text-4xl font-black font-mono tabular-nums mt-1 ${
-              pool >= config.metaLimite - 10 ? 'text-rose-400' : 'text-white'
+            className={`text-3xl sm:text-5xl font-black font-mono tabular-nums mt-0.5 leading-none ${
+              pool >= config.metaLimite - 10 ? 'text-amber-300' : 'text-white'
             }`}
           >
             {formatNumberLocale(pool, locale)}
           </div>
-        </div>
-
-        <div className="text-right">
+          <div className="w-full h-1.5 sm:h-2 rounded-full bg-black/40 overflow-hidden mt-2 border border-white/10">
+            <div
+              className={`h-full transition-all duration-300 ${
+                poolRatio >= 88 ? 'bg-rose-400' : poolRatio >= 65 ? 'bg-amber-400' : 'bg-emerald-400'
+              }`}
+              style={{ width: `${poolRatio}%` }}
+            />
+          </div>
           {roundResult !== 'playing' && !matchFinished && (
             <button
               type="button"
               onClick={() => dealRound(ronda + 1)}
-              className="min-h-[44px] px-4 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer"
+              className="mt-2 min-h-[36px] px-2.5 sm:px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] sm:text-xs cursor-pointer shadow whitespace-nowrap"
             >
               {pick({
-                es: 'Siguiente Ronda →',
-                eu: 'Hurrengo txanda →',
-                ca: 'Següent ronda →',
-                gl: 'Seguinte rolda →',
+                es: 'Siguiente →',
+                eu: 'Hurrengoa →',
+                ca: 'Següent →',
+                gl: 'Seguinte →',
               })}
             </button>
           )}
           {matchFinished && (
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-black">
-              <Trophy className="w-4 h-4 text-amber-300" />
+            <div className="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-400/20 border border-emerald-300/50 text-emerald-100 text-[10px] sm:text-xs font-black">
+              <Trophy className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               <span>
                 {winsPlayer >= winsBot
                   ? pick({
-                      es: '¡Partida ganada!',
-                      eu: 'Partida irabazita!',
-                      ca: 'Partida guanyada!',
-                      gl: 'Partida gañada!',
+                      es: '¡Ganada!',
+                      eu: 'Irabazita!',
+                      ca: 'Guanyada!',
+                      gl: 'Gañada!',
                     })
                   : pick({
-                      es: 'Partida completada',
-                      eu: 'Partida osatuta',
-                      ca: 'Partida completada',
-                      gl: 'Partida completada',
+                      es: 'Completada',
+                      eu: 'Osatuta',
+                      ca: 'Completada',
+                      gl: 'Completada',
                     })}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Carta jugada en el centro */}
+        <div className="flex flex-col items-center gap-1">
+          {lastPlayed ? (
+            <>
+              <PlayingCard
+                key={`${lastPlayed.card.id}_${pool}_${ronda}`}
+                deckStyle={deckStyle}
+                suit={lastPlayed.card.suit}
+                rank={lastPlayed.card.rank}
+                size="sm"
+                {...getCardVisualProps(lastPlayed.card)}
+              />
+              <span className="text-[10px] sm:text-xs font-bold text-white/90 text-center">
+                {lastPlayed.by === 'player'
+                  ? pick({ es: 'Tuya', eu: 'Zurea', ca: 'Teva', gl: 'Túa' })
+                  : pick({ es: 'De la IA', eu: 'AArena', ca: 'De la IA', gl: 'Da IA' })}
+              </span>
+            </>
+          ) : (
+            <div className="w-[52px] sm:w-20 md:w-24 aspect-[5/7] rounded-[10px] sm:rounded-[14px] border-2 border-dashed border-white/25 bg-black/15 flex items-center justify-center text-center p-1">
+              <span className="text-[9px] sm:text-[11px] font-bold text-white/65">
+                {pick({ es: 'Vacía', eu: 'Hutsa', ca: 'Buida', gl: 'Baleira' })}
               </span>
             </div>
           )}
         </div>
       </div>
 
-      {/* Cartas del alumno */}
-      <div className="space-y-2">
-        <span className="text-xs font-bold text-slate-300 block">
-          {t('games.el99.yourHand')} —{' '}
-          {pick({
-            es: `elige una carta para sumar al pozo sin superar ${config.metaLimite}:`,
-            eu: `aukeratu karta bat potoari gehitzeko ${config.metaLimite} gainditu gabe:`,
-            ca: `tria una carta per sumar al pot sense superar ${config.metaLimite}:`,
-            gl: `elixe unha carta para sumar ao bote sen superar ${config.metaLimite}:`,
-          })}
-        </span>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {playerHand.map((card) => {
+      {/* MANO DEL ALUMNO SOBRE EL TAPETE (1 fila horizontal) */}
+      <div className="shrink-0 space-y-1.5 pt-1.5 border-t border-white/15">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] sm:text-xs font-bold text-white/90">
+          <span className="truncate">
+            {t('games.el99.yourHand')} ·{' '}
+            {pick({
+              es: `sin pasar de ${config.metaLimite}`,
+              eu: `${config.metaLimite} gainditu gabe`,
+              ca: `sense passar de ${config.metaLimite}`,
+              gl: `sen pasar de ${config.metaLimite}`,
+            })}
+          </span>
+          {config.modoAvanzado === 'negativos' && deckStyle === 'francesa' && (
+            <span className="text-amber-200 text-[10px] sm:text-xs">
+              {pick({
+                es: 'Rojo + · Negro −',
+                eu: 'Gorria + · Beltza −',
+                ca: 'Vermell + · Negre −',
+                gl: 'Vermello + · Negro −',
+              })}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-nowrap sm:flex-wrap items-end justify-center gap-1.5 sm:gap-4 pt-1 pb-0.5">
+          {playerHand.map((card, idx) => {
             const predicted = round1(pool + card.delta);
             const wouldBust = predicted > config.metaLimite;
+            const visualProps = getCardVisualProps(card);
             return (
-              <button
+              <PlayingCard
                 key={card.id}
-                type="button"
+                deckStyle={deckStyle}
+                suit={card.suit}
+                rank={card.rank}
+                size={activeCycle === 1 ? 'lg' : 'md'}
                 disabled={turn !== 'player' || roundResult !== 'playing' || matchFinished}
+                dimmed={wouldBust}
+                warningLabel={
+                  wouldBust
+                    ? pick({ es: 'Se pasa', eu: 'Pasatzen da', ca: 'Es passa', gl: 'Pásase' })
+                    : undefined
+                }
+                subLabel={`→ ${formatNumberLocale(predicted, locale)}`}
+                dealDelayMs={idx * 55}
+                fanAngleDeg={activeCycle === 1 ? 0 : fanAngles[idx] ?? 0}
                 onClick={() => handlePlayerCard(card)}
-                className={`min-h-[92px] rounded-2xl p-3 border-2 text-left transition-all flex flex-col justify-between cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-                  card.kind === 'especial'
-                    ? 'bg-gradient-to-br from-violet-600 to-indigo-700 border-violet-300 hover:scale-[1.03]'
-                    : wouldBust
-                    ? 'bg-rose-950/60 border-rose-500/50 hover:border-rose-400'
-                    : 'bg-white text-slate-950 border-slate-200 hover:border-emerald-400 hover:scale-[1.03]'
-                }`}
-              >
-                <span
-                  className={`text-[10px] font-black uppercase ${
-                    card.kind === 'especial' ? 'text-violet-200' : wouldBust ? 'text-rose-300' : 'text-slate-500'
-                  }`}
-                >
-                  {card.kind === 'especial'
-                    ? pick({ es: 'Especial', eu: 'Berezia', ca: 'Especial', gl: 'Especial' })
-                    : pick({ es: 'Numérica', eu: 'Zenbakizkoa', ca: 'Numèrica', gl: 'Numérica' })}
-                </span>
-                <span className="text-2xl font-black font-mono tabular-nums">{formatCardLabel(card)}</span>
-                <span
-                  className={`text-[11px] font-bold tabular-nums ${
-                    card.kind === 'especial' ? 'text-white/80' : wouldBust ? 'text-rose-300' : 'text-slate-600'
-                  }`}
-                >
-                  {pick({ es: 'Pozo', eu: 'Potoa', ca: 'Pot', gl: 'Bote' })} → {formatNumberLocale(predicted, locale)}
-                </span>
-              </button>
+                ariaLabel={`${formatCardLabel(card)} — pozo resultante ${formatNumberLocale(predicted, locale)}`}
+                {...visualProps}
+              />
             );
           })}
         </div>
       </div>
 
-      <div className="flex items-center gap-2 text-xs font-semibold text-slate-200 bg-slate-800/80 border border-slate-700 rounded-xl px-4 py-3">
-        <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-        <span>{renderLog()}</span>
+      {/* Registro claro de la jugada */}
+      <div className="shrink-0 flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-white bg-black/30 border border-white/15 rounded-xl px-3 py-2">
+        <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
+        <span className="line-clamp-2 leading-snug">{renderLog()}</span>
       </div>
     </div>
   );

@@ -1,11 +1,209 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Quicksand:wght@600;700&display=swap');
 @import "tailwindcss";
 
+/* ==========================================================================
+   SISTEMA DE TEMAS ADAPTATIVO POR CICLO DE EDUCACIÓN PRIMARIA (LOMLOE)
+   ========================================================================== */
+
+:root,
+[data-cycle="1"] {
+  --bg-canvas: #FFFDF7;
+  --bg-card: #FFFFFF;
+  --text-main: #1E293B;
+  --text-muted: #475569;
+  --border-card: rgba(255, 107, 107, 0.24);
+  --primary: #FF6B6B;
+  --secondary: #4ECDC4;
+  --accent: #FFD93D;
+  --font-display: 'Nunito', 'Quicksand', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-base-size: 18px;
+  --radius-card: 28px;
+  --btn-shadow: 0 5px 0 rgba(0, 0, 0, 0.12);
+  --btn-border: 1px solid rgba(0, 0, 0, 0.08);
+  --btn-min-height: 56px;
+}
+
+[data-cycle="2"] {
+  --bg-canvas: #F4F7FB;
+  --bg-card: #FFFFFF;
+  --text-main: #0F172A;
+  --text-muted: #475569;
+  --border-card: rgba(37, 99, 235, 0.16);
+  --primary: #2563EB;
+  --secondary: #10B981;
+  --accent: #F59E0B;
+  --font-display: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-base-size: 16px;
+  --radius-card: 20px;
+  --btn-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+  --btn-border: 1px solid rgba(37, 99, 235, 0.14);
+  --btn-min-height: 44px;
+}
+
+[data-cycle="3"] {
+  --bg-canvas: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --text-main: #0F172A;
+  --text-muted: #475569;
+  --border-card: rgba(148, 163, 184, 0.25);
+  --primary: #06B6D4;
+  --secondary: #6366F1;
+  --accent: #84CC16;
+  --font-display: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-base-size: 15px;
+  --radius-card: 12px;
+  --btn-shadow: none;
+  --btn-border: 1px solid rgba(148, 163, 184, 0.25);
+  --btn-min-height: 40px;
+}
+
+[data-cycle="3"][data-theme="dark"],
+[data-theme="dark"][data-cycle="3"],
+[data-theme="dark"] {
+  --bg-canvas: #0F172A;
+  --bg-card: #1E293B;
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --border-card: rgba(148, 163, 184, 0.25);
+  --btn-shadow: none;
+  --btn-border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
 @layer base {
-  body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    color: #1e293b;
-    background-color: #f8fafc;
+  html {
+    font-size: 16px;
   }
+
+  body {
+    font-family: var(--font-display, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+    font-size: var(--font-base-size, 16px);
+    color: var(--text-main, #1e293b);
+    background-color: var(--bg-canvas, #f8fafc);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+}
+
+/* Superficies y utilidades semánticas por ciclo */
+.oculux-cycle-canvas {
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  font-family: var(--font-display);
+  border-radius: var(--radius-card);
+}
+
+.oculux-cycle-card {
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border-radius: var(--radius-card);
+  box-shadow: var(--btn-shadow);
+  border: 1px solid var(--border-card);
+  font-family: var(--font-display);
+}
+
+.oculux-cycle-btn {
+  min-height: var(--btn-min-height);
+  border-radius: calc(var(--radius-card) * 0.65);
+  box-shadow: var(--btn-shadow);
+  border: var(--btn-border);
+  font-family: var(--font-display);
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+[data-cycle="1"] .oculux-cycle-btn {
+  min-height: 56px;
+  border-bottom-width: 4px;
+}
+
+[data-cycle="1"] .oculux-cycle-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+
+.oculux-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.oculux-blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(6, 182, 212, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(6, 182, 212, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* ==========================================================================
+   NAIPES FÍSICOS 3D Y TAPETE DE SALÓN DE JUEGOS
+   ========================================================================== */
+.oculux-felt-green {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(22, 163, 74, 0.32) 0%, rgba(15, 81, 50, 0.94) 68%, rgba(6, 44, 28, 1) 100%),
+    #0f5132;
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.42),
+    0 18px 40px -16px rgba(0, 0, 0, 0.55);
+}
+
+.oculux-felt-blue {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(37, 99, 235, 0.28) 0%, rgba(15, 58, 95, 0.95) 68%, rgba(9, 30, 56, 1) 100%),
+    #0f3a5f;
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.45),
+    0 18px 40px -16px rgba(0, 0, 0, 0.55);
+}
+
+.oculux-card-perspective {
+  perspective: 1050px;
+}
+
+.oculux-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-cycle="1"] .oculux-card-inner {
+  transition-duration: 460ms;
+}
+
+.oculux-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.oculux-card-face,
+.oculux-card-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.oculux-card-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes oculuxCardDeal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -22px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.oculux-card-deal {
+  animation: oculuxCardDeal 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

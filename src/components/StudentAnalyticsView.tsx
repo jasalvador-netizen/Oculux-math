@@ -1076,7 +1076,7 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
               <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base sm:text-lg font-extrabold text-slate-900 font-['Fredoka']">
-                    Estado por Criterio de Evaluación (LOMLOE)
+                    Estado por Criterio de Evaluación
                   </h3>
                   <p className="text-xs text-slate-500">
                     Las evidencias y criterios sin evaluar se excluyen automáticamente del denominador ponderado.

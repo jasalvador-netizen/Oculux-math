@@ -1816,8 +1816,8 @@ export default function App() {
               alumnoEvaluadoInfo={alumnoEvaluadoInfo}
               onAssessmentCompleted={handleAssessmentCompleted}
               onRegistrarTresEvidencias={handleRegistrarTresEvidenciasMision}
-              onRegistrarEvidenciaEleva={(alumnoNombre, grado) =>
-                handleRegistrarEvidenciaModulo(alumnoNombre, 'lengua_ce3', 1, grado)
+              onRegistrarEvidenciaEleva={(alumnoNombre, grado, _detalle, compIdOverride) =>
+                handleRegistrarEvidenciaModulo(alumnoNombre, compIdOverride || 'lengua_ce3', 1, grado)
               }
               onIrATaquitoscopio={handleIrATaquitoscopio}
               onGuardarEnCuaderno={handleGuardarEnCuaderno}

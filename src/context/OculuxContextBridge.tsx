@@ -24,6 +24,16 @@ export type OculuxBridgeMode = 'standalone' | 'portal' | 'lti';
 export type ExternalRoleKind = 'student' | 'teacher' | 'coordinator';
 export type GradebookEvidenceSource = 'auto' | 'manual';
 export type GradebookCriterionSource = 'auto' | 'manual' | 'mixed';
+export type PrimaryCycle = 1 | 2 | 3;
+export type CycleThemeMode = 'light' | 'dark';
+
+export function resolveCycleFromGrade(grade?: string | null): PrimaryCycle {
+  const match = String(grade || '').match(/[1-6]/);
+  const num = match ? Number(match[0]) : 1;
+  if (num <= 2) return 1;
+  if (num <= 4) return 2;
+  return 3;
+}
 
 export interface SupervisionClassSummary {
   id: string;
@@ -432,6 +442,14 @@ export interface BridgeState {
   remainingSessionSeconds: number | null;
   sessionExpired: boolean;
   isGoverned: boolean;
+  activeCycle: PrimaryCycle;
+  detectedCycle: PrimaryCycle;
+  previewCycleOverride: PrimaryCycle | null;
+  setPreviewCycleOverride: (cycle: PrimaryCycle | null) => void;
+  cycleTheme: CycleThemeMode;
+  setCycleTheme: (theme: CycleThemeMode) => void;
+  toggleCycleTheme: () => void;
+  setActiveGrade: (nextGrade?: string | null) => void;
   isModuleAuthorized: (moduleId: ModuloAlumnoId) => boolean;
   isModeAllowed: (modo: ModoTrabajo) => boolean;
   canAccessProposals: (user?: Usuario | null) => boolean;
@@ -539,9 +557,30 @@ export const OculuxBridgeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [remainingSessionSeconds, setRemainingSessionSeconds] = useState<number | null>(null);
   const [sessionExpired, setSessionExpired] = useState<boolean>(false);
+  const [runtimeGrade, setRuntimeGrade] = useState<string | null>(null);
+  const [previewCycleOverride, setPreviewCycleOverride] = useState<PrimaryCycle | null>(null);
+  const [cycleTheme, setCycleTheme] = useState<CycleThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem('oculux_cycle3_theme');
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
 
   const onSessionExpireRef = useRef<(() => void | Promise<void>) | null>(null);
   const expireFiredRef = useRef<boolean>(false);
+
+  const setActiveGrade = useCallback((nextGrade?: string | null) => {
+    const normalized = normalizeBridgeGrade(nextGrade);
+    if (normalized) {
+      setRuntimeGrade((prev) => (prev === normalized ? prev : normalized));
+    }
+  }, []);
+
+  const toggleCycleTheme = useCallback(() => {
+    setCycleTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const registerSessionExpireHandler = useCallback(
     (fn: (() => void | Promise<void>) | null) => {
@@ -1018,6 +1057,30 @@ export const OculuxBridgeProvider: React.FC<{ children: React.ReactNode }> = ({
     [mode, ltik, tenantId, classId, userId, fullName, grade]
   );
 
+  const effectiveGradeForCycle = isGoverned ? grade : runtimeGrade || grade;
+  const detectedCycle = useMemo(
+    () => resolveCycleFromGrade(effectiveGradeForCycle),
+    [effectiveGradeForCycle]
+  );
+  const activeCycle: PrimaryCycle = previewCycleOverride ?? detectedCycle;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('oculux_cycle3_theme', cycleTheme);
+    } catch {}
+  }, [cycleTheme]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.setAttribute('data-cycle', String(activeCycle));
+    if (activeCycle === 3 && cycleTheme === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+    } else {
+      root.removeAttribute('data-theme');
+    }
+  }, [activeCycle, cycleTheme]);
+
   const effectiveClassPolicy = useMemo<OculuxClassPolicy>(() => {
     if (!isGoverned) {
       return { authorizedModules: ALL_STUDENT_MODULES };
@@ -1051,6 +1114,14 @@ export const OculuxBridgeProvider: React.FC<{ children: React.ReactNode }> = ({
     remainingSessionSeconds,
     sessionExpired,
     isGoverned,
+    activeCycle,
+    detectedCycle,
+    previewCycleOverride,
+    setPreviewCycleOverride,
+    cycleTheme,
+    setCycleTheme,
+    toggleCycleTheme,
+    setActiveGrade,
     isModuleAuthorized,
     isModeAllowed,
     canAccessProposals,

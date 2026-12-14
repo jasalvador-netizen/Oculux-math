@@ -229,7 +229,7 @@
     "resetProgress": "Berrezarri probako aurrerapena",
     "tableStudent": "Ikaslea",
     "tableMission": "Misioa",
-    "tableGrade": "LOMLOE nota",
+    "tableGrade": "Irizpide bidezko nota",
     "tableLevel": "Lortutako maila",
     "tableErrors": "Kontzeptu-akatsak",
     "tableObservation": "Txostenerako oharra"
@@ -285,7 +285,7 @@
       "checkBoard": "Egiaztatu taula"
     },
     "tangram": {
-      "rotate": "Biratu 45°",
+      "rotate": "Biratu pieza",
       "placePiece": "Kokatu pieza",
       "silhouette": "Helburuko silueta"
     },

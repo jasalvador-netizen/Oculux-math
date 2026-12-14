@@ -229,7 +229,7 @@
     "resetProgress": "Reiniciar progreso de prueba",
     "tableStudent": "Alumno/a",
     "tableMission": "Misión",
-    "tableGrade": "Nota LOMLOE",
+    "tableGrade": "Nota por criterios",
     "tableLevel": "Nivel alcanzado",
     "tableErrors": "Errores conceptuales",
     "tableObservation": "Observación para boletín"
@@ -285,7 +285,7 @@
       "checkBoard": "Comprobar tablero"
     },
     "tangram": {
-      "rotate": "Girar 45°",
+      "rotate": "Girar pieza",
       "placePiece": "Colocar pieza",
       "silhouette": "Silueta objetivo"
     },

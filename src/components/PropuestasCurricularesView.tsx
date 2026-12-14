@@ -141,6 +141,42 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
   const [teoriaEjemplo, setTeoriaEjemplo] = useState('');
   const [teoriaConsejo, setTeoriaConsejo] = useState('');
 
+  // 9. Lógica Visual y Conjuntos (Venn, Mindmap, Carroll)
+  const [logicLevel, setLogicLevel] = useState<'aprendiz' | 'explorador' | 'experto' | 'maestro'>('explorador');
+  const [logicPrompt, setLogicPrompt] = useState('');
+  const [logicHint1, setLogicHint1] = useState('');
+  const [logicHint2, setLogicHint2] = useState('');
+  const [vennVariant, setVennVariant] = useState<'single' | 'disjoint' | 'intersect_2' | 'subset' | 'intersect_3'>('intersect_2');
+  const [vennSetALabel, setVennSetALabel] = useState('Múltiplos de 2');
+  const [vennSetBLabel, setVennSetBLabel] = useState('Múltiplos de 5');
+  const [vennSetCLabel, setVennSetCLabel] = useState('');
+  const [vennOutsideLabel, setVennOutsideLabel] = useState('Fuera');
+  const [vennItemsList, setVennItemsList] = useState<{ label: string; targetRegion: string; hintText: string }[]>([
+    { label: '10', targetRegion: 'AB', hintText: '' },
+    { label: '4', targetRegion: 'A', hintText: '' },
+    { label: '15', targetRegion: 'B', hintText: '' },
+    { label: '7', targetRegion: 'OUT', hintText: '' },
+  ]);
+  const [mindmapCentralLabel, setMindmapCentralLabel] = useState('Clasificación');
+  const [mindmapBranchesList, setMindmapBranchesList] = useState<
+    { connectorLabel: string; nodeLabel: string; slotAnswer: string; clue: string }[]
+  >([
+    { connectorLabel: 'tiene', nodeLabel: 'Rama 1', slotAnswer: 'Ejemplo 1', clue: '' },
+    { connectorLabel: 'tiene', nodeLabel: 'Rama 2', slotAnswer: 'Ejemplo 2', clue: '' },
+  ]);
+  const [carrollRow0, setCarrollRow0] = useState('Número Par');
+  const [carrollRow1, setCarrollRow1] = useState('Número Impar');
+  const [carrollCol0, setCarrollCol0] = useState('Múltiplo de 3');
+  const [carrollCol1, setCarrollCol1] = useState('No múltiplo de 3');
+  const [carrollItemsList, setCarrollItemsList] = useState<
+    { label: string; targetCell: 'r0c0' | 'r0c1' | 'r1c0' | 'r1c1' }[]
+  >([
+    { label: '6', targetCell: 'r0c0' },
+    { label: '4', targetCell: 'r0c1' },
+    { label: '9', targetCell: 'r1c0' },
+    { label: '5', targetCell: 'r1c1' },
+  ]);
+
   // Modal de comparativa Antes / Después para administradores
   const [propuestaSeleccionadaParaRevisar, setPropuestaSeleccionadaParaRevisar] =
     useState<CurriculumProposal | null>(null);
@@ -255,6 +291,47 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
     setTeoriaConcepto(pre.teoriaConfig?.concepto || '');
     setTeoriaEjemplo(pre.teoriaConfig?.ejemplo || '');
     setTeoriaConsejo(pre.teoriaConfig?.consejo || '');
+
+    if (pre.logicVisualConfig) {
+      const lc = pre.logicVisualConfig;
+      setLogicLevel(lc.level);
+      setLogicPrompt(lc.prompt);
+      setLogicHint1(lc.hintLevel1);
+      setLogicHint2(lc.hintLevel2);
+      if (lc.vennVariant) {
+        const v = lc.vennVariant;
+        setVennVariant(
+          v === 'discover_label' || v === 'cardinality' ? 'intersect_2' : v
+        );
+      }
+      setVennSetALabel(lc.vennSetALabel || '');
+      setVennSetBLabel(lc.vennSetBLabel || '');
+      setVennSetCLabel(lc.vennSetCLabel || '');
+      setVennOutsideLabel(lc.vennOutsideLabel || 'Fuera');
+      setVennItemsList(
+        lc.vennItems && lc.vennItems.length > 0
+          ? lc.vennItems
+          : [{ label: '', targetRegion: 'A', hintText: '' }]
+      );
+      setMindmapCentralLabel(lc.mindmapCentralLabel || '');
+      setMindmapBranchesList(
+        lc.mindmapBranches && lc.mindmapBranches.length > 0
+          ? lc.mindmapBranches
+          : [
+              { connectorLabel: '', nodeLabel: '', slotAnswer: '', clue: '' },
+              { connectorLabel: '', nodeLabel: '', slotAnswer: '', clue: '' },
+            ]
+      );
+      setCarrollRow0(lc.carrollRow0 || '');
+      setCarrollRow1(lc.carrollRow1 || '');
+      setCarrollCol0(lc.carrollCol0 || '');
+      setCarrollCol1(lc.carrollCol1 || '');
+      setCarrollItemsList(
+        lc.carrollItems && lc.carrollItems.length > 0
+          ? lc.carrollItems
+          : [{ label: '', targetCell: 'r0c0' }]
+      );
+    }
   };
 
   // Al cambiar módulo o curso, resetear filtros y precargar primera actividad automáticamente para que la consola sea inmediata
@@ -299,7 +376,17 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
       '';
     setSubgrupoDestino(defaultSub);
 
-    setTipologia(defaultSub.endsWith('::teoria') ? 'teoria_subcontenido' : moduloMeta.tipologiaPorDefecto);
+    const nextTipologia =
+      modulo === 'logica_conjuntos'
+        ? targetGrupo === 'mindmap'
+          ? 'mindmap_logica'
+          : targetGrupo === 'carroll'
+          ? 'carroll_logica'
+          : 'venn_logica'
+        : defaultSub.endsWith('::teoria')
+        ? 'teoria_subcontenido'
+        : moduloMeta.tipologiaPorDefecto;
+    setTipologia(nextTipologia);
     setCuestionarioTexto('');
     setPreguntasList([{ enunciado: '', opciones: ['', '', '', ''], correctaIndex: 0 }]);
     setPalabrasGrilla([{ palabra: '', pista: '', invertida: false }]);
@@ -312,6 +399,9 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
     setTeoriaConcepto('');
     setTeoriaEjemplo('');
     setTeoriaConsejo('');
+    setLogicPrompt('');
+    setLogicHint1('');
+    setLogicHint2('');
 
     if (modulo === 'taquitoscopio') {
       const isBanco = targetGrupo.startsWith('banco_');
@@ -322,7 +412,7 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
       );
       setTaquitoVelocidadMs(curso.startsWith('1') ? 400 : curso.startsWith('2') ? 280 : 220);
       setTaquitoIcono('⚡');
-      setTaquitoOrigenLectura('Creación Docente LOMLOE');
+      setTaquitoOrigenLectura('Creación Docente');
       setTaquitoPalabrasDetalle([
         {
           palabra: '',
@@ -433,6 +523,89 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
           null,
           2
         );
+      case 'venn_logica': {
+        const sets = [
+          { id: 'A', label: vennSetALabel.trim(), ruleDesc: vennSetALabel.trim(), color: '#2563EB' },
+          ...(vennVariant !== 'single' && vennSetBLabel.trim()
+            ? [{ id: 'B', label: vennSetBLabel.trim(), ruleDesc: vennSetBLabel.trim(), color: '#10B981' }]
+            : []),
+          ...(vennVariant === 'intersect_3' && vennSetCLabel.trim()
+            ? [{ id: 'C', label: vennSetCLabel.trim(), ruleDesc: vennSetCLabel.trim(), color: '#84CC16' }]
+            : []),
+        ];
+        return JSON.stringify(
+          {
+            level: logicLevel,
+            variant: vennVariant,
+            prompt: logicPrompt.trim() || tituloActividad.trim(),
+            outsideLabel: vennOutsideLabel.trim() || 'Fuera',
+            sets,
+            items: vennItemsList
+              .filter((x) => x.label.trim() !== '')
+              .map((x, idx) => ({
+                id: `vi_${idx}`,
+                label: x.label.trim(),
+                targetRegion: x.targetRegion,
+                hintText: x.hintText.trim(),
+              })),
+            hintLevel1: logicHint1.trim() || 'Revisa las reglas de cada aro.',
+            hintLevel2: logicHint2.trim() || 'Comprueba si cumple más de una condición a la vez.',
+          },
+          null,
+          2
+        );
+      }
+      case 'mindmap_logica': {
+        const cleanBranches = mindmapBranchesList.filter(
+          (b) => b.nodeLabel.trim() !== '' && b.slotAnswer.trim() !== ''
+        );
+        return JSON.stringify(
+          {
+            level: logicLevel,
+            prompt: logicPrompt.trim() || tituloActividad.trim(),
+            centralLabel: mindmapCentralLabel.trim(),
+            centralIcon: '🧠',
+            branches: cleanBranches.map((b, idx) => ({
+              id: `mb_${idx}`,
+              connectorLabel: b.connectorLabel.trim(),
+              nodeLabel: b.nodeLabel.trim(),
+              correctTokenId: `tok_${idx}`,
+              clue: b.clue.trim(),
+            })),
+            tokens: cleanBranches.map((b, idx) => ({
+              id: `tok_${idx}`,
+              label: b.slotAnswer.trim(),
+              explanation: b.clue.trim() || `Pertenece a la rama ${b.nodeLabel.trim()}.`,
+            })),
+            hintLevel1: logicHint1.trim() || 'Lee el conector que parte del centro.',
+            hintLevel2: logicHint2.trim() || 'Relaciona cada rama con su ejemplo o propiedad.',
+          },
+          null,
+          2
+        );
+      }
+      case 'carroll_logica':
+        return JSON.stringify(
+          {
+            level: logicLevel,
+            prompt: logicPrompt.trim() || tituloActividad.trim(),
+            row0: carrollRow0.trim(),
+            row1: carrollRow1.trim(),
+            col0: carrollCol0.trim(),
+            col1: carrollCol1.trim(),
+            items: carrollItemsList
+              .filter((it) => it.label.trim() !== '')
+              .map((it, idx) => ({
+                id: `ci_${idx}`,
+                label: it.label.trim(),
+                targetCell: it.targetCell,
+              })),
+            hintLevel1: logicHint1.trim() || 'Comprueba fila y columna simultáneamente.',
+            hintLevel2: logicHint2.trim() || 'Cada casilla cruza un criterio horizontal y otro vertical.',
+          },
+          null,
+          2
+        );
       case 'minijuego_mision':
       default:
         return JSON.stringify({ parametrosMision, condicionVictoria }, null, 2);
@@ -487,6 +660,31 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
             gl: 'Completa a explicación e o exemplo práctico da teoría.',
           })
         );
+        return;
+      }
+    }
+    if (tipologia === 'venn_logica' && tipoAccion !== 'eliminar') {
+      if (!vennSetALabel.trim() || vennItemsList.filter((i) => i.label.trim()).length === 0) {
+        setErrorMsg('Define la etiqueta del Conjunto A y al menos un elemento clasificable.');
+        return;
+      }
+    }
+    if (tipologia === 'mindmap_logica' && tipoAccion !== 'eliminar') {
+      const validB = mindmapBranchesList.filter((b) => b.nodeLabel.trim() && b.slotAnswer.trim());
+      if (!mindmapCentralLabel.trim() || validB.length < 2) {
+        setErrorMsg('El Mapa Mental requiere nodo central y al menos 2 ramas completas.');
+        return;
+      }
+    }
+    if (tipologia === 'carroll_logica' && tipoAccion !== 'eliminar') {
+      if (
+        !carrollRow0.trim() ||
+        !carrollRow1.trim() ||
+        !carrollCol0.trim() ||
+        !carrollCol1.trim() ||
+        carrollItemsList.filter((i) => i.label.trim()).length < 2
+      ) {
+        setErrorMsg('Completa las 4 cabeceras de fila/columna y al menos 2 elementos para la tabla de Carroll.');
         return;
       }
     }
@@ -863,10 +1061,10 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
               {pick({
-                es: 'Consola de Edición Curricular LOMLOE',
-                eu: 'LOMLOE Curriculum Edizio Kontsola',
-                ca: "Consola d'Edició Curricular LOMLOE",
-                gl: 'Consola de Edición Curricular LOMLOE',
+                es: 'Consola de Edición Curricular',
+                eu: 'Curriculum Edizio Kontsola',
+                ca: "Consola d'Edició Curricular",
+                gl: 'Consola de Edición Curricular',
               })}
             </p>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight font-['Fredoka'] text-white">
@@ -1067,7 +1265,7 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                   {MODULOS_CONSOLA.map((m) => {
                     const activo = m.id === modulo;
                     return (
@@ -1692,10 +1890,10 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
                         value={descripcionDetallada}
                         onChange={(e) => setDescripcionDetallada(e.target.value)}
                         placeholder={pick({
-                          es: 'Ej. Refuerza la estrategia heurística y competencia LOMLOE del trimestre...',
-                          eu: 'Adib. Hiruhilekoko estrategia heuristikoa eta LOMLOE konpetentzia indartzen ditu...',
-                          ca: 'Ex. Reforça l’estratègia heurística i competència LOMLOE del trimestre...',
-                          gl: 'Ex. Reforza a estratexia heurística e competencia LOMLOE do trimestre...',
+                          es: 'Ej. Refuerza la estrategia heurística y competencia clave del trimestre...',
+                          eu: 'Adib. Hiruhilekoko estrategia heuristikoa eta oinarrizko konpetentzia indartzen ditu...',
+                          ca: 'Ex. Reforça l’estratègia heurística i competència clau del trimestre...',
+                          gl: 'Ex. Reforza a estratexia heurística e competencia clave do trimestre...',
                         })}
                         className="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
                       />
@@ -2328,6 +2526,429 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
                               placeholder="Ej. Fíjate en la letra siguiente: si es P o B, usa siempre M."
                               className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-emerald-200 focus:outline-none focus:border-emerald-400"
                             />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 8. Lógica Visual y Conjuntos: Diagrama de Venn */}
+                      {tipologia === 'venn_logica' && (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-bold text-slate-300 mb-1">
+                                Nivel de Dificultad
+                              </label>
+                              <select
+                                value={logicLevel}
+                                onChange={(e) => setLogicLevel(e.target.value as any)}
+                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white"
+                              >
+                                <option value="aprendiz">Aprendiz (Nivel 1)</option>
+                                <option value="explorador">Explorador (Nivel 2)</option>
+                                <option value="experto">Experto (Nivel 3)</option>
+                                <option value="maestro">Maestro (Nivel 4)</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-bold text-slate-300 mb-1">
+                                Estructura del Diagrama de Venn
+                              </label>
+                              <select
+                                value={vennVariant}
+                                onChange={(e) => setVennVariant(e.target.value as any)}
+                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white"
+                              >
+                                <option value="single">1 Conjunto (Dentro / Fuera)</option>
+                                <option value="disjoint">2 Conjuntos Separados</option>
+                                <option value="intersect_2">2 Conjuntos con Intersección</option>
+                                <option value="subset">Inclusión (Subconjunto B dentro de A)</option>
+                                <option value="intersect_3">3 Conjuntos Secantes</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-300 mb-1">
+                              Consigna para el alumno
+                            </label>
+                            <input
+                              type="text"
+                              value={logicPrompt}
+                              onChange={(e) => setLogicPrompt(e.target.value)}
+                              placeholder="Ej. Clasifica cada número según sea múltiplo de 2 y/o de 5."
+                              className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="text"
+                              value={vennSetALabel}
+                              onChange={(e) => setVennSetALabel(e.target.value)}
+                              placeholder="Etiqueta Conjunto A"
+                              className="px-3 py-2 bg-slate-950 border border-sky-500/40 rounded-xl text-xs font-bold text-sky-200"
+                            />
+                            {vennVariant !== 'single' && (
+                              <input
+                                type="text"
+                                value={vennSetBLabel}
+                                onChange={(e) => setVennSetBLabel(e.target.value)}
+                                placeholder="Etiqueta Conjunto B"
+                                className="px-3 py-2 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-bold text-emerald-200"
+                              />
+                            )}
+                            {vennVariant === 'intersect_3' && (
+                              <input
+                                type="text"
+                                value={vennSetCLabel}
+                                onChange={(e) => setVennSetCLabel(e.target.value)}
+                                placeholder="Etiqueta Conjunto C"
+                                className="px-3 py-2 bg-slate-950 border border-lime-500/40 rounded-xl text-xs font-bold text-lime-200"
+                              />
+                            )}
+                            <input
+                              type="text"
+                              value={vennOutsideLabel}
+                              onChange={(e) => setVennOutsideLabel(e.target.value)}
+                              placeholder="Etiqueta Exterior (Fuera)"
+                              className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-300"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-slate-300">
+                                Elementos y Zona Correcta:
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setVennItemsList([
+                                    ...vennItemsList,
+                                    { label: '', targetRegion: 'A', hintText: '' },
+                                  ])
+                                }
+                                className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold cursor-pointer"
+                              >
+                                + Añadir Elemento
+                              </button>
+                            </div>
+                            {vennItemsList.map((it, idx) => (
+                              <div key={idx} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
+                                <input
+                                  type="text"
+                                  value={it.label}
+                                  onChange={(e) => {
+                                    const copy = [...vennItemsList];
+                                    copy[idx].label = e.target.value;
+                                    setVennItemsList(copy);
+                                  }}
+                                  placeholder="Elemento (ej. 10 o Triángulo)"
+                                  className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-bold"
+                                />
+                                <select
+                                  value={it.targetRegion}
+                                  onChange={(e) => {
+                                    const copy = [...vennItemsList];
+                                    copy[idx].targetRegion = e.target.value;
+                                    setVennItemsList(copy);
+                                  }}
+                                  className="px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-bold text-amber-300"
+                                >
+                                  <option value="A">Solo A</option>
+                                  {vennVariant !== 'single' && <option value="B">Solo B</option>}
+                                  {(vennVariant === 'intersect_2' || vennVariant === 'intersect_3') && (
+                                    <option value="AB">Intersección A ∩ B</option>
+                                  )}
+                                  {vennVariant === 'intersect_3' && (
+                                    <>
+                                      <option value="C">Solo C</option>
+                                      <option value="AC">A ∩ C</option>
+                                      <option value="BC">B ∩ C</option>
+                                      <option value="ABC">Triple A ∩ B ∩ C</option>
+                                    </>
+                                  )}
+                                  <option value="OUT">Fuera (OUT)</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setVennItemsList(vennItemsList.filter((_, i) => i !== idx))
+                                  }
+                                  className="text-rose-400 px-2 text-xs font-bold hover:bg-rose-500/20 rounded-lg cursor-pointer"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="text"
+                              value={logicHint1}
+                              onChange={(e) => setLogicHint1(e.target.value)}
+                              placeholder="Pista 1 (nivel conceptual)"
+                              className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-200"
+                            />
+                            <input
+                              type="text"
+                              value={logicHint2}
+                              onChange={(e) => setLogicHint2(e.target.value)}
+                              placeholder="Pista 2 (enfoque específico)"
+                              className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-200"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 9. Lógica Visual y Conjuntos: Mapa Mental / Conceptual */}
+                      {tipologia === 'mindmap_logica' && (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-bold text-slate-300 mb-1">
+                                Nivel de Dificultad
+                              </label>
+                              <select
+                                value={logicLevel}
+                                onChange={(e) => setLogicLevel(e.target.value as any)}
+                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white"
+                              >
+                                <option value="aprendiz">Aprendiz (Nivel 1)</option>
+                                <option value="explorador">Explorador (Nivel 2)</option>
+                                <option value="experto">Experto (Nivel 3)</option>
+                                <option value="maestro">Maestro (Nivel 4)</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-bold text-slate-300 mb-1">
+                                Nodo Central del Mapa
+                              </label>
+                              <input
+                                type="text"
+                                value={mindmapCentralLabel}
+                                onChange={(e) => setMindmapCentralLabel(e.target.value)}
+                                placeholder="Ej. Triángulos según sus lados"
+                                className="w-full px-3 py-2 bg-slate-950 border border-indigo-500/40 rounded-xl text-xs font-bold text-white"
+                              />
+                            </div>
+                          </div>
+
+                          <input
+                            type="text"
+                            value={logicPrompt}
+                            onChange={(e) => setLogicPrompt(e.target.value)}
+                            placeholder="Consigna para el alumno..."
+                            className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                          />
+
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-slate-300">
+                                Ramas y Fichas Respuesta:
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMindmapBranchesList([
+                                    ...mindmapBranchesList,
+                                    { connectorLabel: '', nodeLabel: '', slotAnswer: '', clue: '' },
+                                  ])
+                                }
+                                className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold cursor-pointer"
+                              >
+                                + Añadir Rama
+                              </button>
+                            </div>
+                            {mindmapBranchesList.map((br, idx) => (
+                              <div
+                                key={idx}
+                                className="p-2.5 bg-slate-950 border border-slate-800 rounded-xl grid grid-cols-1 sm:grid-cols-4 gap-2 items-center"
+                              >
+                                <input
+                                  type="text"
+                                  value={br.connectorLabel}
+                                  onChange={(e) => {
+                                    const copy = [...mindmapBranchesList];
+                                    copy[idx].connectorLabel = e.target.value;
+                                    setMindmapBranchesList(copy);
+                                  }}
+                                  placeholder="Conector (ej. todo / 3 lados)"
+                                  className="px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-300"
+                                />
+                                <input
+                                  type="text"
+                                  value={br.nodeLabel}
+                                  onChange={(e) => {
+                                    const copy = [...mindmapBranchesList];
+                                    copy[idx].nodeLabel = e.target.value;
+                                    setMindmapBranchesList(copy);
+                                  }}
+                                  placeholder="Rama (ej. Equilátero)"
+                                  className="px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-amber-300"
+                                />
+                                <input
+                                  type="text"
+                                  value={br.slotAnswer}
+                                  onChange={(e) => {
+                                    const copy = [...mindmapBranchesList];
+                                    copy[idx].slotAnswer = e.target.value;
+                                    setMindmapBranchesList(copy);
+                                  }}
+                                  placeholder="Ficha correcta"
+                                  className="px-2.5 py-1.5 bg-slate-900 border border-emerald-500/40 rounded-lg text-xs font-bold text-emerald-300"
+                                />
+                                <div className="flex gap-1.5 items-center">
+                                  <input
+                                    type="text"
+                                    value={br.clue}
+                                    onChange={(e) => {
+                                      const copy = [...mindmapBranchesList];
+                                      copy[idx].clue = e.target.value;
+                                      setMindmapBranchesList(copy);
+                                    }}
+                                    placeholder="Pista atributo"
+                                    className="flex-1 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-300"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setMindmapBranchesList(
+                                        mindmapBranchesList.filter((_, i) => i !== idx)
+                                      )
+                                    }
+                                    className="text-rose-400 px-2 text-xs font-bold cursor-pointer"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 10. Lógica Visual y Conjuntos: Diagrama de Carroll */}
+                      {tipologia === 'carroll_logica' && (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-bold text-slate-300 mb-1">
+                                Nivel de Dificultad
+                              </label>
+                              <select
+                                value={logicLevel}
+                                onChange={(e) => setLogicLevel(e.target.value as any)}
+                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white"
+                              >
+                                <option value="aprendiz">Aprendiz (Nivel 1)</option>
+                                <option value="explorador">Explorador (Nivel 2)</option>
+                                <option value="experto">Experto (Nivel 3)</option>
+                                <option value="maestro">Maestro (Nivel 4)</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-bold text-slate-300 mb-1">
+                                Consigna para el alumno
+                              </label>
+                              <input
+                                type="text"
+                                value={logicPrompt}
+                                onChange={(e) => setLogicPrompt(e.target.value)}
+                                placeholder="Ej. Clasifica cada número mirando su fila y columna."
+                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <input
+                              type="text"
+                              value={carrollRow0}
+                              onChange={(e) => setCarrollRow0(e.target.value)}
+                              placeholder="Fila 1 (arriba)"
+                              className="px-3 py-2 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-bold text-emerald-200"
+                            />
+                            <input
+                              type="text"
+                              value={carrollRow1}
+                              onChange={(e) => setCarrollRow1(e.target.value)}
+                              placeholder="Fila 2 (abajo)"
+                              className="px-3 py-2 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-bold text-emerald-200"
+                            />
+                            <input
+                              type="text"
+                              value={carrollCol0}
+                              onChange={(e) => setCarrollCol0(e.target.value)}
+                              placeholder="Columna 1 (izq.)"
+                              className="px-3 py-2 bg-slate-950 border border-sky-500/40 rounded-xl text-xs font-bold text-sky-200"
+                            />
+                            <input
+                              type="text"
+                              value={carrollCol1}
+                              onChange={(e) => setCarrollCol1(e.target.value)}
+                              placeholder="Columna 2 (der.)"
+                              className="px-3 py-2 bg-slate-950 border border-sky-500/40 rounded-xl text-xs font-bold text-sky-200"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-slate-300">
+                                Elementos y Celda Correcta (2×2):
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCarrollItemsList([
+                                    ...carrollItemsList,
+                                    { label: '', targetCell: 'r0c0' },
+                                  ])
+                                }
+                                className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold cursor-pointer"
+                              >
+                                + Añadir Elemento
+                              </button>
+                            </div>
+                            {carrollItemsList.map((it, idx) => (
+                              <div key={idx} className="flex gap-2 items-center">
+                                <input
+                                  type="text"
+                                  value={it.label}
+                                  onChange={(e) => {
+                                    const copy = [...carrollItemsList];
+                                    copy[idx].label = e.target.value;
+                                    setCarrollItemsList(copy);
+                                  }}
+                                  placeholder="Elemento (ej. 12 o 3/4)"
+                                  className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-bold"
+                                />
+                                <select
+                                  value={it.targetCell}
+                                  onChange={(e) => {
+                                    const copy = [...carrollItemsList];
+                                    copy[idx].targetCell = e.target.value as any;
+                                    setCarrollItemsList(copy);
+                                  }}
+                                  className="px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-bold text-amber-300"
+                                >
+                                  <option value="r0c0">Fila 1 · Col 1</option>
+                                  <option value="r0c1">Fila 1 · Col 2</option>
+                                  <option value="r1c0">Fila 2 · Col 1</option>
+                                  <option value="r1c1">Fila 2 · Col 2</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCarrollItemsList(carrollItemsList.filter((_, i) => i !== idx))
+                                  }
+                                  className="text-rose-400 px-2 text-xs font-bold cursor-pointer"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ))}
                           </div>
                         </div>
                       )}

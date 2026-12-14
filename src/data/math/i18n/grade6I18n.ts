@@ -294,9 +294,9 @@ const SALON_6: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
   eu: {
     g6_salon_1: {
       titulo: 'Itxi Kutxa: Eragiketen Nagusitasuna',
-      subtitulo: '2 txanda +, -, × erabiliz 12ra arte',
-      objetivoCurricular: 'Arintasun aritmetikoa eta konbinazio egokienen bilaketa.',
-      reglaCopiloto: 'Kalkulugileak bi bide desberdin proposatzen ditu eta Egiaztatzaileak fitxa handiena ixten duena aukeratzen du.',
+      subtitulo: '2 txanda +, −, ×, ÷ edo dado solteak erabiliz 1etik 9ra',
+      objetivoCurricular: 'Arintasun aritmetikoa eta konbinazio egokienen bilaketa 1etik 9ra.',
+      reglaCopiloto: 'Kalkulugileak bi bide desberdin proposatzen ditu eta Egiaztatzaileak fitxa gakoak ixten dituena aukeratzen du.',
     },
     g6_salon_2: {
       titulo: '99a Oso Negatiboekin',
@@ -363,9 +363,9 @@ const SALON_6: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
     },
     g6_salon_11: {
       titulo: 'Itxi Kutxa ×3 Txanda',
-      subtitulo: 'Abiadura handiko kalkulu konbinatorioa',
-      objetivoCurricular: 'Muturreko buruzko arintasuna eragiketa konbinatuekin.',
-      reglaCopiloto: 'Idatzi txanda bakoitzean itxitako fitxak eta kalkulatu gutxieneko puntuazioa.',
+      subtitulo: 'Abiadura handiko kalkulu konbinatorioa (1etik 9ra)',
+      objetivoCurricular: 'Muturreko buruzko arintasuna +, −, ×, ÷ eta dado solteekin.',
+      reglaCopiloto: 'Idatzi jaurtiketa bakoitzean itxitako fitxak amaieran blokeatuta ez geratzeko.',
     },
     g6_salon_12: {
       titulo: 'Itsasargiko Etxea Gidarik Gabe',
@@ -378,9 +378,9 @@ const SALON_6: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
   ca: {
     g6_salon_1: {
       titulo: 'Tanca la Caixa: Domini Operacional',
-      subtitulo: '2 rondes fent servir +, -, × fins al 12',
-      objetivoCurricular: 'Fluïdesa aritmètica i cerca òptima de combinacions.',
-      reglaCopiloto: 'El Calculista proposa dues vies diferents i el Verificador tria la que tanqui una fitxa més gran.',
+      subtitulo: '2 rondes fent servir +, −, ×, ÷ o daus sols de l’1 al 9',
+      objetivoCurricular: 'Fluïdesa aritmètica i cerca òptima de combinacions de l’1 al 9.',
+      reglaCopiloto: 'El Calculista proposa dues vies diferents i el Verificador tria la que tanqui fitxes clau.',
     },
     g6_salon_2: {
       titulo: 'El 99 amb Enters Negatius',
@@ -447,9 +447,9 @@ const SALON_6: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
     },
     g6_salon_11: {
       titulo: 'Tanca la Caixa ×3 Rondes',
-      subtitulo: 'Càlcul combinatori d’alta velocitat',
-      objetivoCurricular: 'Agilitat mental extrema amb operacions combinades.',
-      reglaCopiloto: 'Anoteu les fitxes tancades a cada ronda i calculeu la puntuació mínima.',
+      subtitulo: 'Càlcul combinatori d’alta velocitat (1 al 9)',
+      objetivoCurricular: 'Agilitat mental extrema amb +, −, ×, ÷ i daus sols.',
+      reglaCopiloto: 'Anoteu les fitxes tancades a cada tirada per no quedar bloquejats al final.',
     },
     g6_salon_12: {
       titulo: 'Casa del Far sense Guies',
@@ -462,9 +462,9 @@ const SALON_6: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
   gl: {
     g6_salon_1: {
       titulo: 'Pecha a Caixa: Dominio Operacional',
-      subtitulo: '2 roldas usando +, -, × ata o 12',
-      objetivoCurricular: 'Fluidez aritmética e busca óptima de combinacións.',
-      reglaCopiloto: 'Calculista propón dúas vías distintas e Verificador escolle a que peche ficha maior.',
+      subtitulo: '2 roldas usando +, −, ×, ÷ ou dados soltos do 1 ao 9',
+      objetivoCurricular: 'Fluidez aritmética e busca óptima de combinacións do 1 ao 9.',
+      reglaCopiloto: 'Calculista propón dúas vías distintas e Verificador escolle a que peche fichas clave.',
     },
     g6_salon_2: {
       titulo: 'O 99 con Enteiros Negativos',
@@ -531,9 +531,9 @@ const SALON_6: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
     },
     g6_salon_11: {
       titulo: 'Pecha a Caixa ×3 Roldas',
-      subtitulo: 'Cálculo combinatorio de alta velocidade',
-      objetivoCurricular: 'Axilidade mental extrema con operacións combinadas.',
-      reglaCopiloto: 'Anotade as fichas pechadas en cada rolda e calculade a puntuación mínima.',
+      subtitulo: 'Cálculo combinatorio de alta velocidade (1 ao 9)',
+      objetivoCurricular: 'Axilidade mental extrema con +, −, ×, ÷ e dados soltos.',
+      reglaCopiloto: 'Anotade as fichas pechadas en cada tirada para non quedar bloqueados ao final.',
     },
     g6_salon_12: {
       titulo: 'Casa do Faro sen Guías',

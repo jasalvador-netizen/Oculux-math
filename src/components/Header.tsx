@@ -24,6 +24,8 @@ import {
   Search,
   Headphones,
   Lock,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { ModuloAlumnoId, Usuario, Aula } from '../types/assessment';
 import { ALL_STUDENT_MODULES } from '../utils/moduleAccess';
@@ -145,8 +147,13 @@ export const Header: React.FC<HeaderProps> = ({
   };
   const rolMeta = isSuperAdmin ? roleLabels.super_admin : (roleLabels[currentUser.rol] || roleLabels.alumno);
 
+  const activeCycle = bridge?.activeCycle ?? 2;
+  const isDarkCycle3 = activeCycle === 3 && bridge?.cycleTheme === 'dark';
+
   return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <header className={`border-b sticky top-0 z-30 shadow-xs transition-colors ${
+      isDarkCycle3 ? 'bg-[#1E293B] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+    }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
           {/* Brand Logo (ir al Menú Principal) */}
@@ -156,15 +163,26 @@ export const Header: React.FC<HeaderProps> = ({
             title={t('header.goHome')}
             className="flex items-center gap-3 text-left cursor-pointer hover:opacity-90 transition-opacity"
           >
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-600 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-md ${
+              activeCycle === 1
+                ? 'bg-[#FF6B6B] shadow-rose-200'
+                : activeCycle === 3
+                ? 'bg-[#06B6D4] text-slate-950 shadow-cyan-900/35 font-bold'
+                : 'bg-gradient-to-tr from-cyan-600 via-indigo-600 to-violet-600 shadow-indigo-200'
+            }`}>
               <Eye className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-extrabold text-2xl text-slate-900 tracking-tight font-['Fredoka']">
+                <h1 className={`font-extrabold text-2xl tracking-tight ${activeCycle === 1 ? 'font-[\'Nunito\']' : 'font-[\'Fredoka\']'}`}>
                   {t('app.name')}
                 </h1>
-                {isAlumno && (
+                {isAlumno && activeCycle === 1 && (
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black bg-[#FFD93D] text-slate-950 border border-amber-400 shadow-xs">
+                    ⭐ {pick({ es: 'Isla Mágica', eu: 'Uharte Magikoa', ca: 'Illa Màgica', gl: 'Illas Máxicas' })}
+                  </span>
+                )}
+                {isAlumno && activeCycle !== 1 && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-800 border border-amber-300">
                     <Sparkles className="w-3 h-3 text-amber-600" />
                     {t('app.tagline')}
@@ -179,13 +197,17 @@ export const Header: React.FC<HeaderProps> = ({
             {!isAlumno && (
               <>
                 {/* Selector Curso */}
-                <div className="flex items-center bg-slate-100/80 px-2.5 py-1 rounded-2xl text-xs font-medium border border-slate-200">
-                  <span className="pr-1.5 text-slate-500 font-bold">{t('common.course')}:</span>
+                <div className={`flex items-center px-2.5 py-1 rounded-2xl text-xs font-medium border ${
+                  isDarkCycle3 ? 'bg-slate-900/80 border-slate-700 text-slate-200' : 'bg-slate-100/80 border-slate-200 text-slate-800'
+                }`}>
+                  <span className="pr-1.5 opacity-80 font-bold">{t('common.course')}:</span>
                   <select
                     value={cursoActual}
                     onChange={(e) => onCursoChange(e.target.value)}
                     aria-label={t('common.course')}
-                    className="bg-white rounded-xl px-2.5 py-1 text-slate-900 font-black border border-slate-200 shadow-2xs focus:outline-none cursor-pointer"
+                    className={`rounded-xl px-2.5 py-1 font-black border shadow-2xs focus:outline-none cursor-pointer ${
+                      isDarkCycle3 ? 'bg-slate-800 text-cyan-300 border-slate-700' : 'bg-white text-slate-900 border-slate-200'
+                    }`}
                   >
                     {['1º Primaria', '2º Primaria', '3º Primaria', '4º Primaria', '5º Primaria', '6º Primaria'].map((c) => (
                       <option key={c} value={c}>{formatCursoLabel(c, locale)}</option>
@@ -194,8 +216,10 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
 
                 {/* Selector Trimestre */}
-                <div className="flex items-center bg-slate-100/80 px-2 py-1 rounded-2xl text-xs font-medium border border-slate-200">
-                  <span className="pr-1.5 text-slate-500 font-bold">{t('common.trimester')}:</span>
+                <div className={`flex items-center px-2 py-1 rounded-2xl text-xs font-medium border ${
+                  isDarkCycle3 ? 'bg-slate-900/80 border-slate-700 text-slate-200' : 'bg-slate-100/80 border-slate-200 text-slate-800'
+                }`}>
+                  <span className="pr-1.5 opacity-80 font-bold">{t('common.trimester')}:</span>
                   <div className="flex gap-1">
                     {[1, 2, 3].map((tri) => (
                       <button
@@ -203,8 +227,8 @@ export const Header: React.FC<HeaderProps> = ({
                         onClick={() => onTrimestreChange(tri)}
                         className={`px-2 h-6 rounded-lg text-xs font-black transition-all flex items-center justify-center cursor-pointer whitespace-nowrap ${
                           trimestreActual === tri
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-200'
+                            ? isDarkCycle3 ? 'bg-[#06B6D4] text-slate-950 shadow-xs' : 'bg-indigo-600 text-white shadow-xs'
+                            : isDarkCycle3 ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-200'
                         }`}
                       >
                         {formatTrimestreLabel(tri, locale, true)}
@@ -234,7 +258,35 @@ export const Header: React.FC<HeaderProps> = ({
             )}
 
             {/* Selector de Idioma ES | EU | CA | GL */}
-            <LanguageSwitcher variant="light" />
+            <LanguageSwitcher variant={isDarkCycle3 ? 'dark' : 'light'} />
+
+            {/* Ciclo 3 Dark/Light toggle en Header */}
+            {activeCycle === 3 && bridge && (
+              <button
+                type="button"
+                onClick={() => {
+                  gameAudio.playPop();
+                  bridge.toggleCycleTheme();
+                }}
+                title={
+                  isDarkCycle3
+                    ? pick({ es: 'Modo claro', eu: 'Modu argia', ca: 'Mode clar', gl: 'Modo claro' })
+                    : pick({ es: 'Modo oscuro', eu: 'Modu iluna', ca: 'Mode fosc', gl: 'Modo escuro' })
+                }
+                aria-label={
+                  isDarkCycle3
+                    ? pick({ es: 'Modo claro', eu: 'Modu argia', ca: 'Mode clar', gl: 'Modo claro' })
+                    : pick({ es: 'Modo oscuro', eu: 'Modu iluna', ca: 'Mode fosc', gl: 'Modo escuro' })
+                }
+                className={`p-2.5 rounded-2xl flex items-center justify-center border transition-all cursor-pointer shadow-2xs ${
+                  isDarkCycle3
+                    ? 'bg-slate-900 border-slate-700 text-amber-300 hover:bg-slate-800'
+                    : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {isDarkCycle3 ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            )}
 
             {/* Control Global de Sonido / Silenciar Efectos (Accesibilidad Primaria) */}
             <button
@@ -244,8 +296,8 @@ export const Header: React.FC<HeaderProps> = ({
               title={soundEnabled ? t('header.soundMute') : t('header.soundEnable')}
               className={`p-2.5 rounded-2xl flex items-center justify-center border transition-all cursor-pointer shadow-2xs ${
                 soundEnabled
-                  ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+                  ? isDarkCycle3 ? 'bg-slate-900 border-slate-700 text-emerald-400' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'
+                  : isDarkCycle3 ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
               }`}
             >
               {soundEnabled ? (

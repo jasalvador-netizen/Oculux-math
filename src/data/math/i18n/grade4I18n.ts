@@ -294,9 +294,9 @@ const SALON_4: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
   eu: {
     g4_salon_1: {
       titulo: 'Itxi Kutxa Estrategikoa',
-      subtitulo: '1-12 taula +, -, × konbinatuz 2 txandatan',
-      objetivoCurricular: 'Konbinatoria numerikoa oinarrizko eragiketekin.',
-      reglaCopiloto: 'Itxi aurretik, egiaztatu biderkatuz 11 edo 12 ezaba ditzakezuen.',
+      subtitulo: '1-9 taula +, −, ×, ÷ edo dado solteekin 2 txandatan',
+      objetivoCurricular: 'Konbinatoria numerikoa 1etik 9rako oinarrizko eragiketekin.',
+      reglaCopiloto: 'Itxi aurretik, egiaztatu bi dadoak soltean ixtea edo +, −, ×, ÷ bidez konbinatzea komeni den.',
     },
     g4_salon_2: {
       titulo: 'Kapitainaren 99a',
@@ -357,14 +357,14 @@ const SALON_4: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
     g4_salon_9: {
       titulo: 'Gidarik Gabeko Belaontzia (Tangrama)',
       subtitulo: 'Espazio-osaketa ingurunearen bidez',
-      objetivoCurricular: '45°-ko biraketa eta egokitzapen geometriko autonomoa.',
+      objetivoCurricular: 'Bira bisualak eta egokitzapen geometriko autonomoa.',
       reglaCopiloto: 'Eraiki lehenengo itsasontziaren beheko kroskoa.',
       tangramSiluetaNombre: TANGRAM_NAMES_I18N.eu.barco,
     },
     g4_salon_10: {
       titulo: 'Itxi Kutxa Maisua (3 Txanda)',
-      subtitulo: 'Biderketan eta kenketan nagusitasuna',
-      objetivoCurricular: 'Jaurtiketen optimizazioa 3 txandatan.',
+      subtitulo: '+, −, ×, ÷ eta dado solteen nagusitasuna',
+      objetivoCurricular: 'Jaurtiketen optimizazioa 3 txandatan 1etik 9ra.',
       reglaCopiloto: 'Bilatu beti jaurtiketa adierazteko bi modu desberdin aukeratu aurretik.',
     },
     g4_salon_11: {
@@ -384,9 +384,9 @@ const SALON_4: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
   ca: {
     g4_salon_1: {
       titulo: 'Tanca la Caixa Estratègica',
-      subtitulo: 'Tauler 1-12 combinant +, -, × en 2 rondes',
-      objetivoCurricular: 'Combinatòria numèrica amb operacions bàsiques.',
-      reglaCopiloto: 'Abans de tancar, comproveu si podeu eliminar l’11 o el 12 multiplicant.',
+      subtitulo: 'Tauler 1-9 combinant +, −, ×, ÷ o daus sols en 2 rondes',
+      objetivoCurricular: 'Combinatòria numèrica amb operacions bàsiques de l’1 al 9.',
+      reglaCopiloto: 'Abans de tancar, comproveu si convé tancar els dos daus sols o combinar-los amb +, −, × o ÷.',
     },
     g4_salon_2: {
       titulo: 'El 99 del Capità',
@@ -447,14 +447,14 @@ const SALON_4: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
     g4_salon_9: {
       titulo: 'Veler sense Guies (Tangram)',
       subtitulo: 'Composició espacial per contorn',
-      objetivoCurricular: 'Rotació de 45° i acoblament geomètric autònom.',
+      objetivoCurricular: 'Girs visuals i acoblament geomètric autònom.',
       reglaCopiloto: 'Construïu primer el buc inferior del vaixell.',
       tangramSiluetaNombre: TANGRAM_NAMES_I18N.ca.barco,
     },
     g4_salon_10: {
       titulo: 'Tanca la Caixa Mestre (3 Rondes)',
-      subtitulo: 'Domini multiplicatiu i subtractiu',
-      objetivoCurricular: 'Optimització de tirades en 3 rondes.',
+      subtitulo: 'Domini de +, −, ×, ÷ i daus sols',
+      objetivoCurricular: 'Optimització de tirades en 3 rondes de l’1 al 9.',
       reglaCopiloto: 'Busqueu sempre dues maneres diferents d’expressar la tirada abans de triar.',
     },
     g4_salon_11: {
@@ -474,9 +474,9 @@ const SALON_4: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
   gl: {
     g4_salon_1: {
       titulo: 'Pecha a Caixa Estratéxica',
-      subtitulo: 'Taboleiro 1-12 combinando +, -, × en 2 roldas',
-      objetivoCurricular: 'Combinatoria numérica con operacións básicas.',
-      reglaCopiloto: 'Antes de pechar, comprobade se podedes eliminar o 11 ou o 12 multiplicando.',
+      subtitulo: 'Taboleiro 1-9 combinando +, −, ×, ÷ ou dados soltos en 2 roldas',
+      objetivoCurricular: 'Combinatoria numérica con operacións básicas do 1 ao 9.',
+      reglaCopiloto: 'Antes de pechar, comprobade se convén pechar os dous dados soltos ou combinalos con +, −, × ou ÷.',
     },
     g4_salon_2: {
       titulo: 'O 99 do Capitán',
@@ -537,14 +537,14 @@ const SALON_4: Record<NonDefaultLocale, Record<string, SalonTextPatch>> = {
     g4_salon_9: {
       titulo: 'Veleiro sen Guías (Tangram)',
       subtitulo: 'Composición espacial por contorno',
-      objetivoCurricular: 'Rotación de 45° e axuste xeométrico autónomo.',
+      objetivoCurricular: 'Xiros visuais e axuste xeométrico autónomo.',
       reglaCopiloto: 'Construíde primeiro o casco inferior do barco.',
       tangramSiluetaNombre: TANGRAM_NAMES_I18N.gl.barco,
     },
     g4_salon_10: {
       titulo: 'Pecha a Caixa Mestre (3 Roldas)',
-      subtitulo: 'Dominio multiplicativo e subtractivo',
-      objetivoCurricular: 'Optimización de tiradas en 3 roldas.',
+      subtitulo: 'Dominio de +, −, ×, ÷ e dados soltos',
+      objetivoCurricular: 'Optimización de tiradas en 3 roldas do 1 ao 9.',
       reglaCopiloto: 'Buscade sempre dúas formas distintas de expresar a tirada antes de escoller.',
     },
     g4_salon_11: {

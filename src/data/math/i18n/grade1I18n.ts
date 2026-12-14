@@ -683,9 +683,9 @@ export const GRADE_1_I18N: GradeMultiLocalePatch = {
     salon: {
       g1_salon_1: {
         titulo: 'Itxi 9aren Kutxa',
-        subtitulo: '9ra arteko batuketa azkarrak dadoekin',
-        objetivoCurricular: '9ra arteko zenbakien deskonposizio gehigarria.',
-        reglaCopiloto: 'Modelizatzaileak paperean idazten ditu aukera guztiak Kalkulatzaileak fitxak itxi aurretik.',
+        subtitulo: 'Itxi 1etik 9ra 2 dadorekin',
+        objetivoCurricular: '1etik 9rako zenbakien deskonposizioa eta oinarrizko eragiketak.',
+        reglaCopiloto: 'Modelizatzaileak paperean idazten ditu aukera posibleak (+, −, ×, ÷ edo dado solteak) fitxak itxi aurretik.',
       },
       g1_salon_2: {
         titulo: 'Bikoitiak eta Bakoitiak Portuan',
@@ -724,15 +724,15 @@ export const GRADE_1_I18N: GradeMultiLocalePatch = {
         reglaCopiloto: 'Begiratu lehenengo hamarrekoen zifrari.',
       },
       g1_salon_7: {
-        titulo: 'Itxi Kutxa: 10aren Lagunak',
-        subtitulo: 'Dadoetan batuketa eta kenketa estrategiak',
-        objetivoCurricular: 'Batuketen erabilera malgua hamarrekoak osatzeko.',
+        titulo: 'Itxi Kutxa: 1–9 Estrategia',
+        subtitulo: 'Manipulatu 2 dado 1etik 9ra ixteko',
+        objetivoCurricular: '+, −, ×, ÷ edo dado solteen erabilera malgua 1etik 9ra.',
         reglaCopiloto: 'Saiatu lehenengo fitxa handienak ixten.',
       },
       g1_salon_8: {
         titulo: 'Oculux Belaontzia',
         subtitulo: 'Geomosaikoa biraketa gidatuekin',
-        objetivoCurricular: 'Orientazio espaziala eta 90°-ko birak.',
+        objetivoCurricular: 'Orientazio espaziala eta urratsez urratseko bira bisualak.',
         reglaCopiloto: 'Biratu piezak elkarrekin erpinak bat etorri arte.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.eu.barco,
       },
@@ -777,9 +777,9 @@ export const GRADE_1_I18N: GradeMultiLocalePatch = {
     salon: {
       g1_salon_1: {
         titulo: 'Tanca la Caixa del 9',
-        subtitulo: 'Sumes ràpides amb daus fins al 9',
-        objetivoCurricular: 'Descomposició additiva de nombres fins al 9.',
-        reglaCopiloto: 'El Modelitzador anota al paper les combinacions possibles abans que el Calculista tanqui fitxes.',
+        subtitulo: 'Tanca de l’1 al 9 amb 2 daus',
+        objetivoCurricular: 'Descomposició i operacions bàsiques de l’1 al 9.',
+        reglaCopiloto: 'El Modelitzador anota al paper les jugades possibles (+, −, ×, ÷ o daus sols) abans de tancar fitxes.',
       },
       g1_salon_2: {
         titulo: 'Parells i Senars al Port',
@@ -818,15 +818,15 @@ export const GRADE_1_I18N: GradeMultiLocalePatch = {
         reglaCopiloto: 'Fixeu-vos primer en la xifra de les desenes.',
       },
       g1_salon_7: {
-        titulo: 'Tanca la Caixa: Amics del 10',
-        subtitulo: 'Estratègies amb suma i resta en daus',
-        objetivoCurricular: 'Ús flexible de sumes per completar desenes.',
+        titulo: 'Tanca la Caixa: Estratègia 1–9',
+        subtitulo: 'Manipula 2 daus per tancar de l’1 al 9',
+        objetivoCurricular: 'Ús flexible de +, −, ×, ÷ o daus sols de l’1 al 9.',
         reglaCopiloto: 'Intenteu tancar primer les fitxes més grans.',
       },
       g1_salon_8: {
         titulo: 'Veler de Navegació',
         subtitulo: 'Geomosaic amb rotacions guiades',
-        objetivoCurricular: 'Orientació espacial i girs de 90°.',
+        objetivoCurricular: 'Orientació espacial i girs visuals pas a pas.',
         reglaCopiloto: 'Gireu junts les peces fins que coincideixin els vèrtexs.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.ca.barco,
       },
@@ -871,9 +871,9 @@ export const GRADE_1_I18N: GradeMultiLocalePatch = {
     salon: {
       g1_salon_1: {
         titulo: 'Pecha a Caixa do 9',
-        subtitulo: 'Sumas rápidas con dados ata o 9',
-        objetivoCurricular: 'Descomposición aditiva de números ata o 9.',
-        reglaCopiloto: 'O Modelizador anota en papel as combinacións posibles antes de que o Calculista peche fichas.',
+        subtitulo: 'Pecha do 1 ao 9 con 2 dados',
+        objetivoCurricular: 'Descomposición e operacións básicas do 1 ao 9.',
+        reglaCopiloto: 'O Modelizador anota en papel as xogadas posibles (+, −, ×, ÷ ou dados soltos) antes de pechar fichas.',
       },
       g1_salon_2: {
         titulo: 'Pares e Impares no Porto',
@@ -912,15 +912,15 @@ export const GRADE_1_I18N: GradeMultiLocalePatch = {
         reglaCopiloto: 'Fixádevos primeiro na cifra das decenas.',
       },
       g1_salon_7: {
-        titulo: 'Pecha a Caixa: Amigos do 10',
-        subtitulo: 'Estratexias con suma e resta en dados',
-        objetivoCurricular: 'Uso flexible de sumas para completar decenas.',
+        titulo: 'Pecha a Caixa: Estratexia 1–9',
+        subtitulo: 'Manipula 2 dados para pechar do 1 ao 9',
+        objetivoCurricular: 'Uso flexible de +, −, ×, ÷ ou dados soltos do 1 ao 9.',
         reglaCopiloto: 'Tentade pechar primeiro as fichas máis grandes.',
       },
       g1_salon_8: {
         titulo: 'Veleiro de Navegación',
         subtitulo: 'Xeomosaico con rotacións guiadas',
-        objetivoCurricular: 'Orientación espacial e xiros de 90°.',
+        objetivoCurricular: 'Orientación espacial e xiros visuais paso a paso.',
         reglaCopiloto: 'Xirade xuntos as pezas ata que coincidan os vértices.',
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.gl.barco,
       },
