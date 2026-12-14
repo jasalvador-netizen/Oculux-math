@@ -5,7 +5,6 @@ import {
   Square,
   Star,
   CheckCircle2,
-  ChevronLeft,
   Volume2,
   Eye,
   EyeOff,
@@ -13,16 +12,23 @@ import {
   Trash2,
   Lock,
 } from 'lucide-react';
-import { useRegisterConsoleControls } from '../context/ConsoleHeaderContext';
+import {
+  useConsoleFullscreen,
+  useRegisterConsoleControls,
+} from '../context/ConsoleHeaderContext';
 import { WorkModeSelector, WorkModeConfig, CoEvaluationModal } from './WorkModeSelector';
 import { WorkbookPrintModal } from './WorkbookPrintModal';
 import { MathTeacherPanel } from './math/MathTeacherPanel';
 import {
-  MasteryProgressBar,
-  AdaptiveScaffoldPanel,
   CpaErrorScaffoldCard,
   MasterySummaryCard,
 } from './math/MasterySessionUI';
+import {
+  ChallengeArenaShell,
+  InlineVisualHintCard,
+  useCycle3KeyboardShortcuts,
+  useStageTheme,
+} from './math/ChallengeArenaShell';
 import {
   getOidoMissions,
   normalizeCursoPrimaria,
@@ -118,6 +124,7 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
   const [session, setSession] = useState<MissionSessionState<OidoChallengePayload> | null>(null);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [qAnswered, setQAnswered] = useState<boolean>(false);
+  const [isVisualHintOpen, setIsVisualHintOpen] = useState<boolean>(false);
 
   const [vistaDocente, setVistaDocente] = useState<boolean>(false);
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
@@ -125,6 +132,9 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
   const [progressTick, setProgressTick] = useState<number>(0);
   const startTimeRef = useRef<number>(Date.now());
   const recordedRef = useRef<boolean>(false);
+  const { activeCycle, isDarkStage } = useStageTheme(cursoNorm);
+
+  useConsoleFullscreen(vista === 'consola' && !(vistaDocente && isDocente));
 
   const defaultPilotName = pick({
     es: 'Explorador',
@@ -346,203 +356,96 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
     }
   };
 
+  const handleToggleVisualHint = () => {
+    setIsVisualHintOpen((prev) => {
+      const next = !prev;
+      if (next && session && !qAnswered && !session.adaptive.currentHintUsed) {
+        handleRequestHint();
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!session || session.completed || !currentEntry) {
+      setIsVisualHintOpen(false);
+      return;
+    }
+    setIsVisualHintOpen(
+      session.adaptive.scaffoldingLevel === 1 || session.adaptive.currentHintUsed
+    );
+  }, [
+    currentEntry?.challenge.instanceId,
+    session?.completed,
+    session?.adaptive.scaffoldingLevel,
+    session?.adaptive.currentHintUsed,
+  ]);
+
+  useCycle3KeyboardShortcuts({
+    enabled:
+      vista === 'consola' &&
+      !(vistaDocente && isDocente) &&
+      !session?.completed &&
+      activeCycle === 3,
+    optionCount: shuffledQuestion.options.length,
+    answered: qAnswered,
+    onSelectOption: handleSelectOption,
+    onNext: handleNextQuestion,
+  });
+
   const summary = session?.completed ? getMissionMasterySummary(session) : null;
   const nextMissionObj = misiones.find((m) => m.numero === activeMission.numero + 1);
+  const inExecution = vista === 'consola' && !(vistaDocente && isDocente);
 
-  return (
-    <div className="max-w-6xl mx-auto space-y-5">
-      <WorkModeSelector
-        currentModeConfig={workModeConfig}
-        onModeConfigChange={setWorkModeConfig}
-        availableStudents={availableStudents}
-        hideStudentPii={currentUser?.rol === 'alumno'}
-        onOpenCoEvaluation={() => setShowCoEvalModal(true)}
-      />
-
-      {vistaDocente && isDocente && (
-        <MathTeacherPanel cursoInicial={cursoNorm} availableStudents={availableStudents} />
-      )}
-
-      {vista === 'mapa' ? (
-        <div className="space-y-5">
-          <div className="bg-slate-900 border border-violet-500/40 rounded-3xl p-5 sm:p-6 text-white shadow-xl flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-violet-300">
-                <Headphones className="w-4 h-4" />
-                <span>
-                  {pick({
-                    es: `Oído Matemático · Comprensión Auditiva (${formatCursoLabel(cursoNorm, locale)})`,
-                    eu: `Belarri Matematikoa · Entzumen-ulermena (${formatCursoLabel(cursoNorm, locale)})`,
-                    ca: `Oïda Matemàtica · Comprensió Auditiva (${formatCursoLabel(cursoNorm, locale)})`,
-                    gl: `Oído Matemático · Comprensión Auditiva (${formatCursoLabel(cursoNorm, locale)})`,
-                  })}
-                </span>
-              </div>
-              <h2 className="text-2xl font-black font-['Fredoka']">
-                {pick({
-                  es: '12 Crónicas Sonoras',
-                  eu: '12 entzun-kronika',
-                  ca: '12 Cròniques Sonores',
-                  gl: '12 Crónicas Sonoras',
-                })}
-              </h2>
-            </div>
-            <div className="bg-slate-950/80 border border-violet-400/30 rounded-2xl px-4 py-3 text-right">
-              <span className="text-[11px] font-bold text-slate-400 block">
-                {pick({ es: 'Dominadas', eu: 'Menderatuak', ca: 'Dominades', gl: 'Dominadas' })}
-              </span>
-              <span className="text-2xl font-black font-mono tabular-nums text-violet-300">
-                {studentProgress.completedByModule.oido_matematico.length} / 12
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {misiones.map((m) => {
-              const mKey = `oido_matematico_${m.numero}`;
-              const stars = studentProgress.starsByMissionKey[mKey] || 0;
-              const status = getMissionMasteryStatus(studentProgress, 'oido_matematico', m.numero);
-              const unlocked = isMissionUnlocked(studentProgress, 'oido_matematico', m.numero, isDocente);
-
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  disabled={!unlocked}
-                  onClick={() => unlocked && launchSession(m)}
-                  className={`group text-left rounded-3xl p-4 border-2 transition-all flex flex-col justify-between gap-3 shadow-lg ${
-                    !unlocked
-                      ? 'bg-slate-950/70 border-slate-800/80 opacity-60 cursor-not-allowed'
-                      : status === 'dominada'
-                      ? 'bg-slate-900/95 hover:bg-slate-900 border-violet-400/60 hover:border-violet-300 cursor-pointer'
-                      : status === 'en_progreso'
-                      ? 'bg-slate-900/95 hover:bg-slate-900 border-cyan-500/50 cursor-pointer'
-                      : 'bg-slate-900/95 hover:bg-slate-900 border-slate-800 hover:border-violet-400/70 cursor-pointer'
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-black uppercase tracking-wide text-violet-300">
-                        {m.tematica}
-                      </span>
-                      <span className="text-xs font-mono font-black text-slate-400 tabular-nums">
-                        M{m.numero}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-black text-white group-hover:text-violet-300">
-                      {m.titulo}
-                    </h3>
-                    <p className="text-xs text-slate-400">
-                      {pick({
-                        es: `${masterySettings.retosPorMision} audios dinámicos · Bloc guiado`,
-                        eu: `${masterySettings.retosPorMision} audio dinamiko · Ohar-blok gidatua`,
-                        ca: `${masterySettings.retosPorMision} àudios dinàmics · Bloc guiat`,
-                        gl: `${masterySettings.retosPorMision} audios dinámicos · Bloc guiado`,
-                      })}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-4 h-4 ${
-                            s <= stars ? 'text-amber-400 fill-amber-400' : 'text-slate-700'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    {!unlocked ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-400">
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>
-                          {pick({
-                            es: `Domina M${m.numero - 1}`,
-                            eu: `Menderatu M${m.numero - 1}`,
-                            ca: `Domina M${m.numero - 1}`,
-                            gl: `Domina M${m.numero - 1}`,
-                          })}
-                        </span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black ${
-                          status === 'dominada'
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'bg-violet-600 group-hover:bg-violet-500 text-white'
-                        }`}
-                      >
-                        <Headphones className="w-3.5 h-3.5" />
-                        <span>
-                          {status === 'dominada'
-                            ? pick({ es: 'Dominada', eu: 'Menderatua', ca: 'Dominada', gl: 'Dominada' })
-                            : status === 'en_progreso'
-                            ? pick({ es: 'En progreso', eu: 'Martxan', ca: 'En progrés', gl: 'En progreso' })
-                            : pick({ es: 'Escuchar', eu: 'Entzun', ca: 'Escoltar', gl: 'Escoitar' })}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <div className="bg-slate-950 border border-violet-500/40 rounded-3xl p-5 sm:p-7 text-white shadow-2xl space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-            <button
-              type="button"
-              onClick={() => {
-                stopSpeech();
-                setVista('mapa');
-              }}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>
-                {pick({
-                  es: 'Mapa Oído',
-                  eu: 'Belarri Mapa',
-                  ca: 'Mapa Oïda',
-                  gl: 'Mapa Oído',
-                })}
-              </span>
-            </button>
-
-            <div className="text-center">
-              <span className="text-[11px] font-black uppercase tracking-wider text-violet-300 block">
-                {t('common.mission')} {activeMission.numero} / 12 · {activePayload.tematica}
-              </span>
-              <h3 className="text-lg font-black font-['Fredoka'] text-white">
-                {activeMission.titulo}
-              </h3>
-            </div>
-
-            <div className="flex items-center gap-2">
+  if (inExecution) {
+    return (
+      <>
+        <ChallengeArenaShell
+          curso={cursoNorm}
+          backLabel={pick({
+            es: 'Mapa Oído',
+            eu: 'Belarri Mapa',
+            ca: 'Mapa Oïda',
+            gl: 'Mapa Oído',
+          })}
+          onBack={() => {
+            stopSpeech();
+            setVista('mapa');
+          }}
+          session={session}
+          extraHudRight={
+            <div className="flex items-center gap-1.5">
               {speechEngine === 'server-tts' && (
-                <span className="px-2.5 py-1 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-[11px] font-bold text-emerald-300 whitespace-nowrap">
+                <span className="hidden lg:inline px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-emerald-500 whitespace-nowrap">
                   {t('oido.cloudVoiceActive', { lang: LOCALE_NATIVE_NAMES[locale] })}
                 </span>
               )}
-              <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono font-bold text-violet-300 tabular-nums whitespace-nowrap">
+              <span className="px-2 py-1 rounded-xl border border-slate-300/60 bg-slate-500/10 text-[11px] font-mono font-black tabular-nums whitespace-nowrap">
                 {t('oido.listensCount', { count: playCount })}
               </span>
             </div>
-          </div>
-
-          {session && <MasteryProgressBar session={session} />}
-
+          }
+          hasVisualHint={Boolean(
+            session && !session.completed && currentEntry?.challenge.cpaScaffold
+          )}
+          isVisualHintOpen={isVisualHintOpen}
+          onToggleVisualHint={handleToggleVisualHint}
+        >
           {session && !session.completed && currentEntry ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              {/* Reproductor + Bloc de Notas Digital */}
-              <div className="lg:col-span-5 space-y-4">
-                <div className="bg-slate-900 border border-violet-500/30 rounded-2xl p-4 space-y-4">
+            <div
+              key={currentEntry.challenge.instanceId}
+              className="oculux-challenge-enter flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 items-stretch"
+            >
+              {/* ZONA IZQUIERDA: Reproductor + Bloc de Notas Digital + Pista inline */}
+              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
+                <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-3.5 space-y-2 shrink-0">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-black text-violet-300 uppercase">
-                      <Volume2 className="w-4 h-4" />
-                      <span>
+                    <div
+                      className="flex items-center gap-1.5 text-[11px] font-black uppercase"
+                      style={{ color: 'var(--stage-accent)' }}
+                    >
+                      <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
                         {pick({
                           es: 'Audio sin texto inicial',
                           eu: 'Hasierako testurik gabeko audioa',
@@ -557,10 +460,10 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                           key={r}
                           type="button"
                           onClick={() => setSpeechRate(r)}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold cursor-pointer border ${
                             speechRate === r
-                              ? 'bg-violet-600 text-white'
-                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                              ? 'bg-violet-600 border-violet-700 text-white'
+                              : 'oculux-stage-option'
                           }`}
                         >
                           {r}x
@@ -574,7 +477,7 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                       type="button"
                       disabled={isLoadingAudio}
                       onClick={handlePlayAudio}
-                      className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-xs font-black inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="flex-1 min-h-[42px] px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 border border-violet-800 border-b-4 active:translate-y-0.5 disabled:opacity-60 text-white text-xs font-black inline-flex items-center justify-center gap-2 cursor-pointer transition-transform"
                     >
                       <Play className="w-4 h-4" />
                       <span>
@@ -596,32 +499,42 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                       <button
                         type="button"
                         onClick={stopSpeech}
-                        className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[42px] px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 border border-rose-800 border-b-4 text-white text-xs font-black inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Square className="w-4 h-4" />
+                        <Square className="w-3.5 h-3.5" />
                         <span>{t('common.stop')}</span>
                       </button>
                     )}
                   </div>
 
                   {audioErrorMsg && (
-                    <p className="text-[11px] text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-xl px-3 py-2">
+                    <p className="text-[11px] text-rose-500 bg-rose-500/10 border border-rose-500/40 rounded-xl px-2.5 py-1.5">
                       {audioErrorMsg}
                     </p>
                   )}
 
                   {(isDocente || qAnswered) && (
-                    <div className="pt-2 border-t border-slate-800">
+                    <div
+                      className="pt-1.5 border-t"
+                      style={{ borderColor: 'var(--stage-border-subtle)' }}
+                    >
                       <button
                         type="button"
                         onClick={() => setShowTranscript((v) => !v)}
-                        className="text-xs font-bold text-slate-300 hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                        className="text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        style={{ color: 'var(--stage-accent)' }}
                       >
-                        {showTranscript ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        <span>{showTranscript ? t('oido.hideTranscript') : t('oido.showTranscript')}</span>
+                        {showTranscript ? (
+                          <EyeOff className="w-3.5 h-3.5" />
+                        ) : (
+                          <Eye className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                          {showTranscript ? t('oido.hideTranscript') : t('oido.showTranscript')}
+                        </span>
                       </button>
                       {showTranscript && (
-                        <p className="mt-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 leading-relaxed">
+                        <p className="mt-1.5 p-2.5 rounded-xl oculux-stage-card text-xs leading-relaxed">
                           {activePayload.guionAudio}
                         </p>
                       )}
@@ -629,41 +542,45 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                   )}
                 </div>
 
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-black text-amber-300 uppercase">
-                      <FileText className="w-4 h-4" />
+                {/* Bloc de Notas Digital compacto */}
+                <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-3.5 space-y-2 flex-1 min-h-0 flex flex-col">
+                  <div className="flex items-center justify-between shrink-0">
+                    <div
+                      className="flex items-center gap-1.5 text-[11px] font-black uppercase"
+                      style={{ color: 'var(--stage-accent)' }}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
                       <span>{t('oido.notepadTitle')}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setBlocNotas('')}
-                      className="text-[11px] text-slate-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                      className="text-[11px] inline-flex items-center gap-1 cursor-pointer opacity-75 hover:opacity-100"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>{t('oido.clearNotes')}</span>
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1 shrink-0">
                     {activePayload.pistasBlocNotas.map((pista) => (
                       <button
                         key={pista}
                         type="button"
                         onClick={() => appendToBloc(`${pista} · `)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-cyan-200 cursor-pointer"
+                        className="oculux-stage-option px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer"
                       >
                         + {pista}
                       </button>
                     ))}
                   </div>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1 shrink-0">
                     {SYMBOL_BUTTONS.map((sym) => (
                       <button
                         key={sym}
                         type="button"
                         onClick={() => appendToBloc(sym)}
-                        className="min-w-[30px] h-7 px-1.5 rounded bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-amber-300 cursor-pointer"
+                        className="oculux-stage-option min-w-[26px] h-6 px-1 rounded text-[11px] font-mono font-bold cursor-pointer"
                       >
                         {sym}
                       </button>
@@ -673,70 +590,78 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                   <textarea
                     value={blocNotas}
                     onChange={(e) => setBlocNotas(e.target.value)}
-                    rows={4}
+                    rows={2}
                     placeholder={t('oido.notepadPlaceholder')}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm font-mono text-white placeholder:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-violet-500"
+                    className="oculux-stage-card w-full flex-1 min-h-[52px] rounded-xl p-2.5 text-xs sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-violet-500 resize-none"
                   />
                 </div>
+
+                <InlineVisualHintCard
+                  open={isVisualHintOpen}
+                  scaffold={currentEntry.challenge.cpaScaffold}
+                  onClose={() => setIsVisualHintOpen(false)}
+                />
               </div>
 
-              {/* Panel Derecho */}
-              <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-5">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-black uppercase tracking-wider text-violet-300">
-                      {currentEntry.isRetry
-                        ? pick({
-                            es: 'Variante de Refuerzo Auditivo',
-                            eu: 'Entzumen-indartze aldaera',
-                            ca: 'Variant de Reforç Auditiu',
-                            gl: 'Variante de Reforzo Auditivo',
-                          })
-                        : activePayload.tituloCaso}
-                    </span>
-                  </div>
-
-                  <h4 className="text-lg font-black text-white leading-snug">
+              {/* ZONA DERECHA: Enunciado + Opciones + Feedback compacto */}
+              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-5 flex flex-col justify-between gap-2.5 min-h-0">
+                <div className="shrink-0">
+                  <span
+                    className="text-[11px] font-black uppercase tracking-wider block"
+                    style={{ color: 'var(--stage-accent)' }}
+                  >
+                    {currentEntry.isRetry
+                      ? pick({
+                          es: 'Variante de Refuerzo Auditivo',
+                          eu: 'Entzumen-indartze aldaera',
+                          ca: 'Variant de Reforç Auditiu',
+                          gl: 'Variante de Reforzo Auditivo',
+                        })
+                      : activePayload.tituloCaso}
+                  </span>
+                  <h4 className="text-[clamp(1rem,2.3vw,1.35rem)] font-black leading-snug mt-0.5">
                     {currentQuestion.enunciado}
                   </h4>
+                </div>
 
-                  <AdaptiveScaffoldPanel
-                    session={session}
-                    scaffold={currentEntry.challenge.cpaScaffold}
-                    onRequestHint={!qAnswered ? handleRequestHint : undefined}
-                  />
+                <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 sm:gap-2.5">
+                  {shuffledQuestion.options.map((opt, idx) => {
+                    const isCorrect = idx === shuffledQuestion.correctIndex;
+                    const isPicked = selectedOpt === idx;
+                    let cls = '';
+                    if (qAnswered) {
+                      if (isCorrect)
+                        cls = 'oculux-success-flash !bg-emerald-500/20 !border-emerald-500';
+                      else if (isPicked)
+                        cls = 'oculux-error-shake !bg-rose-500/20 !border-rose-500';
+                      else cls = 'opacity-45';
+                    }
 
-                  <div className="grid grid-cols-1 gap-2.5">
-                    {shuffledQuestion.options.map((opt, idx) => {
-                      const isCorrect = idx === shuffledQuestion.correctIndex;
-                      const isPicked = selectedOpt === idx;
-                      let cls = 'bg-slate-950 hover:bg-slate-800 border-slate-700 text-slate-100';
-                      if (qAnswered) {
-                        if (isCorrect) cls = 'bg-emerald-600/30 border-emerald-400 text-emerald-100';
-                        else if (isPicked) cls = 'bg-rose-600/30 border-rose-400 text-rose-100';
-                        else cls = 'bg-slate-950/60 border-slate-800 text-slate-500';
-                      }
-
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          disabled={qAnswered}
-                          onClick={() => handleSelectOption(idx)}
-                          className={`min-h-[50px] p-4 rounded-2xl border-2 text-left text-sm font-bold transition-all flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${cls}`}
-                        >
-                          <span>{opt}</span>
-                          {qAnswered && isCorrect && (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        disabled={qAnswered}
+                        onClick={() => handleSelectOption(idx)}
+                        className={`oculux-stage-option min-h-[48px] sm:min-h-[56px] p-3 sm:p-4 rounded-2xl text-left text-xs sm:text-sm font-bold flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${cls}`}
+                      >
+                        <span className="flex items-center gap-2">
+                          {activeCycle === 3 && (
+                            <span className="text-xs font-mono opacity-60">[{idx + 1}]</span>
                           )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                          <span>{opt}</span>
+                        </span>
+                        {qAnswered && isCorrect && (
+                          <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {qAnswered && (
                   <CpaErrorScaffoldCard
+                    compact
                     isCorrect={Boolean(session.lastAnswerCorrect)}
                     explanation={currentQuestion.explicacion}
                     scaffold={currentEntry.challenge.cpaScaffold}
@@ -776,6 +701,197 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
               />
             )
           )}
+        </ChallengeArenaShell>
+
+        <CoEvaluationModal
+          isOpen={showCoEvalModal}
+          onClose={() => setShowCoEvalModal(false)}
+          pilotoNombre={workModeConfig.pilotoNombre}
+          copilotoNombre={
+            workModeConfig.copilotoNombre ||
+            pick({ es: 'Copiloto', eu: 'Kopilotua', ca: 'Copilot', gl: 'Copiloto' })
+          }
+          miembros={workModeConfig.miembros}
+          onConfirmEvaluation={() => {
+            gameAudio.playFanfare();
+          }}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-5">
+      <WorkModeSelector
+        currentModeConfig={workModeConfig}
+        onModeConfigChange={setWorkModeConfig}
+        availableStudents={availableStudents}
+        hideStudentPii={currentUser?.rol === 'alumno'}
+        onOpenCoEvaluation={() => setShowCoEvalModal(true)}
+      />
+
+      {vistaDocente && isDocente && (
+        <MathTeacherPanel cursoInicial={cursoNorm} availableStudents={availableStudents} />
+      )}
+
+      {vista === 'mapa' && (
+        <div className="space-y-5">
+          <div className="oculux-stage-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div
+                className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
+                  isDarkStage ? 'text-violet-300' : 'text-violet-700'
+                }`}
+              >
+                <Headphones className="w-4 h-4" />
+                <span>
+                  {pick({
+                    es: `Oído Matemático · Comprensión Auditiva (${formatCursoLabel(cursoNorm, locale)})`,
+                    eu: `Belarri Matematikoa · Entzumen-ulermena (${formatCursoLabel(cursoNorm, locale)})`,
+                    ca: `Oïda Matemàtica · Comprensió Auditiva (${formatCursoLabel(cursoNorm, locale)})`,
+                    gl: `Oído Matemático · Comprensión Auditiva (${formatCursoLabel(cursoNorm, locale)})`,
+                  })}
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black">
+                {pick({
+                  es: '12 Crónicas Sonoras',
+                  eu: '12 entzun-kronika',
+                  ca: '12 Cròniques Sonores',
+                  gl: '12 Crónicas Sonoras',
+                })}
+              </h2>
+            </div>
+            <div className="oculux-stage-subcard rounded-2xl px-4 py-3 text-right">
+              <span
+                className="text-[11px] font-bold block"
+                style={{ color: 'var(--stage-muted)' }}
+              >
+                {pick({ es: 'Dominadas', eu: 'Menderatuak', ca: 'Dominades', gl: 'Dominadas' })}
+              </span>
+              <span
+                className={`text-2xl font-black font-mono tabular-nums ${
+                  isDarkStage ? 'text-violet-300' : 'text-violet-700'
+                }`}
+              >
+                {studentProgress.completedByModule.oido_matematico.length} / 12
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {misiones.map((m) => {
+              const mKey = `oido_matematico_${m.numero}`;
+              const stars = studentProgress.starsByMissionKey[mKey] || 0;
+              const status = getMissionMasteryStatus(studentProgress, 'oido_matematico', m.numero);
+              const unlocked = isMissionUnlocked(studentProgress, 'oido_matematico', m.numero, isDocente);
+
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  disabled={!unlocked}
+                  onClick={() => unlocked && launchSession(m)}
+                  style={{ borderRadius: 'var(--stage-radius)' }}
+                  className={`group text-left p-4 flex flex-col justify-between gap-3 ${
+                    !unlocked
+                      ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
+                      : status === 'dominada'
+                      ? 'oculux-stage-option !border-violet-500 cursor-pointer'
+                      : status === 'en_progreso'
+                      ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
+                      : 'oculux-stage-option cursor-pointer'
+                  }`}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-[11px] font-black uppercase tracking-wide ${
+                          isDarkStage ? 'text-violet-300' : 'text-violet-700'
+                        }`}
+                      >
+                        {m.tematica}
+                      </span>
+                      <span
+                        className="text-xs font-mono font-black tabular-nums"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
+                        M{m.numero}
+                      </span>
+                    </div>
+                    <h3
+                      className={`text-base font-black transition-colors ${
+                        isDarkStage ? 'group-hover:text-violet-300' : 'group-hover:text-violet-700'
+                      }`}
+                    >
+                      {m.titulo}
+                    </h3>
+                    <p className="text-xs" style={{ color: 'var(--stage-muted)' }}>
+                      {pick({
+                        es: `${masterySettings.retosPorMision} audios dinámicos · Bloc guiado`,
+                        eu: `${masterySettings.retosPorMision} audio dinamiko · Ohar-blok gidatua`,
+                        ca: `${masterySettings.retosPorMision} àudios dinàmics · Bloc guiat`,
+                        gl: `${masterySettings.retosPorMision} audios dinámicos · Bloc guiado`,
+                      })}
+                    </p>
+                  </div>
+
+                  <div
+                    className="flex items-center justify-between pt-3 border-t"
+                    style={{ borderColor: 'var(--stage-border-subtle)' }}
+                  >
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3].map((s) => (
+                        <Star
+                          key={s}
+                          className={`w-4 h-4 ${
+                            s <= stars
+                              ? 'text-amber-400 fill-amber-400'
+                              : isDarkStage
+                              ? 'text-slate-700'
+                              : 'text-slate-300'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    {!unlocked ? (
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-bold"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>
+                          {pick({
+                            es: `Domina M${m.numero - 1}`,
+                            eu: `Menderatu M${m.numero - 1}`,
+                            ca: `Domina M${m.numero - 1}`,
+                            gl: `Domina M${m.numero - 1}`,
+                          })}
+                        </span>
+                      </span>
+                    ) : (
+                      <span
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-b-2 text-xs font-black transition-colors ${
+                          status === 'dominada'
+                            ? 'bg-amber-400 border-amber-600 text-slate-950'
+                            : 'bg-violet-600 group-hover:bg-violet-500 border-violet-800 text-white'
+                        }`}
+                      >
+                        <Headphones className="w-3.5 h-3.5" />
+                        <span>
+                          {status === 'dominada'
+                            ? pick({ es: 'Dominada', eu: 'Menderatua', ca: 'Dominada', gl: 'Dominada' })
+                            : status === 'en_progreso'
+                            ? pick({ es: 'En progreso', eu: 'Martxan', ca: 'En progrés', gl: 'En progreso' })
+                            : pick({ es: 'Escuchar', eu: 'Entzun', ca: 'Escoltar', gl: 'Escoitar' })}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 

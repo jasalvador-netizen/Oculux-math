@@ -748,8 +748,8 @@ export const GRADE_1_I18N: GradeMultiLocalePatch = {
         objetivoCurricular: 'Oinarrizko poligonoak eta gorputz kurbatuak bereiztea.',
         reglaCopiloto: 'Zenbatu erpinak ozen irudia askatu aurretik.',
         contenedores: [
-          { etiqueta: 'Alde Zuzenak (3 edo 4)', descripcion: 'Hirukiak eta laukiak' },
-          { etiqueta: 'Kurbekin', descripcion: 'Zirkuluak eta obaloak' },
+          { etiqueta: 'Alde zuzenak', descripcion: 'Ertz zuzenak bakarrik' },
+          { etiqueta: 'Kurbekin', descripcion: 'Ertz kurbatuak ditu' },
         ],
         elementos: ['Hirukia (3 alde)', 'Zirkulua', 'Karratua (4 alde)', 'Obaloa', 'Laukizuzena (4 alde)', 'Zirkuluerdia'],
       },
@@ -842,8 +842,8 @@ export const GRADE_1_I18N: GradeMultiLocalePatch = {
         objetivoCurricular: 'Diferenciació de polígons bàsics i cossos corbs.',
         reglaCopiloto: 'Compteu els vèrtexs en veu alta abans de deixar anar la figura.',
         contenedores: [
-          { etiqueta: 'Costats Rectes (3 o 4)', descripcion: 'Triangles i quadrilàters' },
-          { etiqueta: 'Amb Corbes', descripcion: 'Cercles i òvals' },
+          { etiqueta: 'Costats rectes', descripcion: 'Només vores rectes' },
+          { etiqueta: 'Amb corbes', descripcion: 'Té vores corbes' },
         ],
         elementos: ['Triangle (3 costats)', 'Cercle', 'Quadrat (4 costats)', 'Òval', 'Rectangle (4 costats)', 'Semicercle'],
       },
@@ -936,8 +936,8 @@ export const GRADE_1_I18N: GradeMultiLocalePatch = {
         objetivoCurricular: 'Diferenciación de polígonos básicos e corpos curvos.',
         reglaCopiloto: 'Contade os vértices en voz alta antes de soltar a figura.',
         contenedores: [
-          { etiqueta: 'Lados Rectos (3 ou 4)', descripcion: 'Triángulos e cuadriláteros' },
-          { etiqueta: 'Con Curvas', descripcion: 'Círculos e óvalos' },
+          { etiqueta: 'Lados rectos', descripcion: 'Só bordos rectos' },
+          { etiqueta: 'Con curvas', descripcion: 'Ten bordos curvos' },
         ],
         elementos: ['Triángulo (3 lados)', 'Círculo', 'Cadrado (4 lados)', 'Óvalo', 'Rectángulo (4 lados)', 'Semicírculo'],
       },

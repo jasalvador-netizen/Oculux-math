@@ -4,12 +4,12 @@ import {
   Play,
   CheckCircle2,
   Clock,
-  ChevronLeft,
   Eye,
   Star,
   Lock,
 } from 'lucide-react';
 import {
+  useConsoleFullscreen,
   useRegisterConsoleControls,
   ExposureSpeedMode,
 } from '../context/ConsoleHeaderContext';
@@ -17,11 +17,15 @@ import { WorkModeSelector, WorkModeConfig, CoEvaluationModal } from './WorkModeS
 import { WorkbookPrintModal } from './WorkbookPrintModal';
 import { MathTeacherPanel } from './math/MathTeacherPanel';
 import {
-  MasteryProgressBar,
-  AdaptiveScaffoldPanel,
   CpaErrorScaffoldCard,
   MasterySummaryCard,
 } from './math/MasterySessionUI';
+import {
+  ChallengeArenaShell,
+  InlineVisualHintCard,
+  useCycle3KeyboardShortcuts,
+  useStageTheme,
+} from './math/ChallengeArenaShell';
 import {
   getFlashMissions,
   normalizeCursoPrimaria,
@@ -304,23 +308,25 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
   const isDocente = Boolean(currentUser && currentUser.rol !== 'alumno');
   const studentKey = normalizeStudentKey(currentUser?.id, currentUser?.nombre);
 
+  const { activeCycle, isDarkStage } = useStageTheme(cursoNorm);
+
   const tipoEstimuloMeta: Record<TipoEstimuloFlash, { label: string; icon: string; badge: string }> =
     useMemo(
       () => ({
         marco_10: {
           label: pick({ es: 'Marcos del 10', eu: '10eko Markoak', ca: 'Marcs del 10', gl: 'Marcos do 10' }),
           icon: '🔟',
-          badge: 'text-cyan-300',
+          badge: isDarkStage ? 'text-cyan-300' : 'text-sky-700',
         },
         dados: {
           label: pick({ es: 'Dados Visuales', eu: 'Dado Bisualak', ca: 'Daus Visuals', gl: 'Dados Visuais' }),
           icon: '🎲',
-          badge: 'text-emerald-300',
+          badge: isDarkStage ? 'text-emerald-300' : 'text-emerald-700',
         },
         base_10: {
           label: t('mastery.tools.base10'),
           icon: '🧱',
-          badge: 'text-amber-300',
+          badge: isDarkStage ? 'text-amber-300' : 'text-amber-700',
         },
         cuadricula_100: {
           label: pick({
@@ -330,7 +336,7 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
             gl: 'Grade do 100',
           }),
           icon: '🟦',
-          badge: 'text-indigo-300',
+          badge: isDarkStage ? 'text-indigo-300' : 'text-indigo-700',
         },
         amigos_10_100: {
           label: pick({
@@ -340,7 +346,7 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
             gl: 'Amigos do 10 / 100',
           }),
           icon: '🤝',
-          badge: 'text-violet-300',
+          badge: isDarkStage ? 'text-violet-300' : 'text-violet-700',
         },
         dobles_mitades: {
           label: pick({
@@ -350,7 +356,7 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
             gl: 'Dobres e Metades',
           }),
           icon: '⚡',
-          badge: 'text-rose-300',
+          badge: isDarkStage ? 'text-rose-300' : 'text-rose-700',
         },
         redondeo_estimacion: {
           label: pick({
@@ -360,10 +366,10 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
             gl: 'Redondeo e Estimación',
           }),
           icon: '🎯',
-          badge: 'text-sky-300',
+          badge: isDarkStage ? 'text-sky-300' : 'text-blue-700',
         },
       }),
-      [pick, t]
+      [isDarkStage, pick, t]
     );
 
   const misiones = useMemo(() => getFlashMissions(cursoNorm, locale), [cursoNorm, locale]);
@@ -383,6 +389,9 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
   const [speedMode, setSpeedMode] = useState<ExposureSpeedMode>('curso');
   const [customMs, setCustomMs] = useState<number | null>(null);
   const [isSpeedConfigOpen, setIsSpeedConfigOpen] = useState<boolean>(false);
+  const [isVisualHintOpen, setIsVisualHintOpen] = useState<boolean>(false);
+
+  useConsoleFullscreen(phase !== 'map' && !(vistaDocente && isDocente));
 
   const answerStartRef = useRef<number>(Date.now());
   const missionStartRef = useRef<number>(Date.now());
@@ -626,311 +635,303 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
     setPhase('summary');
   };
 
+  const handleToggleVisualHint = () => {
+    setIsVisualHintOpen((prev) => {
+      const next = !prev;
+      if (next && session && phase === 'answering' && !session.adaptive.currentHintUsed) {
+        handleRequestHint();
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!session || session.completed || !currentEntry || phase !== 'answering') {
+      setIsVisualHintOpen(false);
+      return;
+    }
+    setIsVisualHintOpen(
+      session.adaptive.scaffoldingLevel === 1 || session.adaptive.currentHintUsed
+    );
+  }, [
+    currentEntry?.challenge.instanceId,
+    phase,
+    session?.completed,
+    session?.adaptive.scaffoldingLevel,
+    session?.adaptive.currentHintUsed,
+  ]);
+
+  useCycle3KeyboardShortcuts({
+    enabled:
+      phase !== 'map' &&
+      !(vistaDocente && isDocente) &&
+      (phase === 'answering' || phase === 'feedback') &&
+      activeCycle === 3,
+    optionCount: shuffledCurrentItem.options.length,
+    answered: phase === 'feedback',
+    onSelectOption: handleSelectAnswer,
+    onNext: handleNextItem,
+  });
+
   const summary = session?.completed ? getMissionMasterySummary(session) : null;
   const nextMissionObj = misiones.find((m) => m.numero === activeMission.numero + 1);
   const formattedSeconds = formatNumberLocale(Number((effectiveMs / 1000).toFixed(1)), locale);
 
-  return (
-    <div className="max-w-6xl mx-auto space-y-5">
-      <WorkModeSelector
-        currentModeConfig={workModeConfig}
-        onModeConfigChange={setWorkModeConfig}
-        availableStudents={availableStudents}
-        hideStudentPii={currentUser?.rol === 'alumno'}
-        onOpenCoEvaluation={() => setShowCoEvalModal(true)}
-      />
+  const inExecution = phase !== 'map' && !(vistaDocente && isDocente);
 
-      {vistaDocente && isDocente && (
-        <MathTeacherPanel cursoInicial={cursoNorm} availableStudents={availableStudents} />
-      )}
+  if (inExecution) {
+    const speedButton = (
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => {
+            gameAudio.playPop();
+            setIsSpeedConfigOpen((o) => !o);
+          }}
+          className="min-h-[34px] px-2.5 rounded-xl border border-slate-300/60 bg-slate-500/10 text-xs font-mono tabular-nums font-black flex items-center gap-1 cursor-pointer"
+          title={pick({
+            es: 'Ajustar tiempo de destello',
+            eu: 'Doitu distira-denbora',
+            ca: 'Ajusta el temps del llampec',
+            gl: 'Axustar tempo de escintileo',
+          })}
+        >
+          <Clock className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+          <span>{formattedSeconds}s</span>
+        </button>
 
-      {phase === 'map' ? (
-        <div className="space-y-5">
-          <div className="bg-slate-900 border border-sky-500/40 rounded-3xl p-5 sm:p-6 text-white shadow-xl flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-cyan-300">
-                <Zap className="w-4 h-4" />
-                <span>
-                  {pick({
-                    es: `Flash Numérico · Taquitoscopio Matemático (${formatCursoLabel(cursoNorm, locale)})`,
-                    eu: `Flash Zenbakizkoa · Matematika Takistoskopioa (${formatCursoLabel(cursoNorm, locale)})`,
-                    ca: `Flash Numèric · Taquistoscopi Matemàtic (${formatCursoLabel(cursoNorm, locale)})`,
-                    gl: `Flash Numérico · Taquistoscopio Matemático (${formatCursoLabel(cursoNorm, locale)})`,
-                  })}
-                </span>
-              </div>
-              <h2 className="text-2xl font-black font-['Fredoka']">
-                {pick({
-                  es: '12 Misiones de Subitización y Cálculo Relámpago',
-                  eu: 'Subitizazio eta Tximista-Kalkuluko 12 Misio',
-                  ca: '12 Missions de Subitització i Càlcul Llampec',
-                  gl: '12 Misións de Subitización e Cálculo Lóstrego',
-                })}
-              </h2>
-            </div>
-            <div className="bg-slate-950/80 border border-sky-400/30 rounded-2xl px-4 py-3 text-right">
-              <span className="text-[11px] font-bold text-slate-400 block">
-                {pick({ es: 'Dominadas', eu: 'Menderatuak', ca: 'Dominades', gl: 'Dominadas' })}
-              </span>
-              <span className="text-2xl font-black font-mono tabular-nums text-cyan-300">
-                {studentProgress.completedByModule.flash_numerico.length} / 12
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {misiones.map((m) => {
-              const meta = tipoEstimuloMeta[m.tipoPredominante];
-              const mKey = `flash_numerico_${m.numero}`;
-              const stars = studentProgress.starsByMissionKey[mKey] || 0;
-              const best = studentProgress.bestScoreByMissionKey[mKey];
-              const status = getMissionMasteryStatus(studentProgress, 'flash_numerico', m.numero);
-              const unlocked = isMissionUnlocked(studentProgress, 'flash_numerico', m.numero, isDocente);
-
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  disabled={!unlocked}
-                  onClick={() => unlocked && launchSession(m)}
-                  className={`group text-left rounded-3xl p-4 border-2 transition-all flex flex-col justify-between gap-3 shadow-lg ${
-                    !unlocked
-                      ? 'bg-slate-950/70 border-slate-800/80 opacity-60 cursor-not-allowed'
-                      : status === 'dominada'
-                      ? 'bg-slate-900/95 hover:bg-slate-900 border-cyan-400/60 hover:border-cyan-300 cursor-pointer'
-                      : status === 'en_progreso'
-                      ? 'bg-slate-900/95 hover:bg-slate-900 border-amber-400/50 cursor-pointer'
-                      : 'bg-slate-900/95 hover:bg-slate-900 border-slate-800 hover:border-sky-400/70 cursor-pointer'
-                  }`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-[11px] font-black uppercase tracking-wide ${meta.badge}`}>
-                        {meta.icon} {meta.label}
-                      </span>
-                      <span className="text-xs font-mono font-black text-slate-400 tabular-nums">
-                        {formatNumberLocale(Number((m.exposicionDefaultMs / 1000).toFixed(1)), locale)}s · M{m.numero}
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="text-base font-black text-white group-hover:text-cyan-300 transition-colors">
-                        {m.titulo}
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-1 line-clamp-2">{m.objetivoCurricular}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-4 h-4 ${
-                            s <= stars ? 'text-amber-400 fill-amber-400' : 'text-slate-700'
-                          }`}
-                        />
-                      ))}
-                      {typeof best === 'number' && (
-                        <span className="ml-1.5 text-[11px] font-mono tabular-nums font-bold text-cyan-300">
-                          {best}%
-                        </span>
-                      )}
-                    </div>
-                    {!unlocked ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-400">
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>
-                          {pick({
-                            es: `Domina M${m.numero - 1}`,
-                            eu: `Menderatu M${m.numero - 1}`,
-                            ca: `Domina M${m.numero - 1}`,
-                            gl: `Domina M${m.numero - 1}`,
-                          })}
-                        </span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black ${
-                          status === 'dominada'
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'bg-sky-600 group-hover:bg-sky-500 text-white'
-                        }`}
-                      >
-                        <Play className="w-3.5 h-3.5" />
-                        <span>
-                          {status === 'dominada'
-                            ? pick({ es: 'Dominada', eu: 'Menderatuta', ca: 'Dominada', gl: 'Dominada' })
-                            : status === 'en_progreso'
-                            ? pick({ es: 'En progreso', eu: 'Abian', ca: 'En progrés', gl: 'En progreso' })
-                            : 'Flash'}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <div className="bg-slate-950 border border-sky-500/40 rounded-3xl p-5 sm:p-7 text-white shadow-2xl space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-            <button
-              type="button"
-              onClick={() => setPhase('map')}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>
-                {pick({
-                  es: 'Mapa Flash (12 Misiones)',
-                  eu: 'Flash Mapa (12 misio)',
-                  ca: 'Mapa Flash (12 missions)',
-                  gl: 'Mapa Flash (12 misións)',
-                })}
-              </span>
-            </button>
-
-            <div className="text-center">
-              <div className="text-[11px] font-black uppercase tracking-wider text-cyan-300">
-                {t('common.mission')} {activeMission.numero} / 12 · {tipoEstimuloMeta[currentItem.tipo].label}
-              </div>
-              <h3 className="text-lg font-black font-['Fredoka'] text-white">
-                {activeMission.titulo}
-              </h3>
-            </div>
-
-            <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono tabular-nums font-bold text-cyan-300 flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              {formattedSeconds}s
-            </span>
-          </div>
-
-          {session && <MasteryProgressBar session={session} />}
-
-          {phase === 'ready' && currentEntry && (
-            <div className="py-8 text-center space-y-5 max-w-lg mx-auto">
-              <div className="w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center mx-auto text-3xl">
-                {tipoEstimuloMeta[currentItem.tipo].icon}
-              </div>
-              <div className="space-y-2">
-                {currentEntry.isRetry && (
-                  <span className="text-xs font-black uppercase text-amber-300 block">
-                    {pick({
-                      es: 'Refuerzo Visual CPA (mismo patrón, nuevos valores)',
-                      eu: 'CPA Ikus-indartzea (patroi bera, balio berriak)',
-                      ca: 'Reforç Visual CPA (mateix patró, nous valors)',
-                      gl: 'Reforzo Visual CPA (mesmo patrón, novos valores)',
-                    })}
-                  </span>
-                )}
-                <h4 className="text-xl font-black text-white">{currentItem.consigna}</h4>
-                <p className="text-xs text-slate-300">
-                  {pick({
-                    es: `El estímulo aparecerá durante ${formattedSeconds} segundos. ¡Fija la vista en el centro y agrupa mentalmente sin contar uno a uno!`,
-                    eu: `Estimulua ${formattedSeconds} segundoz agertuko da. Jarri begirada erdian eta multzokatu buruz banan-banan zenbatu gabe!`,
-                    ca: `L’estímul apareixerà durant ${formattedSeconds} segons. Fixa la vista al centre i agrupa mentalment sense comptar d’un en un!`,
-                    gl: `O estímulo aparecerá durante ${formattedSeconds} segundos. Fixa a vista no centro e agrupa mentalmente sen contar un a un!`,
-                  })}
-                </p>
-              </div>
+        {isSpeedConfigOpen && (
+          <div className="oculux-stage-card absolute right-0 top-10 z-40 w-60 p-3 space-y-2 shadow-2xl">
+            <div className="flex items-center justify-between text-xs font-black">
+              <span>{t('nav.flash')} · {formattedSeconds}s</span>
               <button
                 type="button"
-                onClick={triggerFlash}
-                className="min-h-[48px] px-7 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm shadow-lg inline-flex items-center gap-2 cursor-pointer"
+                onClick={() => setIsSpeedConfigOpen(false)}
+                className="text-xs underline opacity-75 cursor-pointer"
               >
-                <Eye className="w-5 h-5" />
-                <span>
-                  {pick({
-                    es: '¡Lanzar Destello!',
-                    eu: 'Bota distira!',
-                    ca: 'Llança el llampec!',
-                    gl: 'Lanzar escintileo!',
-                  })}
-                </span>
+                {t('common.close')}
               </button>
+            </div>
+            <div className="grid grid-cols-3 gap-1">
+              {(['curso', 'reto', 'apoyo_dua'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setSpeedMode(m)}
+                  className={`px-1.5 py-1.5 rounded-lg text-[10px] font-black cursor-pointer border ${
+                    speedMode === m
+                      ? 'bg-sky-500 border-sky-600 text-white'
+                      : 'oculux-stage-subcard'
+                  }`}
+                >
+                  {m === 'curso' ? 'Auto' : m === 'reto' ? 'Rápido' : 'Apoyo'}
+                </button>
+              ))}
+            </div>
+            <input
+              type="range"
+              min={800}
+              max={3500}
+              step={100}
+              value={customMs ?? activeMission.exposicionDefaultMs}
+              onChange={(e) => {
+                setSpeedMode('personalizado');
+                setCustomMs(Number(e.target.value));
+              }}
+              className="w-full accent-sky-500 cursor-pointer"
+              aria-label="Milisegundos de exposición"
+            />
+          </div>
+        )}
+      </div>
+    );
+
+    return (
+      <>
+        <ChallengeArenaShell
+          curso={cursoNorm}
+          backLabel={pick({
+            es: 'Mapa Flash',
+            eu: 'Flash Mapa',
+            ca: 'Mapa Flash',
+            gl: 'Mapa Flash',
+          })}
+          onBack={() => setPhase('map')}
+          session={session}
+          extraHudRight={speedButton}
+          hasVisualHint={phase === 'answering' && Boolean(currentEntry?.challenge.cpaScaffold)}
+          isVisualHintOpen={isVisualHintOpen}
+          onToggleVisualHint={handleToggleVisualHint}
+        >
+          {phase === 'ready' && currentEntry && (
+            <div className="oculux-challenge-enter flex-1 min-h-0 flex items-center justify-center">
+              <div className="oculux-stage-card p-5 sm:p-8 max-w-lg w-full text-center space-y-4">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-sky-500/15 border-2 border-sky-400/50 flex items-center justify-center mx-auto text-3xl">
+                  {tipoEstimuloMeta[currentItem.tipo].icon}
+                </div>
+                <div className="space-y-1.5">
+                  <span
+                    className="text-xs font-black uppercase tracking-wider block"
+                    style={{ color: 'var(--stage-accent)' }}
+                  >
+                    {currentEntry.isRetry
+                      ? pick({
+                          es: 'Refuerzo Visual CPA (nuevos valores)',
+                          eu: 'CPA Ikus-indartzea (balio berriak)',
+                          ca: 'Reforç Visual CPA (nous valors)',
+                          gl: 'Reforzo Visual CPA (novos valores)',
+                        })
+                      : `${t('common.mission')} ${activeMission.numero}/12 · ${tipoEstimuloMeta[currentItem.tipo].label}`}
+                  </span>
+                  <h4 className="text-[clamp(1.1rem,3vw,1.5rem)] font-black leading-snug">
+                    {currentItem.consigna}
+                  </h4>
+                  <p className="text-xs sm:text-sm" style={{ color: 'var(--stage-muted)' }}>
+                    {pick({
+                      es: `El estímulo aparecerá ${formattedSeconds}s. ¡Fija la vista en el centro y agrupa mentalmente!`,
+                      eu: `Estimulua ${formattedSeconds}s agertuko da. Jarri begirada erdian eta multzokatu buruz!`,
+                      ca: `L’estímul apareixerà ${formattedSeconds}s. Fixa la vista al centre i agrupa mentalment!`,
+                      gl: `O estímulo aparecerá ${formattedSeconds}s. Fixa a vista no centro e agrupa mentalmente!`,
+                    })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={triggerFlash}
+                  className="min-h-[48px] px-7 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 border border-sky-700 border-b-4 active:translate-y-0.5 text-white font-black text-sm inline-flex items-center gap-2 cursor-pointer transition-transform"
+                >
+                  <Eye className="w-5 h-5" />
+                  <span>
+                    {pick({
+                      es: '¡Lanzar Destello!',
+                      eu: 'Bota distira!',
+                      ca: 'Llança el llampec!',
+                      gl: 'Lanzar escintileo!',
+                    })}
+                  </span>
+                </button>
+              </div>
             </div>
           )}
 
           {phase === 'flashing' && (
-            <div className="py-8 flex flex-col items-center justify-center space-y-6 min-h-[260px]">
-              <div className="w-full max-w-md bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-800">
-                <div
-                  className="h-full bg-cyan-400 transition-all duration-75"
-                  style={{ width: `${flashRemainingPct}%` }}
-                />
+            <div className="flex-1 min-h-0 flex items-center justify-center">
+              <div className="oculux-stage-card p-4 sm:p-7 max-w-xl w-full flex flex-col items-center justify-center gap-4">
+                <div className="w-full max-w-md bg-slate-200/40 h-2.5 rounded-full overflow-hidden border border-slate-400/40">
+                  <div
+                    className="h-full bg-sky-500 transition-all duration-75"
+                    style={{ width: `${flashRemainingPct}%` }}
+                  />
+                </div>
+                <div className="p-5 sm:p-7 rounded-3xl bg-slate-950 border-2 border-sky-400/70 shadow-2xl">
+                  <FlashStimulusSvg item={currentItem} />
+                </div>
+                <p
+                  className="text-xs font-black uppercase tracking-widest"
+                  style={{ color: 'var(--stage-accent)' }}
+                >
+                  {pick({
+                    es: '¡Capta el patrón visual!',
+                    eu: 'Harrapatu patroi bisuala!',
+                    ca: 'Capta el patró visual!',
+                    gl: 'Capta o patrón visual!',
+                  })}
+                </p>
               </div>
-              <div className="p-6 rounded-3xl bg-slate-900/90 border-2 border-cyan-400/60 shadow-2xl">
-                <FlashStimulusSvg item={currentItem} />
-              </div>
-              <p className="text-xs font-bold text-cyan-300 uppercase tracking-widest">
-                {pick({
-                  es: '¡Capta el patrón visual!',
-                  eu: 'Harrapatu patroi bisuala!',
-                  ca: 'Capta el patró visual!',
-                  gl: 'Capta o patrón visual!',
-                })}
-              </p>
             </div>
           )}
 
           {(phase === 'answering' || phase === 'feedback') && currentEntry && session && (
-            <div className="space-y-5 max-w-2xl mx-auto py-2">
-              <div className="text-center space-y-1">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-400">
-                  {pick({
-                    es: '¿Qué cantidad o resultado mostraba el destello?',
-                    eu: 'Zer kantitate edo emaitza erakutsi du distirak?',
-                    ca: 'Quina quantitat o resultat mostrava el llampec?',
-                    gl: 'Que cantidade ou resultado mostraba o escintileo?',
-                  })}
-                </span>
-                <h4 className="text-lg sm:text-xl font-black text-white">{currentItem.consigna}</h4>
-              </div>
+            <div
+              key={currentEntry.challenge.instanceId}
+              className="oculux-challenge-enter flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 items-stretch"
+            >
+              {/* ZONA IZQUIERDA: Pregunta + Estímulo (en feedback) + Pista inline */}
+              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-5 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
+                <div className="shrink-0">
+                  <span
+                    className="text-[11px] font-black uppercase tracking-wider block"
+                    style={{ color: 'var(--stage-accent)' }}
+                  >
+                    {pick({
+                      es: '¿Qué cantidad o resultado mostraba el destello?',
+                      eu: 'Zer kantitate edo emaitza erakutsi du distirak?',
+                      ca: 'Quina quantitat o resultat mostrava el llampec?',
+                      gl: 'Que cantidade ou resultado mostraba o escintileo?',
+                    })}
+                  </span>
+                  <h4 className="text-[clamp(1rem,2.4vw,1.35rem)] font-black leading-snug mt-0.5">
+                    {currentItem.consigna}
+                  </h4>
+                </div>
 
-              {phase === 'answering' && (
-                <AdaptiveScaffoldPanel
-                  session={session}
+                <div className="flex-1 min-h-0 flex items-center justify-center">
+                  {phase === 'feedback' ? (
+                    <div className="p-3 sm:p-4 rounded-2xl bg-slate-950 border border-slate-800 max-w-full flex justify-center">
+                      <FlashStimulusSvg item={currentItem} />
+                    </div>
+                  ) : (
+                    <div className="oculux-stage-subcard rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 text-center w-full">
+                      <span className="text-4xl">{tipoEstimuloMeta[currentItem.tipo].icon}</span>
+                      <span
+                        className="text-xs font-extrabold"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
+                        {tipoEstimuloMeta[currentItem.tipo].label}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <InlineVisualHintCard
+                  open={phase === 'answering' && isVisualHintOpen}
                   scaffold={currentEntry.challenge.cpaScaffold}
-                  onRequestHint={handleRequestHint}
+                  onClose={() => setIsVisualHintOpen(false)}
                 />
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {shuffledCurrentItem.options.map((opt, idx) => {
-                  const isCorrect = idx === shuffledCurrentItem.correctIndex;
-                  const isChosen = selectedOption === idx;
-                  let style = 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white';
-                  if (phase === 'feedback') {
-                    if (isCorrect) {
-                      style = 'bg-emerald-600/30 border-emerald-400 text-emerald-100';
-                    } else if (isChosen) {
-                      style = 'bg-rose-600/30 border-rose-400 text-rose-100';
-                    } else {
-                      style = 'bg-slate-900/50 border-slate-800 text-slate-500';
-                    }
-                  }
-
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      disabled={phase === 'feedback'}
-                      onClick={() => handleSelectAnswer(idx)}
-                      className={`min-h-[56px] p-4 rounded-2xl border-2 text-left font-black text-base font-mono tabular-nums transition-all flex items-center justify-between gap-3 cursor-pointer disabled:cursor-default ${style}`}
-                    >
-                      <span>{opt}</span>
-                      {phase === 'feedback' && isCorrect && (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                      )}
-                    </button>
-                  );
-                })}
               </div>
 
-              {phase === 'feedback' && (
-                <div className="space-y-4">
+              {/* ZONA DERECHA: Opciones táctiles + Feedback compacto */}
+              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-5 flex flex-col justify-center gap-3 min-h-0">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 flex-1 min-h-0 content-center">
+                  {shuffledCurrentItem.options.map((opt, idx) => {
+                    const isCorrect = idx === shuffledCurrentItem.correctIndex;
+                    const isChosen = selectedOption === idx;
+                    let cls = '';
+                    if (phase === 'feedback') {
+                      if (isCorrect) {
+                        cls = 'oculux-success-flash !bg-emerald-500/20 !border-emerald-500';
+                      } else if (isChosen) {
+                        cls = 'oculux-error-shake !bg-rose-500/20 !border-rose-500';
+                      } else {
+                        cls = 'opacity-45';
+                      }
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        disabled={phase === 'feedback'}
+                        onClick={() => handleSelectAnswer(idx)}
+                        className={`oculux-stage-option min-h-[56px] sm:min-h-[72px] p-3 sm:p-4 rounded-2xl text-left font-black text-base sm:text-xl font-mono tabular-nums flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${cls}`}
+                      >
+                        <span className="flex items-center gap-2">
+                          {activeCycle === 3 && (
+                            <span className="text-xs opacity-60">[{idx + 1}]</span>
+                          )}
+                          <span>{opt}</span>
+                        </span>
+                        {phase === 'feedback' && isCorrect && (
+                          <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {phase === 'feedback' && (
                   <CpaErrorScaffoldCard
+                    compact
                     isCorrect={Boolean(session.lastAnswerCorrect)}
                     explanation={currentItem.explicacion}
                     scaffold={currentEntry.challenge.cpaScaffold}
@@ -952,11 +953,8 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
                           })
                     }
                   />
-                  <div className="pt-2 flex justify-center">
-                    <FlashStimulusSvg item={currentItem} />
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
 
@@ -973,6 +971,201 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
               onBackToMap={() => setPhase('map')}
             />
           )}
+        </ChallengeArenaShell>
+
+        <CoEvaluationModal
+          isOpen={showCoEvalModal}
+          onClose={() => setShowCoEvalModal(false)}
+          pilotoNombre={workModeConfig.pilotoNombre}
+          copilotoNombre={
+            workModeConfig.copilotoNombre ||
+            pick({ es: 'Copiloto', eu: 'Kopilotua', ca: 'Copilot', gl: 'Copiloto' })
+          }
+          miembros={workModeConfig.miembros}
+          onConfirmEvaluation={() => {
+            gameAudio.playFanfare();
+          }}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-5">
+      <WorkModeSelector
+        currentModeConfig={workModeConfig}
+        onModeConfigChange={setWorkModeConfig}
+        availableStudents={availableStudents}
+        hideStudentPii={currentUser?.rol === 'alumno'}
+        onOpenCoEvaluation={() => setShowCoEvalModal(true)}
+      />
+
+      {vistaDocente && isDocente && (
+        <MathTeacherPanel cursoInicial={cursoNorm} availableStudents={availableStudents} />
+      )}
+
+      {phase === 'map' && (
+        <div className="space-y-5">
+          <div className="oculux-stage-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div
+                className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
+                  isDarkStage ? 'text-cyan-300' : 'text-sky-700'
+                }`}
+              >
+                <Zap className="w-4 h-4" />
+                <span>
+                  {pick({
+                    es: `Flash Numérico · Taquitoscopio Matemático (${formatCursoLabel(cursoNorm, locale)})`,
+                    eu: `Flash Zenbakizkoa · Matematika Takistoskopioa (${formatCursoLabel(cursoNorm, locale)})`,
+                    ca: `Flash Numèric · Taquistoscopi Matemàtic (${formatCursoLabel(cursoNorm, locale)})`,
+                    gl: `Flash Numérico · Taquistoscopio Matemático (${formatCursoLabel(cursoNorm, locale)})`,
+                  })}
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black">
+                {pick({
+                  es: '12 Misiones de Subitización y Cálculo Relámpago',
+                  eu: 'Subitizazio eta Tximista-Kalkuluko 12 Misio',
+                  ca: '12 Missions de Subitització i Càlcul Llampec',
+                  gl: '12 Misións de Subitización e Cálculo Lóstrego',
+                })}
+              </h2>
+            </div>
+            <div className="oculux-stage-subcard rounded-2xl px-4 py-3 text-right">
+              <span
+                className="text-[11px] font-bold block"
+                style={{ color: 'var(--stage-muted)' }}
+              >
+                {pick({ es: 'Dominadas', eu: 'Menderatuak', ca: 'Dominades', gl: 'Dominadas' })}
+              </span>
+              <span
+                className={`text-2xl font-black font-mono tabular-nums ${
+                  isDarkStage ? 'text-cyan-300' : 'text-sky-700'
+                }`}
+              >
+                {studentProgress.completedByModule.flash_numerico.length} / 12
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {misiones.map((m) => {
+              const meta = tipoEstimuloMeta[m.tipoPredominante];
+              const mKey = `flash_numerico_${m.numero}`;
+              const stars = studentProgress.starsByMissionKey[mKey] || 0;
+              const best = studentProgress.bestScoreByMissionKey[mKey];
+              const status = getMissionMasteryStatus(studentProgress, 'flash_numerico', m.numero);
+              const unlocked = isMissionUnlocked(studentProgress, 'flash_numerico', m.numero, isDocente);
+
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  disabled={!unlocked}
+                  onClick={() => unlocked && launchSession(m)}
+                  style={{ borderRadius: 'var(--stage-radius)' }}
+                  className={`group text-left p-4 flex flex-col justify-between gap-3 ${
+                    !unlocked
+                      ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
+                      : status === 'dominada'
+                      ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
+                      : status === 'en_progreso'
+                      ? 'oculux-stage-option !border-amber-400 cursor-pointer'
+                      : 'oculux-stage-option cursor-pointer'
+                  }`}
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-[11px] font-black uppercase tracking-wide ${meta.badge}`}>
+                        {meta.icon} {meta.label}
+                      </span>
+                      <span
+                        className="text-xs font-mono font-black tabular-nums"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
+                        {formatNumberLocale(Number((m.exposicionDefaultMs / 1000).toFixed(1)), locale)}s · M{m.numero}
+                      </span>
+                    </div>
+                    <div>
+                      <h3
+                        className={`text-base font-black transition-colors ${
+                          isDarkStage ? 'group-hover:text-cyan-300' : 'group-hover:text-sky-700'
+                        }`}
+                      >
+                        {m.titulo}
+                      </h3>
+                      <p className="text-xs mt-1 line-clamp-2" style={{ color: 'var(--stage-muted)' }}>
+                        {m.objetivoCurricular}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    className="flex items-center justify-between pt-3 border-t"
+                    style={{ borderColor: 'var(--stage-border-subtle)' }}
+                  >
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3].map((s) => (
+                        <Star
+                          key={s}
+                          className={`w-4 h-4 ${
+                            s <= stars
+                              ? 'text-amber-400 fill-amber-400'
+                              : isDarkStage
+                              ? 'text-slate-700'
+                              : 'text-slate-300'
+                          }`}
+                        />
+                      ))}
+                      {typeof best === 'number' && (
+                        <span
+                          className={`ml-1.5 text-[11px] font-mono tabular-nums font-bold ${
+                            isDarkStage ? 'text-cyan-300' : 'text-sky-700'
+                          }`}
+                        >
+                          {best}%
+                        </span>
+                      )}
+                    </div>
+                    {!unlocked ? (
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-bold"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>
+                          {pick({
+                            es: `Domina M${m.numero - 1}`,
+                            eu: `Menderatu M${m.numero - 1}`,
+                            ca: `Domina M${m.numero - 1}`,
+                            gl: `Domina M${m.numero - 1}`,
+                          })}
+                        </span>
+                      </span>
+                    ) : (
+                      <span
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-b-2 text-xs font-black transition-colors ${
+                          status === 'dominada'
+                            ? 'bg-amber-400 border-amber-600 text-slate-950'
+                            : 'bg-sky-600 group-hover:bg-sky-500 border-sky-800 text-white'
+                        }`}
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>
+                          {status === 'dominada'
+                            ? pick({ es: 'Dominada', eu: 'Menderatuta', ca: 'Dominada', gl: 'Dominada' })
+                            : status === 'en_progreso'
+                            ? pick({ es: 'En progreso', eu: 'Abian', ca: 'En progrés', gl: 'En progreso' })
+                            : 'Flash'}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 

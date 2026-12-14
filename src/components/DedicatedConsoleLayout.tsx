@@ -11,6 +11,8 @@ import {
   Users,
   Sliders,
   X,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { MiniNavIcons } from './MiniNavIcons';
 import { MainTabType } from './Header';
@@ -19,6 +21,7 @@ import { gameAudio } from '../utils/gameAudioAndEffects';
 import { ConsoleHeaderProvider, useConsoleHeader } from '../context/ConsoleHeaderContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { formatCursoLabel, formatTrimestreLabel, useTranslation } from '../i18n';
+import { useStageTheme } from './math/ChallengeArenaShell';
 
 interface DedicatedConsoleLayoutProps {
   currentTab: MainTabType;
@@ -58,49 +61,36 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
   allowedStudentModules,
   children,
 }) => {
-  const { locale, t } = useTranslation();
+  const { locale, t, pick } = useTranslation();
   const isAlumno = currentUser?.rol === 'alumno';
   const [soundEnabled, setSoundEnabled] = React.useState<boolean>(() => gameAudio.isEnabled());
   const consoleCtx = useConsoleHeader();
+  const { activeCycle, studioLight, isDarkStage, toggleStudioLight } = useStageTheme(
+    cursoActual || currentUser?.curso
+  );
 
   React.useEffect(() => {
     return gameAudio.subscribe(setSoundEnabled);
   }, []);
 
-  // Configuración de paleta visual según temática
+  // Configuración de paleta del icono de módulo según temática
   const getThemeStyles = () => {
     switch (theme) {
       case 'arcade':
         return {
-          wrapperBg: 'bg-slate-950 text-white',
-          headerBg: 'bg-slate-950/95 border-indigo-500/40 text-white',
           badgeBg: 'from-indigo-600 via-purple-600 to-pink-600 text-white',
-          badgeText: 'text-indigo-300',
-          miniNavVariant: 'dark' as const,
         };
       case 'pedagogico':
         return {
-          wrapperBg: 'bg-slate-900 text-slate-100',
-          headerBg: 'bg-slate-900/95 border-emerald-500/40 text-white',
           badgeBg: 'from-emerald-600 via-teal-600 to-cyan-600 text-white',
-          badgeText: 'text-emerald-300',
-          miniNavVariant: 'dark' as const,
         };
       case 'diario':
         return {
-          wrapperBg: 'bg-slate-950 text-white',
-          headerBg: 'bg-slate-950/95 border-amber-500/40 text-white',
           badgeBg: 'from-amber-500 via-orange-500 to-yellow-600 text-slate-950',
-          badgeText: 'text-amber-300',
-          miniNavVariant: 'dark' as const,
         };
       default:
         return {
-          wrapperBg: 'bg-slate-950 text-white',
-          headerBg: 'bg-slate-950/95 border-indigo-500/40 text-white',
           badgeBg: 'from-blue-600 via-indigo-600 to-purple-600 text-white',
-          badgeText: 'text-cyan-300',
-          miniNavVariant: 'dark' as const,
         };
     }
   };
@@ -114,15 +104,19 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
   const speedControlMeta = consoleCtx?.speedControlMeta;
   const isFullscreenGame = Boolean(consoleCtx?.fullscreenGame);
 
+  const neutralHeaderBtnCls = isDarkStage
+    ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-600'
+    : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300 shadow-2xs';
+
   return (
     <div
-      className={`fixed inset-0 z-50 ${currentTheme.wrapperBg} overflow-hidden flex flex-col animate-in fade-in duration-200`}
+      data-stage-cycle={activeCycle}
+      data-stage-light={activeCycle === 3 && studioLight ? 'true' : undefined}
+      className="fixed inset-0 z-50 oculux-stage-root overflow-hidden flex flex-col animate-in fade-in duration-200"
     >
       {/* BARRA SUPERIOR DE CONSOLA DEDICADA (se oculta en juego a pantalla completa) */}
       {!isFullscreenGame && (
-      <header
-        className={`sticky top-0 z-50 backdrop-blur-md border-b-2 ${currentTheme.headerBg} px-2.5 py-1.5 sm:px-4 sm:py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 shadow-2xl shrink-0`}
-      >
+      <header className="sticky top-0 z-50 oculux-stage-hud px-2.5 py-1.5 sm:px-4 sm:py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 shadow-sm shrink-0">
         {/* Lado izquierdo: Botón Menú Principal + Título de la Consola */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0 order-1">
           <button
@@ -133,12 +127,12 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
             }}
             title={t('console.menuPrincipal')}
             aria-label={t('console.menuPrincipal')}
-            className="min-h-[38px] min-w-[38px] p-2 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 font-black rounded-xl flex items-center justify-center shadow-lg cursor-pointer transition-transform hover:scale-105 active:scale-95 border-2 border-amber-500 shrink-0"
+            className="min-h-[38px] min-w-[38px] p-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl flex items-center justify-center shadow-sm cursor-pointer transition-transform hover:scale-105 active:translate-y-0.5 border border-amber-600 border-b-4 shrink-0"
           >
             <Home className="w-4 h-4 stroke-[2.75]" />
           </button>
 
-          <div className="h-6 w-px bg-white/20 hidden md:block" />
+          <div className={`h-6 w-px hidden md:block ${isDarkStage ? 'bg-white/20' : 'bg-slate-300/80'}`} />
 
           {/* Badge del módulo dedicado */}
           <div className="flex items-center gap-2">
@@ -148,7 +142,11 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
               {emoji}
             </span>
             <div className="hidden sm:block">
-              <h2 className="text-xs sm:text-sm font-black font-['Fredoka'] text-white truncate max-w-[160px] lg:max-w-xs">
+              <h2
+                className={`text-xs sm:text-sm font-black font-['Fredoka'] truncate max-w-[160px] lg:max-w-xs ${
+                  isDarkStage ? 'text-white' : 'text-slate-900'
+                }`}
+              >
                 {title}
               </h2>
             </div>
@@ -168,7 +166,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
               }
             }}
             currentUser={currentUser || undefined}
-            variant={currentTheme.miniNavVariant}
+            variant={isDarkStage ? 'dark' : 'light'}
             showHomeButton={false}
             allowedStudentModules={allowedStudentModules}
           />
@@ -192,13 +190,21 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
               aria-pressed={workModeVisible}
               className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 border cursor-pointer transition-all shrink-0 whitespace-nowrap ${
                 workModeVisible
-                  ? 'bg-indigo-600 text-white border-indigo-300 shadow-md ring-2 ring-indigo-400/50'
+                  ? 'bg-indigo-600 text-white border-indigo-700 shadow-md ring-2 ring-indigo-400/50'
                   : workModeMeta.isTeam
-                  ? 'bg-emerald-600/90 hover:bg-emerald-500 text-white border-emerald-400/60 shadow-sm'
-                  : 'bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-700'
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-700 shadow-sm'
+                  : neutralHeaderBtnCls
               }`}
             >
-              <Gamepad2 className={`w-4 h-4 shrink-0 ${workModeVisible || workModeMeta.isTeam ? 'text-amber-300' : 'text-indigo-400'}`} />
+              <Gamepad2
+                className={`w-4 h-4 shrink-0 ${
+                  workModeVisible || workModeMeta.isTeam
+                    ? 'text-amber-300'
+                    : isDarkStage
+                    ? 'text-indigo-400'
+                    : 'text-indigo-600'
+                }`}
+              />
               <span className="font-mono tabular-nums">{workModeMeta.code}</span>
             </button>
           )}
@@ -219,8 +225,8 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
               aria-pressed={teacherViewMeta.isTeacherView}
               className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 border cursor-pointer transition-all shrink-0 whitespace-nowrap ${
                 teacherViewMeta.isTeacherView
-                  ? 'bg-sky-500 hover:bg-sky-400 text-slate-950 border-sky-300 shadow-md ring-2 ring-sky-300/40'
-                  : 'bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-700'
+                  ? 'bg-sky-500 hover:bg-sky-400 text-slate-950 border-sky-600 shadow-md ring-2 ring-sky-300/40'
+                  : neutralHeaderBtnCls
               }`}
             >
               {teacherViewMeta.isTeacherView ? (
@@ -230,7 +236,9 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                 </>
               ) : (
                 <>
-                  <Gamepad2 className="w-4 h-4 text-amber-300 shrink-0" />
+                  <Gamepad2
+                    className={`w-4 h-4 shrink-0 ${isDarkStage ? 'text-amber-300' : 'text-amber-600'}`}
+                  />
                   <span className="hidden sm:inline">{t('console.alumno')}</span>
                 </>
               )}
@@ -249,11 +257,19 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
               aria-pressed={customActionMeta.isAlternate}
               className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 border cursor-pointer transition-all shrink-0 whitespace-nowrap ${
                 customActionMeta.isAlternate
-                  ? 'bg-emerald-600/90 hover:bg-emerald-500 text-white border-emerald-400/60 shadow-sm'
-                  : 'bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-700'
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-700 shadow-sm'
+                  : neutralHeaderBtnCls
               }`}
             >
-              <Users className={`w-4 h-4 shrink-0 ${customActionMeta.isAlternate ? 'text-amber-300' : 'text-indigo-400'}`} />
+              <Users
+                className={`w-4 h-4 shrink-0 ${
+                  customActionMeta.isAlternate
+                    ? 'text-amber-300'
+                    : isDarkStage
+                    ? 'text-indigo-400'
+                    : 'text-indigo-600'
+                }`}
+              />
               <span className="hidden sm:inline">{customActionMeta.label}</span>
             </button>
           )}
@@ -268,7 +284,11 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
               }}
               title={printMeta.tooltip || t('common.print')}
               aria-label={printMeta.tooltip || t('common.print')}
-              className="min-h-[38px] min-w-[38px] px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 flex items-center justify-center cursor-pointer transition-all shrink-0"
+              className={`min-h-[38px] min-w-[38px] px-2.5 py-1.5 rounded-xl border flex items-center justify-center cursor-pointer transition-all shrink-0 ${
+                isDarkStage
+                  ? 'bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border-emerald-500/40'
+                  : 'bg-white hover:bg-emerald-50 text-emerald-700 border-emerald-300 shadow-2xs'
+              }`}
             >
               <Printer className="w-4 h-4 shrink-0" />
             </button>
@@ -317,10 +337,13 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
               </button>
 
               {speedControlMeta.isConfigOpen && (
-                <div className="fixed top-24 right-3 sm:absolute sm:top-full sm:right-0 sm:mt-2 z-[70] w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] bg-slate-900/95 backdrop-blur-md border-2 border-cyan-400/60 rounded-2xl p-3.5 shadow-2xl text-white space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="fixed top-24 right-3 sm:absolute sm:top-full sm:right-0 sm:mt-2 z-[70] w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] oculux-stage-card p-3.5 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-black text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
-                      <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+                    <span
+                      className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5"
+                      style={{ color: 'var(--stage-accent)' }}
+                    >
+                      <Sliders className="w-3.5 h-3.5 shrink-0" />
                       <span>{t('console.rhythmConfig')}</span>
                     </span>
                     <button
@@ -330,15 +353,18 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                         consoleCtx?.triggerSpeedCloseConfig();
                       }}
                       aria-label={t('common.close')}
-                      className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer transition-colors"
+                      className="oculux-stage-subcard p-1 rounded-lg cursor-pointer transition-colors"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/10">
-                    <span className="text-cyan-200 font-bold">{t('console.exposureTime')}:</span>
-                    <span className="font-mono font-black text-amber-300">
+                  <div className="oculux-stage-subcard flex items-center justify-between text-xs px-2.5 py-1.5 rounded-xl">
+                    <span className="font-bold">{t('console.exposureTime')}:</span>
+                    <span
+                      className="font-mono font-black tabular-nums"
+                      style={{ color: 'var(--stage-accent)' }}
+                    >
                       {speedControlMeta.customMs ?? speedControlMeta.baseMs} ms
                     </span>
                   </div>
@@ -352,10 +378,13 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                     onChange={(e) =>
                       consoleCtx?.triggerSpeedCustomMs(parseInt(e.target.value, 10))
                     }
-                    className="w-full accent-cyan-400 cursor-pointer"
+                    className="w-full accent-sky-500 cursor-pointer"
                   />
 
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold">
+                  <div
+                    className="flex items-center justify-between text-[10px] font-bold"
+                    style={{ color: 'var(--stage-muted)' }}
+                  >
                     <span>{t('console.veryFast')}</span>
                     <span>{t('console.slow')}</span>
                   </div>
@@ -367,7 +396,11 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
           {/* Selector de Trimestre (si aplica: botones en desktop, compacto en móvil/tablet) */}
           {trimestreActual && onTrimestreChange && (
             <>
-              <div className="flex lg:hidden items-center gap-0.5 bg-slate-900 border border-slate-700 rounded-xl p-0.5">
+              <div
+                className={`flex lg:hidden items-center gap-0.5 border rounded-xl p-0.5 ${
+                  isDarkStage ? 'bg-slate-900 border-slate-700' : 'bg-slate-100 border-slate-200'
+                }`}
+              >
                 {[1, 2, 3].map((tri) => (
                   <button
                     key={tri}
@@ -379,14 +412,20 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                     className={`min-h-[34px] px-2 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-all whitespace-nowrap ${
                       trimestreActual === tri
                         ? 'bg-amber-400 text-slate-950 shadow-xs'
-                        : 'text-slate-300 hover:text-white'
+                        : isDarkStage
+                        ? 'text-slate-300 hover:text-white'
+                        : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
                     }`}
                   >
                     {formatTrimestreLabel(tri, locale, true)}
                   </button>
                 ))}
               </div>
-              <div className="hidden lg:flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-xl p-0.5">
+              <div
+                className={`hidden lg:flex items-center gap-1 border rounded-xl p-0.5 ${
+                  isDarkStage ? 'bg-slate-900 border-slate-700' : 'bg-slate-100 border-slate-200'
+                }`}
+              >
                 {[1, 2, 3].map((tri) => (
                   <button
                     key={tri}
@@ -398,7 +437,9 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                     className={`px-2.5 py-1 rounded-lg text-xs font-black cursor-pointer transition-all whitespace-nowrap ${
                       trimestreActual === tri
                         ? 'bg-amber-400 text-slate-950 shadow-xs'
-                        : 'text-slate-300 hover:text-white'
+                        : isDarkStage
+                        ? 'text-slate-300 hover:text-white'
+                        : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
                     }`}
                   >
                     {formatTrimestreLabel(tri, locale, true)}
@@ -418,18 +459,57 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                   onCursoChange(e.target.value);
                 }}
                 aria-label={t('common.course')}
-                className="bg-slate-900 border border-indigo-500/40 text-amber-300 font-bold text-xs rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer appearance-none pr-7 shadow-xs"
+                className={`border font-bold text-xs rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer appearance-none pr-7 shadow-2xs ${
+                  isDarkStage
+                    ? 'bg-slate-900 border-indigo-500/40 text-amber-300'
+                    : 'bg-white border-slate-300 text-slate-900'
+                }`}
               >
                 {['1º Primaria', '2º Primaria', '3º Primaria', '4º Primaria', '5º Primaria', '6º Primaria'].map((c) => (
                   <option key={c} value={c}>{formatCursoLabel(c, locale)}</option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-amber-300 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown
+                className={`w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${
+                  isDarkStage ? 'text-amber-300' : 'text-slate-600'
+                }`}
+              />
             </div>
           )}
 
           {/* Selector de Idioma ES | EU | CA | GL */}
-          <LanguageSwitcher variant="dark" compact />
+          <LanguageSwitcher variant={isDarkStage ? 'dark' : 'light'} compact />
+
+          {/* Interruptor Claro / Pizarra Oscura para 5.º y 6.º EP (Estudio Pro) */}
+          {activeCycle === 3 && (
+            <button
+              type="button"
+              onClick={toggleStudioLight}
+              title={
+                studioLight
+                  ? pick({
+                      es: 'Cambiar a pizarra oscura',
+                      eu: 'Aldatu arbel ilunera',
+                      ca: 'Canviar a pissarra fosca',
+                      gl: 'Cambiar a lousa escura',
+                    })
+                  : pick({
+                      es: 'Cambiar a modo claro',
+                      eu: 'Aldatu modu argira',
+                      ca: 'Canviar a mode clar',
+                      gl: 'Cambiar a modo claro',
+                    })
+              }
+              aria-label={studioLight ? 'Modo oscuro' : 'Modo claro'}
+              className={`min-h-[38px] w-[38px] rounded-xl border flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
+                studioLight
+                  ? 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700 shadow-2xs'
+                  : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-sky-300'
+              }`}
+            >
+              {studioLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
+          )}
 
           {/* Botón Centro de Alertas DUA (para docentes) */}
           {!isAlumno && alertasCount > 0 && onAbrirAlertasModal && (
@@ -440,7 +520,11 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                 onAbrirAlertasModal();
               }}
               title={t('header.alertsTooltip')}
-              className="relative p-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95"
+              className={`relative p-1.5 rounded-xl border flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95 ${
+                isDarkStage
+                  ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border-rose-500/40'
+                  : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300'
+              }`}
             >
               <Bell className="w-4 h-4" />
               <span className="absolute -top-1 -right-1 w-4 h-4 bg-rose-500 text-white font-black text-[10px] rounded-full flex items-center justify-center animate-pulse">
@@ -451,11 +535,17 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
 
           {/* Badge del Usuario Activo */}
           {currentUser && (
-            <div className="hidden xl:flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1 text-xs">
+            <div
+              className={`hidden xl:flex items-center gap-1.5 border rounded-xl px-2.5 py-1 text-xs ${
+                isDarkStage
+                  ? 'bg-slate-900 border-slate-700 text-slate-200'
+                  : 'bg-white border-slate-200 text-slate-800 shadow-2xs'
+              }`}
+            >
               <span className="text-sm">
                 {isAlumno ? '🎮' : '👩‍🏫'}
               </span>
-              <span className="font-bold text-slate-200 truncate max-w-[100px]">
+              <span className="font-bold truncate max-w-[100px]">
                 {currentUser.nombre}
               </span>
             </div>
@@ -469,8 +559,12 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
             title={soundEnabled ? t('header.soundMute') : t('header.soundEnable')}
             className={`min-h-[38px] min-w-[38px] px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 border cursor-pointer transition-all shrink-0 ${
               soundEnabled
-                ? 'bg-slate-900 hover:bg-slate-800 text-emerald-300 border-emerald-500/40'
-                : 'bg-slate-900 hover:bg-slate-800 text-slate-400 border-slate-700'
+                ? isDarkStage
+                  ? 'bg-slate-800 hover:bg-slate-700 text-emerald-300 border-emerald-500/40'
+                  : 'bg-white hover:bg-emerald-50 text-emerald-700 border-emerald-300 shadow-2xs'
+                : isDarkStage
+                ? 'bg-slate-800 hover:bg-slate-700 text-slate-400 border-slate-600'
+                : 'bg-white hover:bg-slate-100 text-slate-500 border-slate-300 shadow-2xs'
             }`}
           >
             {soundEnabled ? (

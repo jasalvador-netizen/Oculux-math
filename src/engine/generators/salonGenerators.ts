@@ -72,9 +72,13 @@ export interface SalonChallengePayload {
   classify?: {
     subtipo: 'clasificar_contenedores' | 'ordenar_recta';
     itemTexto: string;
+    visualKey?: string;
+    isVisualOnly?: boolean;
     opciones: string[];
+    containerMetas?: { id: string; etiqueta: string; descripcion: string }[];
     correctaIndex: number;
     correctaIndices?: number[];
+    correctaContainerIds?: string[];
     multiSelect?: boolean;
   };
 }
@@ -845,12 +849,15 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
     ];
     const item = candidates[(salt + randInt(0, candidates.length - 1)) % candidates.length];
     const correctCat = labels[item.catKey];
-    const allCats = [labels.only24, labels.only36, labels.both, labels.none];
-    const { opciones, correctaIndex } = buildUniqueStringOptions(
-      correctCat,
-      allCats.filter((c) => c !== correctCat),
-      4
-    );
+    const allCatsMeta = [
+      { id: 'only24', etiqueta: labels.only24, descripcion: '24 ÷ n = exacto' },
+      { id: 'only36', etiqueta: labels.only36, descripcion: '36 ÷ n = exacto' },
+      { id: 'both', etiqueta: labels.both, descripcion: '24 ÷ n y 36 ÷ n exactos' },
+      { id: 'none', etiqueta: labels.none, descripcion: 'Resto ≠ 0' },
+    ];
+    const orderedMetas = shuffleArray(allCatsMeta);
+    const opciones = orderedMetas.map((c) => c.etiqueta);
+    const correctaIndex = Math.max(0, opciones.indexOf(correctCat));
     const exp = pickL(
       {
         es: `${item.n}: 24 ÷ ${item.n} ${24 % item.n === 0 ? 'es exacto' : `da resto ${24 % item.n}`}; 36 ÷ ${item.n} ${36 % item.n === 0 ? 'es exacto' : `da resto ${36 % item.n}`}.`,
@@ -877,60 +884,92 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
         ),
         enunciado: pickL(
           {
-            es: `¿En qué contenedor debes clasificar el número ${item.n}?`,
-            eu: `Zein edukiontzitan sailkatu behar duzu ${item.n} zenbakia?`,
-            ca: `En quin contenidor has de classificar el nombre ${item.n}?`,
-            gl: `En que contedor debes clasificar o número ${item.n}?`,
+            es: 'Arrastra cada ficha a su contenedor',
+            eu: 'Arrastatu fitxa bakoitza bere edukiontzira',
+            ca: 'Arrossega cada fitxa al seu contenidor',
+            gl: 'Arrastra cada ficha ao seu contedor',
           },
           loc
         ),
         classify: {
           subtipo: 'clasificar_contenedores',
           itemTexto: `${item.n}`,
+          isVisualOnly: false,
           opciones,
+          containerMetas: orderedMetas,
           correctaIndex,
+          correctaContainerIds: [item.catKey],
         },
       },
       'canjes',
       exp,
-      { kind: 'flash_patron', resumen: exp }
+      {
+        kind: 'flash_patron',
+        resumen: pickL(
+          {
+            es: `Comprueba si ${item.n} divide exactamente a 24, a 36 o a ambos.`,
+            eu: `Egiaztatu ${item.n}(e)k 24, 36 edo biak zehazki zatitzen dituen.`,
+            ca: `Comprova si ${item.n} divideix exactament 24, 36 o tots dos.`,
+            gl: `Comproba se ${item.n} divide exactamente a 24, a 36 ou a ambos.`,
+          },
+          loc
+        ),
+      }
     );
   }
 
   const useGeoBank = mision.curso === '4º Primaria' && mision.numero === 8;
   if (useGeoBank) {
     type GeoCatKey = 'tri' | 'par' | 'nopar';
-    const catNames: Record<typeof loc, Record<GeoCatKey, string>> = {
-      es: { tri: 'Triángulos (según lados)', par: 'Paralelogramos', nopar: 'No Paralelogramos' },
-      eu: { tri: 'Triangeluak (aldeen arabera)', par: 'Paralelogramoak', nopar: 'Ez-paralelogramoak' },
-      ca: { tri: 'Triangles (segons costats)', par: 'Paral·lelograms', nopar: 'No Paral·lelograms' },
-      gl: { tri: 'Triángulos (segundo os lados)', par: 'Paralelogramos', nopar: 'Non Paralelogramos' },
+    const catNames: Record<typeof loc, Record<GeoCatKey, { label: string; desc: string }>> = {
+      es: {
+        tri: { label: '3 lados', desc: 'Tres vértices y tres lados' },
+        par: { label: 'Paralelogramos', desc: 'Lados opuestos paralelos 2 a 2' },
+        nopar: { label: 'No paralelogramos', desc: 'Sin dos pares de lados paralelos' },
+      },
+      eu: {
+        tri: { label: '3 alde', desc: 'Hiru erpin eta hiru alde' },
+        par: { label: 'Paralelogramoak', desc: 'Aurkako aldeak binaka paraleloak' },
+        nopar: { label: 'Ez-paralelogramoak', desc: 'Bi alde-bikote paralelorik gabe' },
+      },
+      ca: {
+        tri: { label: '3 costats', desc: 'Tres vèrtexs i tres costats' },
+        par: { label: 'Paral·lelograms', desc: 'Costats oposats paral·lels 2 a 2' },
+        nopar: { label: 'No paral·lelograms', desc: 'Sense dos parells de costats paral·lels' },
+      },
+      gl: {
+        tri: { label: '3 lados', desc: 'Tres vértices e tres lados' },
+        par: { label: 'Paralelogramos', desc: 'Lados opostos paralelos 2 a 2' },
+        nopar: { label: 'Non paralelogramos', desc: 'Sen dous pares de lados paralelos' },
+      },
     };
-    const figNames: { key: string; cat: GeoCatKey; label: Record<typeof loc, string> }[] = [
-      { key: 'eq', cat: 'tri', label: { es: 'Triángulo equilátero', eu: 'Triangelu aldekidea', ca: 'Triangle equilàter', gl: 'Triángulo equilátero' } },
-      { key: 'iso', cat: 'tri', label: { es: 'Triángulo isósceles', eu: 'Triangelu isoszelea', ca: 'Triangle isòsceles', gl: 'Triángulo isóscele' } },
-      { key: 'esc', cat: 'tri', label: { es: 'Triángulo escaleno', eu: 'Triangelu eskalenoa', ca: 'Triangle escalè', gl: 'Triángulo escaleno' } },
-      { key: 'cua', cat: 'par', label: { es: 'Cuadrado', eu: 'Karratua', ca: 'Quadrat', gl: 'Cadrado' } },
-      { key: 'rec', cat: 'par', label: { es: 'Rectángulo', eu: 'Laukizuzena', ca: 'Rectangle', gl: 'Rectángulo' } },
-      { key: 'rom', cat: 'par', label: { es: 'Rombo', eu: 'Erronboa', ca: 'Rombe', gl: 'Rombo' } },
-      { key: 'rmb', cat: 'par', label: { es: 'Romboide', eu: 'Erronboidea', ca: 'Romboide', gl: 'Romboide' } },
-      { key: 'trr', cat: 'nopar', label: { es: 'Trapecio rectángulo', eu: 'Trapezio zuzena', ca: 'Trapezi rectangle', gl: 'Trapecio rectángulo' } },
-      { key: 'tri', cat: 'nopar', label: { es: 'Trapecio isósceles', eu: 'Trapezio isoszelea', ca: 'Trapezi isòsceles', gl: 'Trapecio isóscele' } },
-      { key: 'trp', cat: 'nopar', label: { es: 'Trapezoide', eu: 'Trapezoidea', ca: 'Trapezoide', gl: 'Trapezoide' } },
+    const figBank: { key: string; visualKey: string; cat: GeoCatKey }[] = [
+      { key: 'eq', visualKey: 'triangulo_equilatero', cat: 'tri' },
+      { key: 'iso', visualKey: 'triangulo_isosceles', cat: 'tri' },
+      { key: 'esc', visualKey: 'triangulo_escaleno', cat: 'tri' },
+      { key: 'cua', visualKey: 'cuadrado', cat: 'par' },
+      { key: 'rec', visualKey: 'rectangulo', cat: 'par' },
+      { key: 'rom', visualKey: 'rombo', cat: 'par' },
+      { key: 'rmb', visualKey: 'romboide', cat: 'par' },
+      { key: 'trr', visualKey: 'trapecio_rectangulo', cat: 'nopar' },
+      { key: 'tri', visualKey: 'trapecio', cat: 'nopar' },
+      { key: 'trp', visualKey: 'trapezoide', cat: 'nopar' },
     ];
-    const pick = figNames[(salt + randInt(0, figNames.length - 1)) % figNames.length];
+    const picked = figBank[(salt + randInt(0, figBank.length - 1)) % figBank.length];
     const catsMap = catNames[loc] || catNames.es;
-    const correctCat = catsMap[pick.cat];
-    const allCats = [catsMap.tri, catsMap.par, catsMap.nopar];
-    const figLabel = pick.label[loc] || pick.label.es;
-    const { opciones, correctaIndex } = buildUniqueStringOptions(
-      correctCat,
-      allCats.filter((c) => c !== correctCat),
-      3
-    );
+    const containerMetas = [
+      { id: 'tri_l', etiqueta: catsMap.tri.label, descripcion: catsMap.tri.desc },
+      { id: 'par', etiqueta: catsMap.par.label, descripcion: catsMap.par.desc },
+      { id: 'nopar', etiqueta: catsMap.nopar.label, descripcion: catsMap.nopar.desc },
+    ];
+    const correctId = picked.cat === 'tri' ? 'tri_l' : picked.cat;
+    const correctCat = catsMap[picked.cat].label;
+    const opciones = containerMetas.map((c) => c.etiqueta);
+    const correctaIndex = containerMetas.findIndex((c) => c.id === correctId);
+
     return buildSalonChallenge(
       'salon_geo_class',
-      `geoclas_${pick.key}`,
+      `geoclas_${picked.key}`,
       {
         mecanica: 'clasificacion_orden',
         kind: 'classify_set',
@@ -945,39 +984,54 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
         ),
         enunciado: pickL(
           {
-            es: `¿En qué grupo entra la figura «${figLabel}»?`,
-            eu: `Zein taldetan sartzen da «${figLabel}» irudia?`,
-            ca: `En quin grup entra la figura «${figLabel}»?`,
-            gl: `En que grupo entra a figura «${figLabel}»?`,
+            es: 'Arrastra cada figura a su contenedor',
+            eu: 'Arrastatu irudi bakoitza bere edukiontzira',
+            ca: 'Arrossega cada figura al seu contenidor',
+            gl: 'Arrastra cada figura ao seu contedor',
           },
           loc
         ),
         classify: {
           subtipo: 'clasificar_contenedores',
-          itemTexto: figLabel,
+          itemTexto: picked.visualKey,
+          visualKey: picked.visualKey,
+          isVisualOnly: true,
           opciones,
+          containerMetas,
           correctaIndex,
+          correctaContainerIds: [correctId],
         },
       },
       'estimacion',
       pickL(
         {
-          es: `${figLabel} pertenece a ${correctCat}.`,
-          eu: `${figLabel} «${correctCat}» taldekoa da.`,
-          ca: `${figLabel} pertany a ${correctCat}.`,
-          gl: `${figLabel} pertence a ${correctCat}.`,
+          es: `Esta figura encaja en: ${correctCat}.`,
+          eu: `Irudi hau hemen doa: ${correctCat}.`,
+          ca: `Aquesta figura encaixa a: ${correctCat}.`,
+          gl: `Esta figura encaixa en: ${correctCat}.`,
         },
         loc
       ),
-      { kind: 'geometria_grid', base: 4, altura: 3, unidad: 'u' }
+      {
+        kind: 'flash_patron',
+        resumen: pickL(
+          {
+            es: 'Cuenta los vértices marcados y observa si sus lados opuestos son paralelos.',
+            eu: 'Zenbatu markatutako erpinak eta behatu aurkako aldeak paraleloak diren.',
+            ca: 'Compta els vèrtexs marcats i observa si els costats oposats són paral·lels.',
+            gl: 'Conta os vértices marcados e observa se os lados opostos son paralelos.',
+          },
+          loc
+        ),
+      }
     );
   }
 
-  // Fallback a los contenedores/elementos ya traducidos en mision.clasificacionOrden
+  // Contenedores y elementos definidos en mision.clasificacionOrden
   const contenedores = cfg?.contenedores || [
-    { id: 'tri_l', etiqueta: pickL({ es: 'Triángulos', eu: 'Triangeluak', ca: 'Triangles', gl: 'Triángulos' }, loc), descripcion: '' },
+    { id: 'tri_l', etiqueta: pickL({ es: '3 lados', eu: '3 alde', ca: '3 costats', gl: '3 lados' }, loc), descripcion: '' },
     { id: 'par', etiqueta: pickL({ es: 'Paralelogramos', eu: 'Paralelogramoak', ca: 'Paral·lelograms', gl: 'Paralelogramos' }, loc), descripcion: '' },
-    { id: 'nopar', etiqueta: pickL({ es: 'No Paralelogramos', eu: 'Ez-paralelogramoak', ca: 'No Paral·lelograms', gl: 'Non Paralelogramos' }, loc), descripcion: '' },
+    { id: 'nopar', etiqueta: pickL({ es: 'No paralelogramos', eu: 'Ez-paralelogramoak', ca: 'No paral·lelograms', gl: 'Non paralelogramos' }, loc), descripcion: '' },
   ];
   const elems = cfg?.elementos || [];
   const item = elems[salt % Math.max(1, elems.length)] || {
@@ -995,8 +1049,11 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
     .filter((v): v is string => Boolean(v));
   const primaryCorrectLabel = correctLabels[0] || contenedores[0].etiqueta;
 
+  const isGeometryMission =
+    mision.id === 'g1_salon_10' || mision.id === 'g2_salon_11' || mision.id === 'g4_salon_8';
+
   if (supportsMulti) {
-    const opciones = shuffleArray(contenedores.map((c) => c.etiqueta));
+    const opciones = contenedores.map((c) => c.etiqueta);
     const correctaIndices = opciones
       .map((opt, idx) => (correctLabels.includes(opt) ? idx : -1))
       .filter((idx) => idx >= 0);
@@ -1011,19 +1068,22 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
         tituloReto: mision.titulo,
         enunciado: pickL(
           {
-            es: `Clasifica «${item.texto}» seleccionando todos los contenedores donde encaja:`,
-            eu: `Sailkatu «${item.texto}» dagozkion edukiontzi guztiak hautatuz:`,
-            ca: `Classifica «${item.texto}» seleccionant tots els contenidors on encaixa:`,
-            gl: `Clasifica «${item.texto}» seleccionando todos os contedores onde encaixa:`,
+            es: 'Arrastra o toca todos los contenedores donde encaja esta ficha',
+            eu: 'Arrastatu edo ukitu fitxa hau sartzen den edukiontzi guztiak',
+            ca: 'Arrossega o toca tots els contenidors on encaixa aquesta fitxa',
+            gl: 'Arrastra ou toca todos os contedores onde encaixa esta ficha',
           },
           loc
         ),
         classify: {
           subtipo: 'clasificar_contenedores',
           itemTexto: item.texto,
+          isVisualOnly: false,
           opciones,
+          containerMetas: contenedores,
           correctaIndex,
           correctaIndices,
+          correctaContainerIds: correctIds,
           multiSelect: true,
         },
       },
@@ -1031,31 +1091,40 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
       correctLabels.length > 1
         ? pickL(
             {
-              es: `«${item.texto}» es divisible entre 5 y entre 10, así que pertenece a: ${joinedLabels}.`,
-              eu: `«${item.texto}» 5ekin eta 10ekin zatigarria da; beraz, hauetara doa: ${joinedLabels}.`,
-              ca: `«${item.texto}» és divisible per 5 i per 10, així que pertany a: ${joinedLabels}.`,
-              gl: `«${item.texto}» é divisible por 5 e por 10, así que pertence a: ${joinedLabels}.`,
+              es: `${item.texto} encaja en varios contenedores: ${joinedLabels}.`,
+              eu: `${item.texto} hainbat edukiontzitan sartzen da: ${joinedLabels}.`,
+              ca: `${item.texto} encaixa en diversos contenidors: ${joinedLabels}.`,
+              gl: `${item.texto} encaixa en varios contedores: ${joinedLabels}.`,
             },
             loc
           )
         : pickL(
             {
-              es: `«${item.texto}» va en ${primaryCorrectLabel}.`,
-              eu: `«${item.texto}» ${primaryCorrectLabel} edukiontzian doa.`,
-              ca: `«${item.texto}» va a ${primaryCorrectLabel}.`,
-              gl: `«${item.texto}» vai en ${primaryCorrectLabel}.`,
+              es: `${item.texto} encaja en ${primaryCorrectLabel}.`,
+              eu: `${item.texto} hemen doa: ${primaryCorrectLabel}.`,
+              ca: `${item.texto} encaixa a ${primaryCorrectLabel}.`,
+              gl: `${item.texto} encaixa en ${primaryCorrectLabel}.`,
             },
             loc
           ),
-      { kind: 'flash_patron', resumen: `${item.texto} → ${joinedLabels}` }
+      {
+        kind: 'flash_patron',
+        resumen: pickL(
+          {
+            es: 'Comprueba la última cifra y si el número es par para saber todas las tablas donde encaja.',
+            eu: 'Begiratu azken zifra eta ea bikoitia den sartzen den taula guztiak jakiteko.',
+            ca: 'Comprova l’última xifra i si el nombre és parell per saber totes les taules on encaixa.',
+            gl: 'Comproba a última cifra e se o número é par para saber todas as táboas onde encaixa.',
+          },
+          loc
+        ),
+      }
     );
   }
 
-  const { opciones, correctaIndex } = buildUniqueStringOptions(
-    primaryCorrectLabel,
-    contenedores.filter((c) => c.etiqueta !== primaryCorrectLabel).map((c) => c.etiqueta),
-    contenedores.length
-  );
+  const opciones = contenedores.map((c) => c.etiqueta);
+  const correctaIndex = Math.max(0, opciones.indexOf(primaryCorrectLabel));
+
   return buildSalonChallenge(
     'salon_class_gen',
     `cls_${mision.id}_${item.id}_${salt}`,
@@ -1063,33 +1132,77 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
       mecanica: 'clasificacion_orden',
       kind: 'classify_set',
       tituloReto: mision.titulo,
-      enunciado: pickL(
-        {
-          es: `Clasifica «${item.texto}» en su contenedor correspondiente:`,
-          eu: `Sailkatu «${item.texto}» dagokion edukiontzian:`,
-          ca: `Classifica «${item.texto}» al seu contenidor corresponent:`,
-          gl: `Clasifica «${item.texto}» no seu contedor correspondente:`,
-        },
-        loc
-      ),
+      enunciado: isGeometryMission
+        ? pickL(
+            {
+              es: 'Arrastra cada figura a su contenedor',
+              eu: 'Arrastatu irudi bakoitza bere edukiontzira',
+              ca: 'Arrossega cada figura al seu contenidor',
+              gl: 'Arrastra cada figura ao seu contedor',
+            },
+            loc
+          )
+        : pickL(
+            {
+              es: 'Arrastra cada ficha a su contenedor',
+              eu: 'Arrastatu fitxa bakoitza bere edukiontzira',
+              ca: 'Arrossega cada fitxa al seu contenidor',
+              gl: 'Arrastra cada ficha ao seu contedor',
+            },
+            loc
+          ),
       classify: {
         subtipo: 'clasificar_contenedores',
         itemTexto: item.texto,
+        isVisualOnly: isGeometryMission,
         opciones,
+        containerMetas: contenedores,
         correctaIndex,
+        correctaContainerIds: correctIds,
       },
     },
     'valor_posicional',
-    pickL(
-      {
-        es: `«${item.texto}» va en ${primaryCorrectLabel}.`,
-        eu: `«${item.texto}» ${primaryCorrectLabel} edukiontzian doa.`,
-        ca: `«${item.texto}» va a ${primaryCorrectLabel}.`,
-        gl: `«${item.texto}» vai en ${primaryCorrectLabel}.`,
-      },
-      loc
-    ),
-    { kind: 'flash_patron', resumen: `${item.texto} → ${primaryCorrectLabel}` }
+    isGeometryMission
+      ? pickL(
+          {
+            es: `Esta figura encaja en: ${primaryCorrectLabel}.`,
+            eu: `Irudi hau hemen doa: ${primaryCorrectLabel}.`,
+            ca: `Aquesta figura encaixa a: ${primaryCorrectLabel}.`,
+            gl: `Esta figura encaixa en: ${primaryCorrectLabel}.`,
+          },
+          loc
+        )
+      : pickL(
+          {
+            es: `${item.texto} va en ${primaryCorrectLabel}.`,
+            eu: `${item.texto} hemen doa: ${primaryCorrectLabel}.`,
+            ca: `${item.texto} va a ${primaryCorrectLabel}.`,
+            gl: `${item.texto} vai en ${primaryCorrectLabel}.`,
+          },
+          loc
+        ),
+    {
+      kind: 'flash_patron',
+      resumen: isGeometryMission
+        ? pickL(
+            {
+              es: 'Observa bien los bordes y cuenta los puntos marcados en cada vértice.',
+              eu: 'Behatu ondo ertzak eta zenbatu erpin bakoitzeko puntuak.',
+              ca: 'Observa bé les vores i compta els punts marcats a cada vèrtex.',
+              gl: 'Observa ben os bordos e conta os puntos marcados en cada vértice.',
+            },
+            loc
+          )
+        : pickL(
+            {
+              es: 'Fíjate en la propiedad que describe cada caja antes de soltar la ficha.',
+              eu: 'Begiratu kutxa bakoitzak deskribatzen duen propietateari fitxa askatu aurretik.',
+              ca: 'Fixa’t en la propietat que descriu cada caixa abans de deixar anar la fitxa.',
+              gl: 'Fíxate na propiedade que describe cada caixa antes de soltar a ficha.',
+            },
+            loc
+          ),
+    }
   );
 }
 

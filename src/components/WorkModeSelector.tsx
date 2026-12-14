@@ -513,28 +513,28 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
             type="button"
             onClick={() => setMenuVisible(true)}
             title="Mostrar Modalidad de Aula"
-            className="inline-flex items-center gap-2 min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700 shadow-sm text-xs font-bold cursor-pointer"
+            className="oculux-stage-option inline-flex items-center gap-2 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer"
           >
-            <Gamepad2 className="w-4 h-4 text-amber-400" />
-            <span className="font-mono tabular-nums font-black text-amber-300">{activeModeMeta.code}</span>
+            <Gamepad2 className="w-4 h-4 text-amber-500" />
+            <span className="font-mono tabular-nums font-black">{activeModeMeta.code}</span>
           </button>
         </div>
       )}
 
       {/* PANEL VIDEOJUEGO: Solo se muestra cuando se habilita desde el botón del menú superior */}
       {isMenuVisible && (
-        <div className="mb-4 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white rounded-2xl border border-indigo-500/40 p-4 shadow-xl space-y-4 animate-in fade-in duration-150">
+        <div className="mb-4 oculux-stage-card p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
           {/* Cabecera del Selector Arcade */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-amber-300 shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                 <Gamepad2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-black font-['Fredoka'] tracking-wide text-white leading-tight">
+                <h3 className="text-sm font-black tracking-wide leading-tight">
                   {pick({ es: 'Modalidad de Aula', eu: 'Gelako Modalitatea', ca: 'Modalitat d’Aula', gl: 'Modalidade de Aula' })}
                 </h3>
-                <p className="text-[11px] text-slate-300 font-medium">
+                <p className="text-[11px] font-medium" style={{ color: 'var(--stage-muted)' }}>
                   {pick({
                     es: '1 dispositivo por equipo · Elige jugadores y roles',
                     eu: 'Gailu 1 taldeko · Aukeratu jokalariak eta rolak',
@@ -549,7 +549,7 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
               type="button"
               onClick={() => setMenuVisible(false)}
               title={t('console.workModeHide')}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+              className="oculux-stage-option inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
             >
               <EyeOff className="w-3.5 h-3.5" />
               <span>{t('common.close')}</span>
@@ -571,31 +571,38 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
                       setMenuVisible(false);
                     }
                   }}
-                  className={`group rounded-2xl p-3 text-left border-2 transition-all duration-150 cursor-pointer flex flex-col justify-between min-h-[92px] ${
+                  className={`group rounded-2xl p-3 text-left transition-all duration-150 cursor-pointer flex flex-col justify-between min-h-[92px] ${
                     isSelected
-                      ? `bg-gradient-to-br ${card.activeClass} text-white shadow-lg scale-[1.01]`
-                      : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700/80 hover:border-slate-500 text-slate-300 hover:text-white'
+                      ? `bg-gradient-to-br ${card.activeClass} border-2 border-b-4 text-white shadow-lg scale-[1.01]`
+                      : 'oculux-stage-option'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`px-2 py-0.5 rounded-lg text-xs font-mono tabular-nums font-black ${
                         isSelected
-                          ? 'bg-black/35 text-amber-300 border border-white/20'
-                          : 'bg-slate-800 text-slate-300 border border-slate-700'
+                          ? 'bg-black/30 text-amber-300 border border-white/20'
+                          : 'oculux-stage-subcard'
                       }`}
                     >
                       {card.code}
                     </span>
-                    <IconComp className={`w-5 h-5 shrink-0 ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-white'}`} />
+                    <IconComp
+                      className={`w-5 h-5 shrink-0 ${
+                        isSelected ? 'text-white' : 'opacity-70 group-hover:opacity-100'
+                      }`}
+                    />
                   </div>
 
                   <div className="mt-2">
-                    <div className="text-sm font-black font-['Fredoka'] leading-tight flex items-center justify-between gap-1">
+                    <div className="text-sm font-black leading-tight flex items-center justify-between gap-1">
                       <span>{card.label}</span>
                       {isSelected && <CheckCircle2 className="w-4 h-4 text-white shrink-0" />}
                     </div>
-                    <div className={`text-[11px] font-medium mt-0.5 truncate ${isSelected ? 'text-white/90' : 'text-slate-400'}`}>
+                    <div
+                      className={`text-[11px] font-medium mt-0.5 truncate ${isSelected ? 'text-white/90' : ''}`}
+                      style={!isSelected ? { color: 'var(--stage-muted)' } : undefined}
+                    >
                       {card.subtitle}
                     </div>
                   </div>
@@ -606,9 +613,12 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
 
           {/* Escuadrón y Roles Activos en Modo Equipo */}
           {isTeamMode && (
-            <div className="pt-3 border-t border-white/10 space-y-3">
+            <div
+              className="pt-3 border-t space-y-3"
+              style={{ borderColor: 'var(--stage-border-subtle)' }}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-black text-slate-200 tracking-wide">
+                <span className="text-xs font-black tracking-wide">
                   {pick({
                     es: `Escuadrón activo (${miembrosActuales.length} jugadores)`,
                     eu: `Talde aktiboa (${miembrosActuales.length} jokalari)`,
@@ -619,8 +629,8 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
 
                 <div className="flex items-center gap-2 flex-wrap">
                   {isTurnTimerActive && (
-                    <div className="inline-flex items-center gap-1.5 bg-slate-800 text-amber-300 border border-slate-700 px-2.5 py-1.5 rounded-xl text-xs font-mono tabular-nums font-bold">
-                      <Clock className="w-3.5 h-3.5 text-amber-400" />
+                    <div className="oculux-stage-subcard inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-mono tabular-nums font-bold">
+                      <Clock className="w-3.5 h-3.5 text-amber-500" />
                       <span>{formatTimer(turnSecondsElapsed)}</span>
                     </div>
                   )}
@@ -628,9 +638,9 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
                   <button
                     type="button"
                     onClick={handleRotateRoles}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-xs transition-all cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-4 active:translate-y-0.5 text-slate-950 font-black text-xs transition-all cursor-pointer whitespace-nowrap"
                   >
-                    <RefreshCw className="w-3.5 h-3.5 text-amber-300" />
+                    <RefreshCw className="w-3.5 h-3.5" />
                     <span>{pick({ es: 'Rotar Roles', eu: 'Rolak Txandakatu', ca: 'Rotar Rols', gl: 'Rotar Roles' })}</span>
                   </button>
 
@@ -640,9 +650,9 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
                       setModalTargetModo(currentModeConfig.modo);
                       setShowTeamSetupModal(true);
                     }}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-xs transition-all cursor-pointer whitespace-nowrap"
+                    className="oculux-stage-option inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl font-bold text-xs cursor-pointer whitespace-nowrap"
                   >
-                    <Users className="w-3.5 h-3.5 text-sky-300" />
+                    <Users className="w-3.5 h-3.5 text-sky-500" />
                     <span>{pick({ es: 'Editar Equipo', eu: 'Taldea Editatu', ca: 'Editar Equip', gl: 'Editar Equipo' })}</span>
                   </button>
 
@@ -650,7 +660,7 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
                     <button
                       type="button"
                       onClick={onOpenCoEvaluation}
-                      className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 text-white font-bold text-xs transition-all shadow-sm cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-800 border-b-4 active:translate-y-0.5 text-white font-black text-xs transition-all shadow-sm cursor-pointer whitespace-nowrap"
                     >
                       <Award className="w-3.5 h-3.5" />
                       <span>{pick({ es: 'Co-evaluar', eu: 'Koebaluatu', ca: 'Coavaluar', gl: 'Coavaliar' })}</span>
@@ -667,23 +677,26 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
                       key={miembro.alumnoId || idx}
                       className={`p-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${
                         isPiloto
-                          ? 'bg-emerald-500/15 border-emerald-400/50 text-white'
-                          : 'bg-slate-900/80 border-slate-700/80 text-slate-200'
+                          ? 'bg-emerald-500/15 border-emerald-500/60'
+                          : 'oculux-stage-subcard'
                       }`}
                     >
                       <span className="text-xl shrink-0">{miembro.rolIcono}</span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                          <span
+                            className="text-[10px] font-bold uppercase tracking-wider truncate"
+                            style={{ color: 'var(--stage-muted)' }}
+                          >
                             {miembro.rolNombre}
                           </span>
                           {isPiloto && (
-                            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 shrink-0">
+                            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-600 text-white shrink-0">
                               Control
                             </span>
                           )}
                         </div>
-                        <div className="font-bold text-xs text-white truncate">
+                        <div className="font-bold text-xs truncate">
                           {miembro.alumnoNombre}
                         </div>
                       </div>

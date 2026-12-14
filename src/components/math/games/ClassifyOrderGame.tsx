@@ -1,8 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { CheckCircle2, RotateCcw, ArrowLeftRight, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  CheckCircle2,
+  RotateCcw,
+  ArrowLeftRight,
+  Sparkles,
+  Move,
+  Hand,
+} from 'lucide-react';
 import type { ClasificacionOrdenConfig, ErrorConceptualTipo } from '../../../data/math/types';
 import { gameAudio, lanzarConfeti } from '../../../utils/gameAudioAndEffects';
 import { useTranslation } from '../../../i18n';
+import {
+  ClassifyVisualToken,
+  ContainerHeaderIcon,
+  resolveClassifyVisual,
+} from './ClassifyVisualToken';
 
 interface ClassifyOrderGameProps {
   config: ClasificacionOrdenConfig;
@@ -12,8 +24,8 @@ interface ClassifyOrderGameProps {
 
 type ClassifyFeedbackState =
   | { kind: 'introClassify' }
+  | { kind: 'wrongDrop' }
   | { kind: 'introOrder' }
-  | { kind: 'incompleteClassify' }
   | { kind: 'perfectClassify'; ok: number; total: number }
   | { kind: 'partialClassify'; ok: number; total: number }
   | { kind: 'perfectOrder'; ok: number; total: number }
@@ -28,64 +40,6 @@ function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
-export const GeometricShapeIcon: React.FC<{ text: string; className?: string }> = ({ text, className = 'w-5 h-5' }) => {
-  const lower = text.toLowerCase();
-  let hasGeo = false;
-  let svgContent = <polygon points="20,4 36,32 4,32" />;
-  let color = 'text-amber-400';
-
-  if (lower.includes('triángulo rectángulo') || lower.includes('triangle rectangle')) {
-    hasGeo = true;
-    svgContent = <polygon points="4,4 4,36 36,36" />;
-    color = 'text-amber-300';
-  } else if (lower.includes('triángulo') || lower.includes('triangle') || lower.includes('hirukia')) {
-    hasGeo = true;
-    svgContent = <polygon points="20,4 36,34 4,34" />;
-    color = 'text-amber-400';
-  } else if (lower.includes('rectángulo') || lower.includes('rectangle') || lower.includes('laukizuzena')) {
-    hasGeo = true;
-    svgContent = <rect x="4" y="10" width="32" height="20" rx="2" />;
-    color = 'text-cyan-400';
-  } else if (lower.includes('cuadrado') || lower.includes('quadrat') || lower.includes('karratua')) {
-    hasGeo = true;
-    svgContent = <rect x="6" y="6" width="28" height="28" rx="2" />;
-    color = 'text-blue-400';
-  } else if (lower.includes('rombo') || lower.includes('rombe') || lower.includes('erronboa')) {
-    hasGeo = true;
-    svgContent = <polygon points="20,4 36,20 20,36 4,20" />;
-    color = 'text-purple-400';
-  } else if (lower.includes('pentágono') || lower.includes('pentàgon') || lower.includes('bostaldekoa')) {
-    hasGeo = true;
-    svgContent = <polygon points="20,4 36,15 30,34 10,34 4,15" />;
-    color = 'text-emerald-400';
-  } else if (lower.includes('hexágono') || lower.includes('hexàgon')) {
-    hasGeo = true;
-    svgContent = <polygon points="13,4 27,4 36,20 27,36 13,36 4,20" />;
-    color = 'text-pink-400';
-  } else if (lower.includes('trapecio') || lower.includes('trapezi') || lower.includes('trapezioa')) {
-    hasGeo = true;
-    svgContent = <polygon points="10,6 30,6 36,32 4,32" />;
-    color = 'text-indigo-400';
-  } else if (lower.includes('círculo') || lower.includes('cercle') || lower.includes('zirkulua')) {
-    hasGeo = true;
-    svgContent = <circle cx="20" cy="20" r="15" />;
-    color = 'text-rose-400';
-  }
-
-  if (!hasGeo) return null;
-
-  return (
-    <svg viewBox="0 0 40 40" className={`${className} ${color} shrink-0 drop-shadow`} aria-hidden="true">
-      {React.cloneElement(svgContent, {
-        fill: 'currentColor',
-        stroke: '#FFFFFF',
-        strokeWidth: '2.5',
-        strokeLinejoin: 'round',
-      })}
-    </svg>
-  );
-};
-
 export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
   config,
   titulo,
@@ -94,7 +48,22 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
   const { t, pick } = useTranslation();
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
   const [assignments, setAssignments] = useState<Record<string, string[]>>({});
+  const [erroredIds, setErroredIds] = useState<string[]>([]);
+  const [shakeElId, setShakeElId] = useState<string | null>(null);
+  const [justDroppedBoxId, setJustDroppedBoxId] = useState<string | null>(null);
+  const [hoveredBoxId, setHoveredBoxId] = useState<string | null>(null);
+  const [dragInfo, setDragInfo] = useState<{ elId: string; x: number; y: number } | null>(null);
   const [checked, setChecked] = useState(false);
+
+  const dragStartRef = useRef<{
+    elId: string;
+    x: number;
+    y: number;
+    active: boolean;
+  } | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
+  const dropBoxTimerRef = useRef<number | null>(null);
+
   const hasMultiContainer = (config.elementos || []).some(
     (el) => (el.contenedoresCorrectosIds?.length ?? 0) > 1
   );
@@ -113,17 +82,24 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
       case 'introClassify':
         return hasMultiContainer
           ? pick({
-              es: 'Una tarjeta puede ir en más de un contenedor (por ejemplo, en Tabla del 5 y Tabla del 10). Arrastra o selecciona y coloca en cada contenedor correspondiente.',
-              eu: 'Txartel bat edukiontzi batean baino gehiagotan joan daiteke (adibidez, 5aren eta 10aren tauletan). Arrastatu edo hautatu eta kokatu dagokion edukiontzi bakoitzean.',
-              ca: 'Una targeta pot anar a més d’un contenidor (per exemple, a Taula del 5 i Taula del 10). Arrossega o selecciona i col·loca a cada contenidor corresponent.',
-              gl: 'Unha tarxeta pode ir en máis dun contedor (por exemplo, en Táboa do 5 e Táboa do 10). Arrastra ou selecciona e coloca en cada contedor correspondente.',
+              es: 'Una ficha puede encajar en más de un contenedor. Arrástrala o tócala y elige cada caja.',
+              eu: 'Fitxa bat edukiontzi batean baino gehiagotan sar daiteke. Arrastatu edo ukitu eta aukeratu kutxa bakoitza.',
+              ca: 'Una fitxa pot encaixar en més d’un contenidor. Arrossega-la o toca-la i tria cada caixa.',
+              gl: 'Unha ficha pode encaixar en máis dun contedor. Arrástraa ou tócaa e elixe cada caixa.',
             })
           : pick({
-              es: 'Arrastra cada tarjeta a su contenedor o selecciona una tarjeta y pulsa el contenedor.',
-              eu: 'Arrastatu txartel bakoitza bere edukiontzira edo hautatu txartel bat eta sakatu edukiontzia.',
-              ca: 'Arrossega cada targeta al seu contenidor o selecciona una targeta i prem el contenidor.',
-              gl: 'Arrastra cada tarxeta ao seu contedor ou selecciona unha tarxeta e preme o contedor.',
+              es: 'Arrastra cada figura a su contenedor o tócala y elige la caja destino.',
+              eu: 'Arrastatu irudi bakoitza bere edukiontzira edo ukitu eta aukeratu kutxa.',
+              ca: 'Arrossega cada figura al seu contenidor o toca-la i tria la caixa destí.',
+              gl: 'Arrastra cada figura ao seu contedor ou tócaa e elixe a caixa destino.',
             });
+      case 'wrongDrop':
+        return pick({
+          es: 'Ese contenedor no coincide. ¡Prueba en otra caja!',
+          eu: 'Edukiontzi hori ez dator bat. Probatu beste kutxa batean!',
+          ca: 'Aquest contenidor no coincideix. Prova en una altra caixa!',
+          gl: 'Ese contedor non coincide. Proba noutra caixa!',
+        });
       case 'introOrder':
         return pick({
           es: 'Ordena los elementos de MENOR (izquierda) a MAYOR (derecha) tocando dos tarjetas para intercambiarlas.',
@@ -131,26 +107,19 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
           ca: 'Ordena els elements de MENOR (esquerra) a MAJOR (dreta) tocant dues targetes per intercanviar-les.',
           gl: 'Ordena os elementos de MENOR (esquerda) a MAIOR (dereita) tocando dúas tarxetas para intercambialas.',
         });
-      case 'incompleteClassify':
-        return pick({
-          es: 'Clasifica todas las tarjetas en los contenedores antes de comprobar.',
-          eu: 'Sailkatu txartel guztiak edukiontzietan egiaztatu aurretik.',
-          ca: 'Classifica totes les targetes als contenidors abans de comprovar.',
-          gl: 'Clasifica todas as tarxetas nos contedores antes de comprobar.',
-        });
       case 'perfectClassify':
         return pick({
-          es: `¡Clasificación perfecta (${feedbackState.ok}/${feedbackState.total})!`,
-          eu: `Sailkapen bikaina (${feedbackState.ok}/${feedbackState.total})!`,
-          ca: `Classificació perfecta (${feedbackState.ok}/${feedbackState.total})!`,
-          gl: `Clasificación perfecta (${feedbackState.ok}/${feedbackState.total})!`,
+          es: `¡Clasificación perfecta a la primera (${feedbackState.ok}/${feedbackState.total})!`,
+          eu: `Sailkapen bikaina lehenengoan (${feedbackState.ok}/${feedbackState.total})!`,
+          ca: `Classificació perfecta a la primera (${feedbackState.ok}/${feedbackState.total})!`,
+          gl: `Clasificación perfecta á primeira (${feedbackState.ok}/${feedbackState.total})!`,
         });
       case 'partialClassify':
         return pick({
-          es: `Has acertado ${feedbackState.ok} de ${feedbackState.total}. Revisa las tarjetas marcadas en rojo.`,
-          eu: `${feedbackState.ok}/${feedbackState.total} asmatu dituzu. Berrikusi gorriz markatutako txartelak.`,
-          ca: `Has encertat ${feedbackState.ok} de ${feedbackState.total}. Revisa les targetes marcades en vermell.`,
-          gl: `Acertaches ${feedbackState.ok} de ${feedbackState.total}. Revisa as tarxetas marcadas en vermello.`,
+          es: `¡Completado! Acertaste ${feedbackState.ok} de ${feedbackState.total} al primer intento.`,
+          eu: `Osatuta! ${feedbackState.ok}/${feedbackState.total} asmatu dituzu lehen saiakeran.`,
+          ca: `Completat! Has encertat ${feedbackState.ok} de ${feedbackState.total} al primer intent.`,
+          gl: `Completado! Acertaches ${feedbackState.ok} de ${feedbackState.total} ao primeiro intento.`,
         });
       case 'perfectOrder':
         return pick({
@@ -173,6 +142,12 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
     setChecked(false);
     setSelectedElementId(null);
     setAssignments({});
+    setErroredIds([]);
+    setShakeElId(null);
+    setJustDroppedBoxId(null);
+    setHoveredBoxId(null);
+    setDragInfo(null);
+    dragStartRef.current = null;
     setSwapFirstIdx(null);
     if (config.subtipo === 'clasificar_contenedores') {
       setFeedbackState({ kind: 'introClassify' });
@@ -185,54 +160,140 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
 
   useEffect(() => {
     initGame();
+    return () => {
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      if (dropBoxTimerRef.current) window.clearTimeout(dropBoxTimerRef.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [titulo, config]);
 
-  const handleAssignToContainer = (elId: string, containerId: string) => {
+  const handleDropIntoContainer = (elId: string, containerId: string) => {
     if (checked) return;
-    gameAudio.playPop();
-    setAssignments((prev) => {
-      const current = prev[elId] || [];
-      if (!hasMultiContainer) {
-        return { ...prev, [elId]: [containerId] };
-      }
-      if (current.includes(containerId)) return prev;
-      return { ...prev, [elId]: [...current, containerId] };
-    });
-    setSelectedElementId(null);
-  };
-
-  const handleCheckClassify = () => {
     const elements = config.elementos || [];
-    const allHaveAtLeastOne = elements.every((el) => (assignments[el.id]?.length ?? 0) > 0);
-    if (!allHaveAtLeastOne) {
+    const el = elements.find((item) => item.id === elId);
+    if (!el) return;
+
+    const expectedIds =
+      el.contenedoresCorrectosIds && el.contenedoresCorrectosIds.length > 0
+        ? el.contenedoresCorrectosIds
+        : [el.contenedorCorrectoId];
+
+    if (!expectedIds.includes(containerId)) {
       gameAudio.playError();
-      setFeedbackState({ kind: 'incompleteClassify' });
+      setErroredIds((prev) => (prev.includes(elId) ? prev : [...prev, elId]));
+      setShakeElId(elId);
+      setFeedbackState({ kind: 'wrongDrop' });
+      setSelectedElementId(null);
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => {
+        setShakeElId((cur) => (cur === elId ? null : cur));
+      }, 480);
       return;
     }
-    let ok = 0;
-    elements.forEach((el) => {
-      const expected = [...(el.contenedoresCorrectosIds?.length ? el.contenedoresCorrectosIds : [el.contenedorCorrectoId])].sort();
-      const chosen = [...(assignments[el.id] || [])].sort();
-      if (expected.length === chosen.length && expected.every((v, i) => v === chosen[i])) {
-        ok++;
-      }
+
+    const existingForEl = assignments[elId] || [];
+    if (existingForEl.includes(containerId)) {
+      gameAudio.playPop();
+      setSelectedElementId(null);
+      return;
+    }
+
+    const nextAssignments: Record<string, string[]> = {
+      ...assignments,
+      [elId]: [...existingForEl, containerId],
+    };
+    setAssignments(nextAssignments);
+    setSelectedElementId(null);
+    setJustDroppedBoxId(containerId);
+    if (dropBoxTimerRef.current) window.clearTimeout(dropBoxTimerRef.current);
+    dropBoxTimerRef.current = window.setTimeout(() => {
+      setJustDroppedBoxId((cur) => (cur === containerId ? null : cur));
+    }, 450);
+
+    const allPlaced = elements.every((item) => {
+      const exp =
+        item.contenedoresCorrectosIds && item.contenedoresCorrectosIds.length > 0
+          ? item.contenedoresCorrectosIds
+          : [item.contenedorCorrectoId];
+      const cur = nextAssignments[item.id] || [];
+      return exp.every((cid) => cur.includes(cid));
     });
-    setChecked(true);
-    if (ok === elements.length) {
+
+    if (allPlaced) {
       gameAudio.playSuccess();
       lanzarConfeti();
-      setFeedbackState({ kind: 'perfectClassify', ok, total: elements.length });
+      setChecked(true);
+      const okCount = elements.filter((item) => !erroredIds.includes(item.id)).length;
+      setFeedbackState({
+        kind: okCount === elements.length ? 'perfectClassify' : 'partialClassify',
+        ok: okCount,
+        total: elements.length,
+      });
+      onComplete({
+        aciertos: okCount,
+        total: Math.max(1, elements.length),
+        errores: okCount < elements.length ? ['estimacion'] : [],
+      });
     } else {
-      gameAudio.playError();
-      setFeedbackState({ kind: 'partialClassify', ok, total: elements.length });
+      gameAudio.playPop();
+      setFeedbackState({ kind: 'introClassify' });
     }
-    onComplete({
-      aciertos: ok,
-      total: Math.max(1, elements.length),
-      errores: ok < elements.length ? ['estimacion'] : [],
-    });
   };
+
+  // Pointer drag lifecycle for smooth touch/tablet/PDI & mouse drag
+  useEffect(() => {
+    if (config.subtipo !== 'clasificar_contenedores') return;
+
+    const findDropContainerAt = (clientX: number, clientY: number): string | null => {
+      const elements = document.elementsFromPoint(clientX, clientY);
+      for (const node of elements) {
+        const boxId = (node as HTMLElement).dataset?.sandboxBoxId;
+        if (boxId) return boxId;
+      }
+      return null;
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const start = dragStartRef.current;
+      if (!start) return;
+      const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      if (!start.active && dist > 8) {
+        start.active = true;
+      }
+      if (start.active) {
+        setDragInfo({ elId: start.elId, x: e.clientX, y: e.clientY });
+        setHoveredBoxId(findDropContainerAt(e.clientX, e.clientY));
+      }
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      const start = dragStartRef.current;
+      if (!start) return;
+      const { elId, active: wasDragging } = start;
+      dragStartRef.current = null;
+      setDragInfo(null);
+
+      if (wasDragging) {
+        const targetId = findDropContainerAt(e.clientX, e.clientY);
+        setHoveredBoxId(null);
+        if (targetId) {
+          handleDropIntoContainer(elId, targetId);
+        }
+      } else if (!checked) {
+        gameAudio.playPop();
+        setSelectedElementId((prev) => (prev === elId ? null : elId));
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    };
+  });
 
   const handleTapSlot = (idx: number) => {
     if (checked) return;
@@ -275,17 +336,33 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
     });
   };
 
+  const remainingItems = (config.elementos || []).filter((el) => {
+    const expected =
+      el.contenedoresCorrectosIds && el.contenedoresCorrectosIds.length > 0
+        ? el.contenedoresCorrectosIds
+        : [el.contenedorCorrectoId];
+    const placed = assignments[el.id] || [];
+    return !expected.every((cid) => placed.includes(cid));
+  });
+
+  const activeDragItem = dragInfo
+    ? (config.elementos || []).find((el) => el.id === dragInfo.elId)
+    : null;
+
   return (
-    <div className="bg-slate-900 border border-teal-500/40 rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 text-white flex-1 min-h-0 h-full flex flex-col justify-between gap-2 sm:gap-4 shadow-xl">
+    <div className="oculux-stage-card p-2.5 sm:p-5 flex-1 min-h-0 h-full flex flex-col justify-between gap-2 sm:gap-4 select-none overflow-hidden">
       <div className="flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
-          <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-teal-300 block truncate">
+          <span
+            className="text-[11px] sm:text-xs font-black uppercase tracking-wider block truncate"
+            style={{ color: 'var(--stage-accent)' }}
+          >
             {config.subtipo === 'clasificar_contenedores'
               ? pick({
-                  es: 'Clasificación en Contenedores',
-                  eu: 'Edukiontzietan sailkatzea',
-                  ca: 'Classificació en contenidors',
-                  gl: 'Clasificación en contedores',
+                  es: 'Clasificación Visual por Contenedores',
+                  eu: 'Edukiontzietan Sailkapen Bisuala',
+                  ca: 'Classificació Visual per Contenidors',
+                  gl: 'Clasificación Visual por Contedores',
                 })
               : pick({
                   es: 'Ordenación en la Recta Numérica',
@@ -294,83 +371,150 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
                   gl: 'Ordenación na recta numérica',
                 })}
           </span>
-          <h3 className="hidden sm:block text-xl font-black font-['Fredoka'] text-white truncate">{titulo}</h3>
+          <h3 className="hidden sm:block text-xl font-black truncate" style={{ color: 'var(--stage-text)' }}>
+            {titulo}
+          </h3>
         </div>
         <button
           type="button"
           onClick={initGame}
-          className="min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="oculux-stage-option min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 py-1 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{pick({ es: 'Reiniciar', eu: 'Berrabiarazi', ca: 'Reiniciar', gl: 'Reiniciar' })}</span>
+          <span className="hidden sm:inline">
+            {pick({ es: 'Reiniciar', eu: 'Berrabiarazi', ca: 'Reiniciar', gl: 'Reiniciar' })}
+          </span>
         </button>
       </div>
 
       {config.subtipo === 'clasificar_contenedores' ? (
-        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2 sm:gap-4">
-          {/* Banco de tarjetas sin asignar */}
-          <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-2.5 sm:p-4 shrink-0">
-            <span className="text-[11px] sm:text-xs font-bold text-slate-400 block mb-1.5 sm:mb-2">
-              {pick({
-                es: 'Tarjetas por clasificar:',
-                eu: 'Sailkatzeko txartelak:',
-                ca: 'Targetes per classificar:',
-                gl: 'Tarxetas por clasificar:',
-              })}
-            </span>
-            <div className="flex flex-wrap gap-1.5 sm:gap-2.5">
-              {(config.elementos || [])
-                .filter((el) => hasMultiContainer || (assignments[el.id]?.length ?? 0) === 0)
-                .map((el) => {
-                  const isSel = selectedElementId === el.id;
-                  const countPlaced = assignments[el.id]?.length ?? 0;
-                  return (
-                    <button
-                      key={el.id}
-                      type="button"
-                      draggable
-                      onDragStart={(e) => e.dataTransfer.setData('text/plain', el.id)}
-                      onClick={() => {
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 sm:gap-4">
+          {/* Banco superior de fichas manipulativas 100% visuales */}
+          <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-4 shrink-0">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span
+                className="text-[11px] sm:text-xs font-bold flex items-center gap-1.5"
+                style={{ color: 'var(--stage-muted)' }}
+              >
+                {selectedElementId ? (
+                  <>
+                    <Hand className="w-3.5 h-3.5 text-amber-500" />
+                    <span className="text-amber-500">
+                      {pick({
+                        es: 'Ahora toca el contenedor donde encaja',
+                        eu: 'Orain ukitu dagokion edukiontzia',
+                        ca: 'Ara toca el contenidor on encaixa',
+                        gl: 'Agora toca o contedor onde encaixa',
+                      })}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Move className="w-3.5 h-3.5" style={{ color: 'var(--stage-accent)' }} />
+                    <span>
+                      {pick({
+                        es: 'Arrastra cada ficha a su contenedor',
+                        eu: 'Arrastatu fitxa bakoitza bere edukiontzira',
+                        ca: 'Arrossega cada fitxa al seu contenidor',
+                        gl: 'Arrastra cada ficha ao seu contedor',
+                      })}
+                    </span>
+                  </>
+                )}
+              </span>
+              <span
+                className="text-[11px] font-mono font-bold tabular-nums"
+                style={{ color: 'var(--stage-muted)' }}
+              >
+                {(config.elementos?.length ?? 0) - remainingItems.length}/{config.elementos?.length ?? 0}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3">
+              {remainingItems.map((el) => {
+                const isSel = selectedElementId === el.id;
+                const isShaking = shakeElId === el.id;
+                const isBeingDragged = dragInfo?.elId === el.id;
+                const resolved = resolveClassifyVisual(el.texto);
+                const expectedCount =
+                  el.contenedoresCorrectosIds && el.contenedoresCorrectosIds.length > 0
+                    ? el.contenedoresCorrectosIds.length
+                    : 1;
+                const placedCount = assignments[el.id]?.length ?? 0;
+
+                return (
+                  <button
+                    key={el.id}
+                    type="button"
+                    aria-label={
+                      resolved.isPureVisual
+                        ? pick({
+                            es: 'Figura visual para clasificar',
+                            eu: 'Sailkatzeko irudi bisuala',
+                            ca: 'Figura visual per classificar',
+                            gl: 'Figura visual para clasificar',
+                          })
+                        : el.texto
+                    }
+                    onKeyDown={(e) => {
+                      if ((e.key === 'Enter' || e.key === ' ') && !checked) {
+                        e.preventDefault();
                         gameAudio.playPop();
                         setSelectedElementId(isSel ? null : el.id);
-                      }}
-                      className={`min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-4 py-1 sm:py-2 rounded-xl font-black text-xs sm:text-sm border-2 transition-all cursor-grab active:cursor-grabbing flex items-center gap-2 ${
-                        isSel
-                          ? 'bg-amber-400 border-white text-slate-950 scale-105'
-                          : countPlaced > 0
-                          ? 'bg-indigo-950/60 hover:bg-slate-700 border-indigo-400/60 text-indigo-100'
-                          : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-white'
-                      }`}
-                    >
-                      <GeometricShapeIcon text={el.texto} className="w-5 h-5 sm:w-6 sm:h-6" />
-                      <span>{el.texto}</span>
-                      {hasMultiContainer && countPlaced > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/40 text-indigo-100">
-                          {countPlaced}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              {!hasMultiContainer &&
-                (config.elementos || []).every((el) => (assignments[el.id]?.length ?? 0) > 0) && (
-                <span className="text-[11px] sm:text-xs font-bold text-emerald-300">
-                  {pick({
-                    es: 'Todas las tarjetas colocadas. ¡Pulsa Comprobar!',
-                    eu: 'Txartel guztiak kokatuta. Sakatu Egiaztatu!',
-                    ca: 'Totes les targetes col·locades. Prem Comprovar!',
-                    gl: 'Todas as tarxetas colocadas. Preme Comprobar!',
-                  })}
-                </span>
+                      }
+                    }}
+                    onPointerDown={(e) => {
+                      if (checked) return;
+                      dragStartRef.current = {
+                        elId: el.id,
+                        x: e.clientX,
+                        y: e.clientY,
+                        active: false,
+                      };
+                    }}
+                    className={`oculux-stage-option touch-none min-h-[68px] min-w-[74px] sm:min-h-[82px] sm:min-w-[88px] px-3 py-2 rounded-2xl cursor-grab active:cursor-grabbing flex flex-col items-center justify-center gap-1 ${
+                      isShaking
+                        ? 'oculux-error-shake !border-rose-500 ring-4 ring-rose-500/30'
+                        : isSel
+                        ? '!border-amber-400 ring-4 ring-amber-400/35 scale-105'
+                        : isBeingDragged
+                        ? 'opacity-30 border-dashed'
+                        : ''
+                    }`}
+                  >
+                    <ClassifyVisualToken itemTexto={el.texto} size="md" />
+                    {hasMultiContainer && expectedCount > 1 && (
+                      <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/40">
+                        {placedCount}/{expectedCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              {remainingItems.length === 0 && (
+                <div className="w-full py-2 flex items-center justify-center gap-2 text-emerald-500 font-black text-xs sm:text-sm">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>
+                    {pick({
+                      es: '¡Todas las fichas clasificadas en sus contenedores!',
+                      eu: 'Fitxa guztiak beren edukiontzietan sailkatuta!',
+                      ca: 'Totes les fitxes classificades als seus contenidors!',
+                      gl: 'Todas as fichas clasificadas nos seus contedores!',
+                    })}
+                  </span>
+                </div>
               )}
             </div>
           </div>
 
-          {/* Contenedores */}
+          {/* Zona inferior: Contenedores reales con borde discontinuo y miniaturas apiladas */}
           <div
-            className={`grid gap-2 sm:gap-3 flex-1 min-h-0 ${
+            className={`grid gap-2.5 sm:gap-3.5 flex-1 min-h-0 ${
               (config.contenedores?.length ?? 0) === 2
                 ? 'grid-cols-2'
+                : (config.contenedores?.length ?? 0) === 4
+                ? 'grid-cols-2 lg:grid-cols-4'
                 : 'grid-cols-1 sm:grid-cols-3'
             }`}
           >
@@ -378,104 +522,105 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
               const itemsHere = (config.elementos || []).filter((el) =>
                 (assignments[el.id] || []).includes(cont.id)
               );
+              const isHovered = hoveredBoxId === cont.id;
+              const isJustDropped = justDroppedBoxId === cont.id;
+
               return (
-                <div
+                <button
                   key={cont.id}
-                  onDragOver={(e) => e.preventDefault()}
+                  type="button"
+                  data-sandbox-box-id={cont.id}
+                  onClick={() => {
+                    if (dragInfo || checked) return;
+                    if (selectedElementId) {
+                      handleDropIntoContainer(selectedElementId, cont.id);
+                    } else if (!hasMultiContainer && remainingItems.length === 1) {
+                      handleDropIntoContainer(remainingItems[0].id, cont.id);
+                    }
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setHoveredBoxId(cont.id);
+                  }}
+                  onDragLeave={() => {
+                    setHoveredBoxId((prev) => (prev === cont.id ? null : prev));
+                  }}
                   onDrop={(e) => {
                     e.preventDefault();
+                    setHoveredBoxId(null);
                     const elId = e.dataTransfer.getData('text/plain');
-                    if (elId) handleAssignToContainer(elId, cont.id);
+                    if (elId) handleDropIntoContainer(elId, cont.id);
                   }}
-                  onClick={() => {
-                    if (selectedElementId) handleAssignToContainer(selectedElementId, cont.id);
-                  }}
-                  className={`min-h-[76px] sm:min-h-[150px] rounded-2xl p-2.5 sm:p-4 border-2 transition-all flex flex-col justify-between ${
-                    selectedElementId
-                      ? 'bg-slate-900 border-amber-400/70 hover:bg-slate-800 cursor-pointer'
-                      : 'bg-slate-950/90 border-slate-700'
+                  className={`oculux-stage-subcard text-left rounded-2xl p-3 sm:p-4 border-2 border-dashed transition-all duration-150 flex flex-col justify-between min-h-[100px] sm:min-h-[148px] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 ${
+                    isJustDropped
+                      ? 'oculux-success-flash !border-solid !border-emerald-500 bg-emerald-500/12 scale-[1.02]'
+                      : isHovered
+                      ? '!border-emerald-500 bg-emerald-500/12 scale-[1.03]'
+                      : selectedElementId
+                      ? '!border-amber-400 hover:scale-[1.01]'
+                      : 'hover:!border-sky-400'
                   }`}
                 >
-                  <div>
-                    <div className="font-black text-xs sm:text-sm text-teal-300">{cont.etiqueta}</div>
-                    <div className="hidden sm:block text-[11px] text-slate-400 mt-0.5">{cont.descripcion}</div>
+                  <div className="flex items-start gap-2.5 w-full pointer-events-none">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">
+                      <ContainerHeaderIcon
+                        containerId={cont.id}
+                        label={cont.etiqueta}
+                        className="w-6 h-6"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-black text-xs sm:text-sm leading-tight" style={{ color: 'var(--stage-text)' }}>
+                        {cont.etiqueta}
+                      </div>
+                      {cont.descripcion && (
+                        <div className="hidden sm:block text-[11px] mt-0.5 leading-snug" style={{ color: 'var(--stage-muted)' }}>
+                          {cont.descripcion}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-1.5 sm:mt-3">
-                    {itemsHere.map((item) => {
-                      const expectedIds = item.contenedoresCorrectosIds?.length
-                        ? item.contenedoresCorrectosIds
-                        : [item.contenedorCorrectoId];
-                      const chosenIds = assignments[item.id] || [];
-                      const isOk =
-                        expectedIds.includes(cont.id) &&
-                        expectedIds.length === chosenIds.length &&
-                        expectedIds.every((id) => chosenIds.includes(id));
-                      return (
-                        <button
+
+                  {/* Pila visual interior de figuras acertadas */}
+                  <div
+                    className="mt-2.5 pt-2 border-t w-full flex flex-wrap items-center gap-1.5 min-h-[42px] pointer-events-none"
+                    style={{ borderColor: 'var(--stage-border-subtle)' }}
+                  >
+                    {itemsHere.length === 0 ? (
+                      <span className="text-[11px] font-semibold" style={{ color: 'var(--stage-muted)' }}>
+                        {pick({
+                          es: 'Suelta aquí',
+                          eu: 'Askatu hemen',
+                          ca: 'Deixa anar aquí',
+                          gl: 'Solta aquí',
+                        })}
+                      </span>
+                    ) : (
+                      itemsHere.map((item) => (
+                        <div
                           key={item.id}
-                          type="button"
-                          disabled={checked}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (checked) return;
-                            setAssignments((prev) => {
-                              const nextList = (prev[item.id] || []).filter((cid) => cid !== cont.id);
-                              const next = { ...prev };
-                              if (nextList.length === 0) {
-                                delete next[item.id];
-                              } else {
-                                next[item.id] = nextList;
-                              }
-                              return next;
-                            });
-                          }}
-                          className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border cursor-pointer ${
-                            checked
-                              ? isOk
-                                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                                : 'bg-rose-500/20 border-rose-400 text-rose-200'
-                              : 'bg-indigo-600/30 border-indigo-400/50 text-white hover:bg-rose-500/20'
-                          }`}
+                          className="oculux-drop-pop rounded-lg bg-emerald-500/12 border border-emerald-500/45 p-1 flex items-center justify-center"
                         >
-                          <span className="flex items-center gap-1.5">
-                            <GeometricShapeIcon text={item.texto} className="w-4 h-4 sm:w-5 sm:h-5" />
-                            <span>{item.texto} {!checked && '×'}</span>
-                          </span>
-                        </button>
-                      );
-                    })}
+                          <ClassifyVisualToken itemTexto={item.texto} size="mini" />
+                        </div>
+                      ))
+                    )}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
-
-          <button
-            type="button"
-            disabled={checked}
-            onClick={handleCheckClassify}
-            className="w-full min-h-[42px] sm:min-h-[46px] rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>
-              {pick({
-                es: 'Comprobar Clasificación',
-                eu: 'Sailkapena Egiaztatu',
-                ca: 'Comprovar Classificació',
-                gl: 'Comprobar Clasificación',
-              })}
-            </span>
-          </button>
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col justify-between gap-2 sm:gap-4">
           {/* Recta numérica interactiva */}
-          <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 sm:p-5 space-y-2.5 sm:space-y-4">
-            <div className="flex items-center justify-between text-[11px] sm:text-xs font-black text-amber-300 tabular-nums gap-2">
+          <div className="oculux-stage-subcard rounded-2xl p-3 sm:p-5 space-y-2.5 sm:space-y-4">
+            <div className="flex items-center justify-between text-[11px] sm:text-xs font-black tabular-nums gap-2" style={{ color: 'var(--stage-accent)' }}>
               <span>
-                ◀ {pick({ es: 'Menor', eu: 'Txikiena', ca: 'Menor', gl: 'Menor' })} ({config.etiquetaMin ?? config.rectaMin})
+                ◀ {pick({ es: 'Menor', eu: 'Txikiena', ca: 'Menor', gl: 'Menor' })} (
+                {config.etiquetaMin ?? config.rectaMin})
               </span>
-              <span className="hidden sm:flex text-slate-400 font-semibold items-center gap-1">
+              <span className="hidden sm:flex font-semibold items-center gap-1" style={{ color: 'var(--stage-muted)' }}>
                 <ArrowLeftRight className="w-3.5 h-3.5" />{' '}
                 {pick({
                   es: 'Toca dos fichas para intercambiar su posición',
@@ -485,7 +630,8 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
                 })}
               </span>
               <span>
-                {pick({ es: 'Mayor', eu: 'Handiena', ca: 'Major', gl: 'Maior' })} ({config.etiquetaMax ?? config.rectaMax}) ▶
+                {pick({ es: 'Mayor', eu: 'Handiena', ca: 'Major', gl: 'Maior' })} (
+                {config.etiquetaMax ?? config.rectaMax}) ▶
               </span>
             </div>
 
@@ -504,17 +650,17 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
                       type="button"
                       disabled={checked}
                       onClick={() => handleTapSlot(idx)}
-                      className={`min-h-[50px] sm:min-h-[68px] p-2 sm:p-3 rounded-xl sm:rounded-2xl border-2 font-black text-sm sm:text-base font-mono tabular-nums transition-all flex flex-col items-center justify-center cursor-pointer ${
+                      className={`oculux-stage-option min-h-[50px] sm:min-h-[68px] p-2 sm:p-3 rounded-xl sm:rounded-2xl font-black text-sm sm:text-base font-mono tabular-nums flex flex-col items-center justify-center cursor-pointer ${
                         checked
                           ? isOk
-                            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                            : 'bg-rose-500/20 border-rose-400 text-rose-200'
+                            ? 'oculux-success-flash !bg-emerald-500/20 !border-emerald-500 !text-emerald-600'
+                            : 'oculux-error-shake !bg-rose-500/20 !border-rose-500 !text-rose-500'
                           : isSelected
-                          ? 'bg-amber-400 border-white text-slate-950 scale-105 shadow-lg'
-                          : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-white'
+                          ? '!bg-amber-400 !border-amber-600 !text-slate-950 scale-105'
+                          : ''
                       }`}
                     >
-                      <span className="text-[10px] font-bold text-slate-400 mb-0.5">
+                      <span className="text-[10px] font-bold opacity-70 mb-0.5">
                         #{idx + 1}
                       </span>
                       <span>{item.etiqueta}</span>
@@ -529,7 +675,7 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
             type="button"
             disabled={checked}
             onClick={handleCheckOrder}
-            className="w-full min-h-[42px] sm:min-h-[46px] rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0"
+            className="w-full min-h-[44px] sm:min-h-[48px] rounded-xl sm:rounded-2xl bg-emerald-500 hover:bg-emerald-400 border border-emerald-700 border-b-4 active:translate-y-0.5 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 transition-transform"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{t('games.classify.checkOrder')}</span>
@@ -537,10 +683,20 @@ export const ClassifyOrderGame: React.FC<ClassifyOrderGameProps> = ({
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-slate-200 bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2 sm:px-4 sm:py-3 shrink-0">
-        <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+      <div className="oculux-stage-subcard flex items-center gap-2 text-[11px] sm:text-xs font-semibold rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 shrink-0">
+        <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
         <span className="line-clamp-2">{renderFeedback()}</span>
       </div>
+
+      {/* Fantasma flotante al arrastrar con ratón/dedo/stylus */}
+      {dragInfo && activeDragItem && (
+        <div
+          className="oculux-stage-card fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2 border-2 border-sky-400 p-2.5 scale-105"
+          style={{ left: dragInfo.x, top: dragInfo.y }}
+        >
+          <ClassifyVisualToken itemTexto={activeDragItem.texto} size="md" />
+        </div>
+      )}
     </div>
   );
 };

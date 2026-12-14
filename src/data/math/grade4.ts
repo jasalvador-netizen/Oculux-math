@@ -127,9 +127,9 @@ export const GRADE_4_MATH: GradeMathCurriculum = {
       clasificacionOrden: {
         subtipo: 'clasificar_contenedores',
         contenedores: [
-          { id: 'tri_l', etiqueta: 'Triángulos (según lados)', descripcion: 'Equilátero, isósceles, escaleno' },
+          { id: 'tri_l', etiqueta: '3 lados', descripcion: 'Tres vértices y tres lados' },
           { id: 'par', etiqueta: 'Paralelogramos', descripcion: 'Lados opuestos paralelos 2 a 2' },
-          { id: 'nopar', etiqueta: 'No Paralelogramos', descripcion: 'Trapecio y trapezoide' },
+          { id: 'nopar', etiqueta: 'No paralelogramos', descripcion: 'Sin dos pares de lados paralelos' },
         ],
         elementos: [
           { id: 'fg1', texto: 'Romboide', contenedorCorrectoId: 'par' },

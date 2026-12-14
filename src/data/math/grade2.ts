@@ -164,9 +164,9 @@ export const GRADE_2_MATH: GradeMathCurriculum = {
       clasificacionOrden: {
         subtipo: 'clasificar_contenedores',
         contenedores: [
-          { id: 'tri', etiqueta: '3 Lados (Triángulos)', descripcion: '3 vértices' },
-          { id: 'cua', etiqueta: '4 Lados (Cuadriláteros)', descripcion: '4 vértices' },
-          { id: 'pen', etiqueta: '5 o más Lados', descripcion: 'Pentágonos y hexágonos' },
+          { id: 'tri', etiqueta: '3 lados', descripcion: '3 vértices' },
+          { id: 'cua', etiqueta: '4 lados', descripcion: '4 vértices' },
+          { id: 'pen', etiqueta: '5 o más lados', descripcion: '5 o más vértices' },
         ],
         elementos: [
           { id: 'g1', texto: 'Triángulo equilátero', contenedorCorrectoId: 'tri' },

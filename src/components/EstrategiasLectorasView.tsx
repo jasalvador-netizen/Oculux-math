@@ -56,7 +56,7 @@ import {
   Plane,
   Telescope,
 } from 'lucide-react';
-import { useRegisterConsoleControls } from '../context/ConsoleHeaderContext';
+import { useConsoleFullscreen, useRegisterConsoleControls } from '../context/ConsoleHeaderContext';
 import { WorkModeSelector, WorkModeConfig, CoEvaluationModal } from './WorkModeSelector';
 import { WorkbookPrintModal } from './WorkbookPrintModal';
 import { MathTeacherPanel } from './math/MathTeacherPanel';
@@ -70,6 +70,12 @@ import {
   CpaErrorScaffoldCard,
   MasterySummaryCard,
 } from './math/MasterySessionUI';
+import {
+  ChallengeArenaShell,
+  InlineVisualHintCard,
+  useCycle3KeyboardShortcuts,
+  useStageTheme,
+} from './math/ChallengeArenaShell';
 import {
   getIdealMissions,
   normalizeCursoPrimaria,
@@ -466,11 +472,17 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
 
   const [vistaDocente, setVistaDocente] = useState<boolean>(false);
   const [activeHelperTool, setActiveHelperTool] = useState<'none' | 'base10' | 'recta' | 'geometria'>('none');
+  const [idealStep, setIdealStep] = useState<'datos' | 'dibujo' | 'esquema' | 'operacion'>('datos');
+  const [visualHintManual, setVisualHintManual] = useState<boolean>(false);
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
   const [showCoEvalModal, setShowCoEvalModal] = useState<boolean>(false);
   const [progressTick, setProgressTick] = useState<number>(0);
   const startTimeRef = useRef<number>(Date.now());
   const recordedRef = useRef<boolean>(false);
+
+  const { activeCycle, isDarkStage } = useStageTheme(cursoNorm);
+  const inExecution = vista === 'taller' && !(vistaDocente && isDocente);
+  useConsoleFullscreen(inExecution);
 
   const [workModeConfig, setWorkModeConfig] = useState<WorkModeConfig>(() => ({
     modo: 'individual',
@@ -551,6 +563,8 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
     setSelectedDrawing(null);
     setSelectedEsquema(null);
     setOperacionIdx(null);
+    setIdealStep('datos');
+    setVisualHintManual(false);
     setSubmitted(false);
     setValidationMsg(null);
   };
@@ -580,6 +594,22 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
     setSession((prev) => (prev ? requestMissionVisualHint(prev) : prev));
   };
 
+  const isVisualHintOpen = Boolean(
+    session &&
+      !session.completed &&
+      (visualHintManual ||
+        session.adaptive.scaffoldingLevel === 1 ||
+        session.adaptive.currentHintUsed)
+  );
+
+  const handleToggleVisualHint = () => {
+    if (!session || session.completed) return;
+    if (!session.adaptive.currentHintUsed && session.adaptive.scaffoldingLevel !== 1 && !submitted) {
+      handleRequestHint();
+    }
+    setVisualHintManual((v) => !v);
+  };
+
   const toggleChip = (chip: string) => {
     if (submitted) return;
     gameAudio.playPop();
@@ -592,18 +622,8 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
   const handleSubmitIdealChallenge = () => {
     if (!session || !currentEntry || submitted) return;
 
-    if (selectedEsquema === null || operacionIdx === null) {
-      setValidationMsg(
-        pick({
-          es: 'Elige tanto el esquema visual CPA como la operación para resolver el reto.',
-          eu: 'Aukeratu bai CPA ikus-eskema bai eragiketa erronka ebazteko.',
-          ca: 'Tria tant l’esquema visual CPA com l’operació per resoldre el repte.',
-          gl: 'Elixe tanto o esquema visual CPA como a operación para resolver o reto.',
-        })
-      );
-      return;
-    }
     if (activeProblem.faltaDato && shuffledDatoFaltante && datoFaltanteIdx === null) {
+      setIdealStep('datos');
       setValidationMsg(
         pick({
           es: 'Detecta primero qué dato falta en este enunciado.',
@@ -615,12 +635,37 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
       return;
     }
     if (hasDrawingStep && !selectedDrawing) {
+      setIdealStep('dibujo');
       setValidationMsg(
         pick({
           es: 'Señala primero el dibujo correcto del problema.',
           eu: 'Seinalatu lehenik problemaren marrazki egokia.',
           ca: 'Assenyala primer el dibuix correcte del problema.',
           gl: 'Sinala primeiro o debuxo correcto do problema.',
+        })
+      );
+      return;
+    }
+    if (selectedEsquema === null) {
+      setIdealStep('esquema');
+      setValidationMsg(
+        pick({
+          es: 'Elige el esquema visual CPA para modelar el problema.',
+          eu: 'Aukeratu CPA ikus-eskema problema modelatzeko.',
+          ca: 'Tria l’esquema visual CPA per modelar el problema.',
+          gl: 'Elixe o esquema visual CPA para modelar o problema.',
+        })
+      );
+      return;
+    }
+    if (operacionIdx === null) {
+      setIdealStep('operacion');
+      setValidationMsg(
+        pick({
+          es: 'Elige la operación y resultado para resolver el reto.',
+          eu: 'Aukeratu eragiketa eta emaitza erronka ebazteko.',
+          ca: 'Tria l’operació i el resultat per resoldre el repte.',
+          gl: 'Elixe a operación e resultado para resolver o reto.',
         })
       );
       return;
@@ -792,6 +837,546 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
   const summary = session?.completed ? getMissionMasterySummary(session) : null;
   const nextMissionObj = misiones.find((m) => m.numero === activeMission.numero + 1);
 
+  useCycle3KeyboardShortcuts({
+    enabled: Boolean(
+      inExecution &&
+        session &&
+        !session.completed &&
+        activeCycle === 3 &&
+        (idealStep === 'operacion' || submitted)
+    ),
+    optionCount: shuffledOperacion.options.length,
+    answered: submitted,
+    onSelectOption: (idx) => {
+      if (idealStep !== 'operacion' || submitted) return;
+      gameAudio.playPop();
+      setOperacionIdx(idx);
+      setValidationMsg(null);
+    },
+    onNext: handleNextChallenge,
+  });
+
+  if (inExecution) {
+    const idealStepsList: {
+      id: 'datos' | 'dibujo' | 'esquema' | 'operacion';
+      label: string;
+      done: boolean;
+    }[] = [
+      {
+        id: 'datos',
+        label: pick({ es: '1. Datos', eu: '1. Datuak', ca: '1. Dades', gl: '1. Datos' }),
+        done:
+          selectedDataChips.length > 0 &&
+          (!activeProblem.faltaDato || datoFaltanteIdx !== null),
+      },
+      ...(hasDrawingStep
+        ? [
+            {
+              id: 'dibujo' as const,
+              label: pick({ es: 'Dibujo', eu: 'Marrazkia', ca: 'Dibuix', gl: 'Debuxo' }),
+              done: Boolean(selectedDrawing),
+            },
+          ]
+        : []),
+      {
+        id: 'esquema',
+        label: pick({ es: '2. Esquema', eu: '2. Eskema', ca: '2. Esquema', gl: '2. Esquema' }),
+        done: selectedEsquema !== null,
+      },
+      {
+        id: 'operacion',
+        label: pick({ es: '3. Operación', eu: '3. Eragiketa', ca: '3. Operació', gl: '3. Operación' }),
+        done: operacionIdx !== null,
+      },
+    ];
+
+    const currentStepIdx = Math.max(
+      0,
+      idealStepsList.findIndex((st) => st.id === idealStep)
+    );
+    const hasNextStep = currentStepIdx < idealStepsList.length - 1;
+    const scaffoldKind = currentEntry?.challenge.cpaScaffold?.kind;
+    const templateId = currentEntry?.challenge.templateId || '';
+    const smartLineMode: 'saltos' | 'fracciones' =
+      scaffoldKind === 'fraccion' || templateId.includes('frac') ? 'fracciones' : 'saltos';
+    const smartGeoTab: 'plano' | 'espacio' =
+      templateId.includes('volumen') || activeProblem.unidadResultado === 'dm³'
+        ? 'espacio'
+        : 'plano';
+
+    return (
+      <>
+        <ChallengeArenaShell
+          curso={cursoNorm}
+          backLabel={pick({ es: 'Misiones', eu: 'Misioak', ca: 'Missions', gl: 'Misións' })}
+          onBack={() => setVista('mapa')}
+          session={session}
+          extraHudLeft={
+            <span
+              className="hidden lg:inline-flex items-center gap-1.5 text-xs font-extrabold truncate max-w-[200px]"
+              style={{ color: 'var(--stage-text)' }}
+            >
+              <span>
+                M{activeMission.numero} · {activeMission.titulo}
+              </span>
+            </span>
+          }
+          hasVisualHint={Boolean(
+            session && !session.completed && currentEntry?.challenge.cpaScaffold
+          )}
+          isVisualHintOpen={isVisualHintOpen}
+          onToggleVisualHint={handleToggleVisualHint}
+        >
+          {session && !session.completed && currentEntry ? (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 flex-1 min-h-0">
+              {/* ZONA IZQUIERDA: Planteamiento + Herramientas + Apoyo visual */}
+              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <IdealThemeIllustration iconKey={activeProblem.themeIcon} size="sm" />
+                    <div className="min-w-0">
+                      <span
+                        className="text-[11px] font-black uppercase tracking-wider block"
+                        style={{ color: 'var(--stage-accent)' }}
+                      >
+                        {currentEntry.isRetry
+                          ? pick({
+                              es: 'Refuerzo (nuevos datos)',
+                              eu: 'Errefortzua (datu berriak)',
+                              ca: 'Reforç (noves dades)',
+                              gl: 'Reforzo (novos datos)',
+                            })
+                          : `${t('common.mission')} ${activeMission.numero}/12 · #${
+                              session.currentIndex + 1
+                            }`}
+                      </span>
+                      <span
+                        className="text-xs font-bold truncate block"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
+                        {activeMission.contexto}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p
+                    className="font-extrabold leading-snug"
+                    style={{ fontSize: 'clamp(0.95rem, 1.55vw, 1.2rem)' }}
+                  >
+                    {activeProblem.enunciado}
+                  </p>
+
+                  {/* Herramientas manipulativas opcionales compactas */}
+                  <div className="space-y-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          gameAudio.playPop();
+                          setActiveHelperTool((v) => (v === 'base10' ? 'none' : 'base10'));
+                        }}
+                        className={`oculux-stage-option min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                          activeHelperTool === 'base10'
+                            ? 'ring-2 ring-sky-500 border-sky-500'
+                            : ''
+                        }`}
+                      >
+                        <Blocks className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                        <span>{t('mastery.tools.base10')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          gameAudio.playPop();
+                          setActiveHelperTool((v) => (v === 'recta' ? 'none' : 'recta'));
+                        }}
+                        className={`oculux-stage-option min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                          activeHelperTool === 'recta'
+                            ? 'ring-2 ring-indigo-500 border-indigo-500'
+                            : ''
+                        }`}
+                      >
+                        <MoveHorizontal className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                        <span>{glossary.rectaOperaciones.rectaNumerica}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          gameAudio.playPop();
+                          setActiveHelperTool((v) => (v === 'geometria' ? 'none' : 'geometria'));
+                        }}
+                        className={`oculux-stage-option min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                          activeHelperTool === 'geometria'
+                            ? 'ring-2 ring-emerald-500 border-emerald-500'
+                            : ''
+                        }`}
+                      >
+                        <Grid className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <span>{t('mastery.tools.geometrySpace')}</span>
+                      </button>
+                    </div>
+
+                    {activeHelperTool !== 'none' && (
+                      <div className="rounded-xl bg-slate-950 p-2 border border-slate-800 text-white">
+                        {activeHelperTool === 'base10' && (
+                          <Base10Workbench resetKey={seedBase} />
+                        )}
+                        {activeHelperTool === 'recta' && (
+                          <NumberLineWorkbench
+                            resetKey={seedBase}
+                            initialMode={smartLineMode}
+                          />
+                        )}
+                        {activeHelperTool === 'geometria' && (
+                          <GeometrySpaceWorkbench
+                            resetKey={seedBase}
+                            initialTab={smartGeoTab}
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <InlineVisualHintCard
+                  open={isVisualHintOpen}
+                  scaffold={currentEntry.challenge.cpaScaffold}
+                  onClose={() => setVisualHintManual(false)}
+                />
+              </div>
+
+              {/* ZONA DERECHA: Pasos IDEAL interactivos + Comprobación / Feedback */}
+              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0">
+                {/* Selector de pasos compacto */}
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {idealStepsList.map((st) => {
+                    const isActive = idealStep === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => {
+                          gameAudio.playPop();
+                          setIdealStep(st.id);
+                        }}
+                        className={`oculux-stage-option min-h-[34px] px-3 py-1 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                          isActive
+                            ? 'ring-2 ring-sky-500 border-sky-500 bg-sky-500/15'
+                            : st.done
+                            ? 'border-emerald-500/70 bg-emerald-500/10'
+                            : ''
+                        }`}
+                      >
+                        {st.done && (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        )}
+                        <span>{st.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Cuerpo del paso activo */}
+                <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-3 flex flex-col justify-center">
+                  {idealStep === 'datos' && (
+                    <div className="space-y-3">
+                      <div
+                        className="text-xs font-black uppercase tracking-wider"
+                        style={{ color: 'var(--stage-accent)' }}
+                      >
+                        1.{' '}
+                        {pick({
+                          es: 'Identifica los datos REALES (descarta los intrusos)',
+                          eu: 'Identifikatu BENETAKO datuak (baztertu arrotzak)',
+                          ca: 'Identifica les dades REALS (descarta les intruses)',
+                          gl: 'Identifica os datos REAIS (descarta os intrusos)',
+                        })}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {mixedDataChips.map((chip) => {
+                          const active = selectedDataChips.includes(chip);
+                          return (
+                            <button
+                              key={chip}
+                              type="button"
+                              disabled={submitted}
+                              onClick={() => toggleChip(chip)}
+                              className={`oculux-stage-option min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer ${
+                                active
+                                  ? 'bg-sky-500/20 border-sky-500 ring-2 ring-sky-500'
+                                  : ''
+                              }`}
+                            >
+                              {chip}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {activeProblem.faltaDato && shuffledDatoFaltante && (
+                        <div className="pt-2 border-t border-slate-400/30 space-y-2">
+                          <span className="text-xs font-black text-rose-500 block">
+                            {pick({
+                              es: '¡Atención! Falta un dato para calcular. ¿Cuál falta?',
+                              eu: 'Adi! Datu bat falta da kalkulatzeko. Zein falta da?',
+                              ca: 'Atenció! Falta una dada per calcular. Quina falta?',
+                              gl: 'Atención! Falta un dato para calcular. Cal falta?',
+                            })}
+                          </span>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            {shuffledDatoFaltante.options.map((opt, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                disabled={submitted}
+                                onClick={() => {
+                                  gameAudio.playPop();
+                                  setDatoFaltanteIdx(idx);
+                                  setValidationMsg(null);
+                                }}
+                                className={`oculux-stage-option min-h-[42px] px-3 py-2 rounded-xl text-left text-xs font-bold cursor-pointer ${
+                                  datoFaltanteIdx === idx
+                                    ? 'bg-rose-500/20 border-rose-500 ring-2 ring-rose-500'
+                                    : ''
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {idealStep === 'dibujo' && hasDrawingStep && activeProblem.dibujoEscenaId && (
+                    <div className="space-y-2.5">
+                      <div
+                        className="flex items-center gap-2 text-xs font-black uppercase"
+                        style={{ color: 'var(--stage-accent)' }}
+                      >
+                        <ImageIcon className="w-4 h-4 shrink-0" />
+                        <span>{t('ideal.chooseDrawing')}</span>
+                      </div>
+                      <div className="rounded-2xl bg-slate-950 p-2.5 border border-slate-800 text-white">
+                        <ProblemDrawingSelector
+                          sceneId={activeProblem.dibujoEscenaId}
+                          params={activeProblem.dibujoParams}
+                          seedKey={seedBase}
+                          selectedId={selectedDrawing?.option.id || null}
+                          onSelect={(option, isCorrect) => {
+                            gameAudio.playPop();
+                            setSelectedDrawing({ option, isCorrect });
+                            setValidationMsg(null);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {idealStep === 'esquema' && (
+                    <div className="space-y-2.5">
+                      <div
+                        className="text-xs font-black uppercase tracking-wider"
+                        style={{ color: 'var(--stage-accent)' }}
+                      >
+                        2.{' '}
+                        {pick({
+                          es: 'Elige el Esquema Visual CPA',
+                          eu: 'Aukeratu CPA Ikus-eskema',
+                          ca: 'Tria l’Esquema Visual CPA',
+                          gl: 'Elixe o Esquema Visual CPA',
+                        })}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {shuffledEsquemas.map((esq) => {
+                          const active = selectedEsquema === esq.tipo;
+                          return (
+                            <button
+                              key={esq.tipo}
+                              type="button"
+                              disabled={submitted}
+                              onClick={() => {
+                                gameAudio.playPop();
+                                setSelectedEsquema(esq.tipo);
+                                setValidationMsg(null);
+                              }}
+                              className={`oculux-stage-option text-left rounded-2xl p-2.5 space-y-1.5 cursor-pointer ${
+                                active
+                                  ? 'bg-indigo-500/15 border-indigo-500 ring-2 ring-indigo-500'
+                                  : ''
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-extrabold">{esq.nombre}</span>
+                                {active && (
+                                  <CheckCircle2 className="w-4 h-4 text-indigo-500 shrink-0" />
+                                )}
+                              </div>
+                              <IdealSchemaSvg
+                                tipo={esq.tipo}
+                                etiquetas={activeProblem.esquemaEtiquetas}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {idealStep === 'operacion' && (
+                    <div className="space-y-3">
+                      <div
+                        className="text-xs font-black uppercase tracking-wider"
+                        style={{ color: 'var(--stage-accent)' }}
+                      >
+                        3.{' '}
+                        {pick({
+                          es: 'Selecciona la operación y resultado exacto',
+                          eu: 'Hautatu eragiketa eta emaitza zehatza',
+                          ca: 'Selecciona l’operació i el resultat exacte',
+                          gl: 'Selecciona a operación e resultado exacto',
+                        })}
+                      </div>
+                      <div className="grid grid-cols-1 gap-2.5">
+                        {shuffledOperacion.options.map((op, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            disabled={submitted}
+                            onClick={() => {
+                              gameAudio.playPop();
+                              setOperacionIdx(idx);
+                              setValidationMsg(null);
+                            }}
+                            className={`oculux-stage-option min-h-[48px] px-4 py-2.5 rounded-2xl text-left text-sm sm:text-base font-mono font-black tabular-nums cursor-pointer flex items-center justify-between gap-2 ${
+                              operacionIdx === idx
+                                ? 'bg-emerald-500/20 border-emerald-500 ring-2 ring-emerald-500'
+                                : ''
+                            }`}
+                          >
+                            <span>{op}</span>
+                            {activeCycle === 3 && (
+                              <span
+                                className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-current opacity-60 shrink-0"
+                                aria-hidden="true"
+                              >
+                                {idx + 1}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Pie de acción / validación / feedback */}
+                <div className="space-y-2 shrink-0">
+                  {!submitted && validationMsg && (
+                    <div className="oculux-error-shake p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/60 text-xs font-bold text-rose-500 flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>{validationMsg}</span>
+                    </div>
+                  )}
+
+                  {!submitted ? (
+                    <div className="flex items-center justify-between gap-2">
+                      {hasNextStep ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            gameAudio.playPop();
+                            setIdealStep(idealStepsList[currentStepIdx + 1].id);
+                          }}
+                          className="oculux-stage-option min-h-[42px] px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer"
+                        >
+                          {pick({
+                            es: 'Siguiente paso →',
+                            eu: 'Hurrengo urratsa →',
+                            ca: 'Següent pas →',
+                            gl: 'Seguinte paso →',
+                          })}
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={handleSubmitIdealChallenge}
+                        className="min-h-[44px] px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-4 active:translate-y-0.5 text-slate-950 text-xs sm:text-sm font-black cursor-pointer ml-auto transition-transform"
+                      >
+                        {pick({
+                          es: 'Comprobar Problema IDEAL',
+                          eu: 'IDEAL Problema Egiaztatu',
+                          ca: 'Comprovar Problema IDEAL',
+                          gl: 'Comprobar Problema IDEAL',
+                        })}
+                      </button>
+                    </div>
+                  ) : (
+                    <CpaErrorScaffoldCard
+                      compact
+                      isCorrect={Boolean(session.lastAnswerCorrect)}
+                      explanation={validationMsg || currentEntry.challenge.explicacionCpa}
+                      scaffold={currentEntry.challenge.cpaScaffold}
+                      requeuedVariant={session.lastRequeuedVariant}
+                      onNext={handleNextChallenge}
+                      nextLabel={
+                        session.currentIndex + 1 < session.queue.length
+                          ? pick({
+                              es: 'Siguiente problema',
+                              eu: 'Hurrengo problema',
+                              ca: 'Següent problema',
+                              gl: 'Seguinte problema',
+                            })
+                          : pick({
+                              es: 'Ver balance IDEAL',
+                              eu: 'Ikusi IDEAL balantzea',
+                              ca: 'Veure balanç IDEAL',
+                              gl: 'Ver balance IDEAL',
+                            })
+                      }
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            summary && (
+              <MasterySummaryCard
+                summary={summary}
+                tituloMision={activeMission.titulo}
+                hasNextMission={Boolean(nextMissionObj)}
+                onPracticeFocused={(errs) => launchSession(activeMission, errs)}
+                onReplayFresh={() => launchSession(activeMission)}
+                onNextMission={
+                  nextMissionObj ? () => launchSession(nextMissionObj) : undefined
+                }
+                onBackToMap={() => setVista('mapa')}
+              />
+            )
+          )}
+        </ChallengeArenaShell>
+
+        <CoEvaluationModal
+          isOpen={showCoEvalModal}
+          onClose={() => setShowCoEvalModal(false)}
+          pilotoNombre={workModeConfig.pilotoNombre}
+          copilotoNombre={
+            workModeConfig.copilotoNombre ||
+            pick({ es: 'Copiloto', eu: 'Kopilotua', ca: 'Copilot', gl: 'Copiloto' })
+          }
+          miembros={workModeConfig.miembros}
+          onConfirmEvaluation={() => {
+            gameAudio.playFanfare();
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="max-w-6xl mx-auto space-y-5">
       <WorkModeSelector
@@ -808,10 +1393,14 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
 
       {vista === 'mapa' ? (
         <div className="space-y-5">
-          <div className="bg-slate-900 border border-indigo-500/40 rounded-3xl p-5 sm:p-6 text-white shadow-xl space-y-4">
+          <div className="oculux-stage-card p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-indigo-300">
+                <div
+                  className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
+                    isDarkStage ? 'text-indigo-300' : 'text-indigo-700'
+                  }`}
+                >
                   <Compass className="w-4 h-4" />
                   <span>
                     {pick({
@@ -822,7 +1411,7 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                     })}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-black font-['Fredoka'] text-white">
+                <h2 className="text-xl sm:text-3xl font-black">
                   {pick({
                     es: '¡Elige tu Aventura Matemática!',
                     eu: 'Aukeratu zure Matematika-Abentura!',
@@ -831,27 +1420,37 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                   })}
                 </h2>
               </div>
-              <div className="bg-slate-950/90 border border-indigo-400/30 rounded-2xl px-4 py-3 text-right">
-                <span className="text-[11px] font-bold text-slate-400 block">
+              <div className="oculux-stage-subcard rounded-2xl px-4 py-3 text-right">
+                <span
+                  className="text-[11px] font-bold block"
+                  style={{ color: 'var(--stage-muted)' }}
+                >
                   {pick({ es: 'Misiones superadas', eu: 'Gainditutako misioak', ca: 'Missions superades', gl: 'Misións superadas' })}
                 </span>
-                <span className="text-2xl font-black font-mono tabular-nums text-indigo-300">
+                <span
+                  className={`text-2xl font-black font-mono tabular-nums ${
+                    isDarkStage ? 'text-indigo-300' : 'text-indigo-700'
+                  }`}
+                >
                   {studentProgress.completedByModule.laboratorio_ideal.length} / 12
                 </span>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800/90 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] font-bold">
-              <span className="text-emerald-300">
+            <div
+              className="pt-3 border-t flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] font-bold"
+              style={{ borderColor: 'var(--stage-border-subtle)' }}
+            >
+              <span className={isDarkStage ? 'text-emerald-300' : 'text-emerald-700'}>
                 {pick({ es: 'M1 · Repaso del curso anterior', eu: 'M1 · Aurreko ikasturtearen errepasoa', ca: 'M1 · Repàs del curs anterior', gl: 'M1 · Repaso do curso anterior' })}
               </span>
-              <span className="text-sky-300">
+              <span className={isDarkStage ? 'text-sky-300' : 'text-sky-700'}>
                 {pick({ es: 'M2–M4 · Nivel inicial', eu: 'M2–M4 · Hasierako maila', ca: 'M2–M4 · Nivell inicial', gl: 'M2–M4 · Nivel inicial' })}
               </span>
-              <span className="text-amber-300">
+              <span className={isDarkStage ? 'text-amber-300' : 'text-amber-700'}>
                 {pick({ es: 'M5–M8 · Nivel intermedio', eu: 'M5–M8 · Tarteko maila', ca: 'M5–M8 · Nivell intermedi', gl: 'M5–M8 · Nivel intermedio' })}
               </span>
-              <span className="text-rose-300">
+              <span className={isDarkStage ? 'text-rose-300' : 'text-rose-700'}>
                 {pick({ es: 'M9–M12 · Desafío avanzado', eu: 'M9–M12 · Erronka aurreratua', ca: 'M9–M12 · Repte avançat', gl: 'M9–M12 · Desafío avanzado' })}
               </span>
             </div>
@@ -886,12 +1485,20 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                   : pick({ es: 'Avanzado', eu: 'Aurreratua', ca: 'Avançat', gl: 'Avanzado' });
               const nivelTextClass =
                 nivel === 'repaso'
-                  ? 'text-emerald-300'
+                  ? isDarkStage
+                    ? 'text-emerald-300'
+                    : 'text-emerald-700'
                   : nivel === 'inicial'
-                  ? 'text-sky-300'
+                  ? isDarkStage
+                    ? 'text-sky-300'
+                    : 'text-sky-700'
                   : nivel === 'intermedio'
-                  ? 'text-amber-300'
-                  : 'text-rose-300';
+                  ? isDarkStage
+                    ? 'text-amber-300'
+                    : 'text-amber-700'
+                  : isDarkStage
+                  ? 'text-rose-300'
+                  : 'text-rose-700';
 
               return (
                 <button
@@ -899,14 +1506,15 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                   type="button"
                   disabled={!unlocked}
                   onClick={() => unlocked && launchSession(m)}
-                  className={`group text-left rounded-3xl p-4 border-2 transition-all flex flex-col justify-between gap-3.5 shadow-lg ${
+                  style={{ borderRadius: 'var(--stage-radius)' }}
+                  className={`group text-left p-4 flex flex-col justify-between gap-3.5 ${
                     !unlocked
-                      ? 'bg-slate-950/75 border-slate-800/80 opacity-60 cursor-not-allowed'
+                      ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
                       : status === 'dominada'
-                      ? 'bg-slate-900 border-amber-400/50 hover:border-amber-300 cursor-pointer'
+                      ? 'oculux-stage-option !border-amber-400 cursor-pointer'
                       : status === 'en_progreso'
-                      ? 'bg-slate-900 border-cyan-400/50 hover:border-cyan-300 cursor-pointer'
-                      : 'bg-slate-900 border-slate-800 hover:border-indigo-400 cursor-pointer'
+                      ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
+                      : 'oculux-stage-option cursor-pointer'
                   }`}
                 >
                   <div className="space-y-3">
@@ -914,11 +1522,21 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                       <IdealThemeIllustration iconKey={m.themeIcon} />
                       <div className="flex-1 min-w-0 space-y-1">
                         <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                          <span className="inline-flex items-center gap-1 text-slate-300 truncate">
-                            <EntornoIcon className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
+                          <span
+                            className="inline-flex items-center gap-1 truncate"
+                            style={{ color: 'var(--stage-muted)' }}
+                          >
+                            <EntornoIcon
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                isDarkStage ? 'text-indigo-300' : 'text-indigo-600'
+                              }`}
+                            />
                             <span className="truncate">{entornoText}</span>
                           </span>
-                          <span className="font-mono font-black text-slate-400 tabular-nums shrink-0">
+                          <span
+                            className="font-mono font-black tabular-nums shrink-0"
+                            style={{ color: 'var(--stage-muted)' }}
+                          >
                             M{m.numero}
                           </span>
                         </div>
@@ -929,28 +1547,42 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                     </div>
 
                     <div className="space-y-1">
-                      <h3 className="text-base font-black text-white group-hover:text-amber-200 transition-colors leading-snug">
+                      <h3
+                        className={`text-base font-black transition-colors leading-snug ${
+                          isDarkStage ? 'group-hover:text-amber-200' : 'group-hover:text-indigo-700'
+                        }`}
+                      >
                         {m.titulo}
                       </h3>
-                      <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
+                      <p className="text-xs leading-relaxed line-clamp-2" style={{ color: 'var(--stage-muted)' }}>
                         {m.teaser || m.enunciado}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-800/90">
+                  <div
+                    className="flex items-center justify-between pt-3 border-t"
+                    style={{ borderColor: 'var(--stage-border-subtle)' }}
+                  >
                     <div className="flex items-center gap-1">
                       {[1, 2, 3].map((s) => (
                         <Star
                           key={s}
                           className={`w-4 h-4 ${
-                            s <= stars ? 'text-amber-400 fill-amber-400' : 'text-slate-700'
+                            s <= stars
+                              ? 'text-amber-400 fill-amber-400'
+                              : isDarkStage
+                              ? 'text-slate-700'
+                              : 'text-slate-300'
                           }`}
                         />
                       ))}
                     </div>
                     {!unlocked ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400">
+                      <span
+                        className="inline-flex items-center gap-1.5 text-xs font-bold"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
                         <Lock className="w-3.5 h-3.5" />
                         <span>
                           {pick({
@@ -963,10 +1595,10 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                       </span>
                     ) : (
                       <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-b-2 text-xs font-black transition-colors ${
                           status === 'dominada'
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'bg-indigo-600 group-hover:bg-indigo-500 text-white'
+                            ? 'bg-amber-400 border-amber-600 text-slate-950'
+                            : 'bg-indigo-600 group-hover:bg-indigo-500 border-indigo-800 text-white'
                         }`}
                       >
                         {status === 'dominada' ? (

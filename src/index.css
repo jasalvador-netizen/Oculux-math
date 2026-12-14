@@ -206,6 +206,203 @@
   animation: oculuxCardDeal 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes oculuxBounceShake {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  18% { transform: translate3d(-8px, -2px, 0) rotate(-3deg) scale(1.03); }
+  36% { transform: translate3d(8px, 1px, 0) rotate(3deg) scale(1.02); }
+  54% { transform: translate3d(-6px, 0, 0) rotate(-2deg); }
+  72% { transform: translate3d(5px, 0, 0) rotate(1.5deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+}
+
+.oculux-bounce-shake {
+  animation: oculuxBounceShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes oculuxDropPop {
+  0% { transform: scale(0.55); opacity: 0; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.oculux-drop-pop {
+  animation: oculuxDropPop 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes oculuxChallengeEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.oculux-challenge-enter {
+  animation: oculuxChallengeEnter 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes oculuxSuccessFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+    transform: scale(1);
+  }
+  40% {
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.22);
+    transform: scale(1.015);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    transform: scale(1);
+  }
+}
+
+.oculux-success-flash {
+  animation: oculuxSuccessFlash 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes oculuxErrorShake {
+  0% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-6px, 0, 0); }
+  40% { transform: translate3d(6px, 0, 0); }
+  60% { transform: translate3d(-4px, 0, 0); }
+  80% { transform: translate3d(4px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.oculux-error-shake {
+  animation: oculuxErrorShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* ==========================================================================
+   ESCENARIO DE EJECUCIÓN POR CICLO (100dvh RESPONSIVE)
+   ========================================================================== */
+.oculux-stage-root,
+[data-stage-cycle="1"] {
+  --stage-bg: linear-gradient(155deg, #FFFDF7 0%, #FEF3C7 42%, #E0F2FE 100%);
+  --stage-hud-bg: rgba(255, 255, 255, 0.92);
+  --stage-card-bg: #FFFFFF;
+  --stage-subcard-bg: #FFFBEB;
+  --stage-border: rgba(245, 158, 11, 0.32);
+  --stage-border-subtle: rgba(226, 232, 240, 0.95);
+  --stage-text: #0F172A;
+  --stage-muted: #475569;
+  --stage-accent: #D97706;
+  --stage-accent-soft: #FEF3C7;
+  --stage-option-bg: #FFFFFF;
+  --stage-option-border: #CBD5E1;
+  --stage-option-hover: #3B82F6;
+  --stage-shadow: 0 12px 30px -12px rgba(245, 158, 11, 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+  --stage-radius: 24px;
+  --stage-font: 'Nunito', 'Fredoka', sans-serif;
+}
+
+[data-stage-cycle="2"] {
+  --stage-bg: linear-gradient(155deg, #F0F7FF 0%, #E0F2FE 55%, #ECFDF5 100%);
+  --stage-hud-bg: rgba(255, 255, 255, 0.92);
+  --stage-card-bg: #FFFFFF;
+  --stage-subcard-bg: #F0F9FF;
+  --stage-border: rgba(37, 99, 235, 0.22);
+  --stage-border-subtle: rgba(203, 213, 225, 0.95);
+  --stage-text: #0F172A;
+  --stage-muted: #475569;
+  --stage-accent: #2563EB;
+  --stage-accent-soft: #DBEAFE;
+  --stage-option-bg: #FFFFFF;
+  --stage-option-border: #BAE6FD;
+  --stage-option-hover: #0D9488;
+  --stage-shadow: 0 12px 28px -12px rgba(37, 99, 235, 0.18), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+  --stage-radius: 16px;
+  --stage-font: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+}
+
+[data-stage-cycle="3"] {
+  --stage-bg: #0F172A;
+  --stage-hud-bg: rgba(15, 23, 42, 0.96);
+  --stage-card-bg: #1E293B;
+  --stage-subcard-bg: #0F172A;
+  --stage-border: rgba(56, 189, 248, 0.38);
+  --stage-border-subtle: rgba(129, 140, 248, 0.28);
+  --stage-text: #F8FAFC;
+  --stage-muted: #94A3B8;
+  --stage-accent: #38BDF8;
+  --stage-accent-soft: rgba(56, 189, 248, 0.14);
+  --stage-option-bg: #0F172A;
+  --stage-option-border: rgba(129, 140, 248, 0.36);
+  --stage-option-hover: #38BDF8;
+  --stage-shadow: 0 16px 36px -14px rgba(2, 6, 23, 0.7);
+  --stage-radius: 14px;
+  --stage-font: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+[data-stage-cycle="3"][data-stage-light="true"] {
+  --stage-bg: #F8FAFC;
+  --stage-hud-bg: rgba(255, 255, 255, 0.96);
+  --stage-card-bg: #FFFFFF;
+  --stage-subcard-bg: #F1F5F9;
+  --stage-border: rgba(2, 132, 199, 0.28);
+  --stage-border-subtle: rgba(203, 213, 225, 0.95);
+  --stage-text: #0F172A;
+  --stage-muted: #475569;
+  --stage-accent: #0284C7;
+  --stage-accent-soft: #E0F2FE;
+  --stage-option-bg: #FFFFFF;
+  --stage-option-border: #CBD5E1;
+  --stage-option-hover: #4F46E5;
+  --stage-shadow: 0 12px 26px -12px rgba(15, 23, 42, 0.1);
+}
+
+.oculux-stage-root {
+  background: var(--stage-bg);
+  color: var(--stage-text);
+  font-family: var(--stage-font);
+}
+
+.oculux-stage-hud {
+  background-color: var(--stage-hud-bg);
+  border-bottom: 1.5px solid var(--stage-border);
+  color: var(--stage-text);
+  backdrop-filter: blur(10px);
+}
+
+.oculux-stage-card {
+  background-color: var(--stage-card-bg);
+  border: 1.5px solid var(--stage-border);
+  border-radius: var(--stage-radius);
+  color: var(--stage-text);
+  box-shadow: var(--stage-shadow);
+}
+
+.oculux-stage-subcard {
+  background-color: var(--stage-subcard-bg);
+  border: 1px solid var(--stage-border-subtle);
+  color: var(--stage-text);
+}
+
+.oculux-stage-option {
+  background-color: var(--stage-option-bg);
+  border: 2px solid var(--stage-option-border);
+  border-bottom-width: 4px;
+  color: var(--stage-text);
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.oculux-stage-option:hover:not(:disabled) {
+  border-color: var(--stage-option-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.22);
+}
+
+.oculux-stage-option:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

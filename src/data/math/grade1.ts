@@ -152,8 +152,8 @@ export const GRADE_1_MATH: GradeMathCurriculum = {
       clasificacionOrden: {
         subtipo: 'clasificar_contenedores',
         contenedores: [
-          { id: 'recto', etiqueta: 'Lados Rectos (3 o 4)', descripcion: 'Triángulos y cuadriláteros' },
-          { id: 'curvo', etiqueta: 'Con Curvas', descripcion: 'Círculos y óvalos' },
+          { id: 'recto', etiqueta: 'Lados rectos', descripcion: 'Solo bordes rectos' },
+          { id: 'curvo', etiqueta: 'Con curvas', descripcion: 'Tiene bordes curvos' },
         ],
         elementos: [
           { id: 'c1', texto: 'Triángulo (3 lados)', contenedorCorrectoId: 'recto' },

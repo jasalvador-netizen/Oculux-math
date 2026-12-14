@@ -229,7 +229,7 @@ export const MasteryProgressBar: React.FC<{
 // ============================================================================
 // 2. ANDAMIAJE VISUAL CPA INMEDIATO ANTE UN ERROR
 // ============================================================================
-const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: boolean }> = ({
+export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: boolean }> = ({
   scaffold,
   concealAnswer = false,
 }) => {
@@ -700,61 +700,70 @@ export const CpaErrorScaffoldCard: React.FC<{
   requeuedVariant: boolean;
   onNext: () => void;
   nextLabel: string;
-}> = ({ isCorrect, explanation, scaffold, requeuedVariant, onNext, nextLabel }) => {
+  compact?: boolean;
+}> = ({ isCorrect, explanation, scaffold, requeuedVariant, onNext, nextLabel, compact = false }) => {
   const { pick, t } = useTranslation();
   return (
     <div
-      className={`rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 space-y-2 sm:space-y-3 shrink-0 ${
+      className={`rounded-2xl border-2 p-2.5 sm:p-3.5 space-y-2 shrink-0 ${
         isCorrect
-          ? 'bg-emerald-950/35 border-emerald-500/40'
-          : 'bg-rose-950/35 border-rose-400/50'
+          ? 'oculux-success-flash bg-emerald-500/12 border-emerald-500/60'
+          : 'oculux-error-shake bg-rose-500/12 border-rose-500/65'
       }`}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-        <div className="space-y-0.5 sm:space-y-1">
-          <div className="flex items-center gap-2 text-xs font-black">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex items-center gap-1.5 text-xs font-black">
             {isCorrect ? (
               <>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span className="text-emerald-300">{t('common.correct')}</span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span className="text-emerald-600">{t('common.correct')}</span>
               </>
             ) : (
               <>
-                <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0" />
-                <span className="text-rose-200">
+                <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+                <span className="text-rose-500">
                   {pick({
-                    es: 'Andamiaje CPA · Observa antes de continuar',
-                    eu: 'CPA laguntza · Behatu jarraitu aurretik',
-                    ca: 'Bastida CPA · Observa abans de continuar',
-                    gl: 'Andamiaxe CPA · Observa antes de continuar',
+                    es: 'Revisa el esquema visual',
+                    eu: 'Berrikusi eskema bisuala',
+                    ca: 'Revisa l’esquema visual',
+                    gl: 'Revisa o esquema visual',
                   })}
                 </span>
               </>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-100 leading-snug">{explanation}</p>
+          <p
+            className={`leading-snug font-semibold ${compact ? 'text-xs line-clamp-2' : 'text-xs sm:text-sm'}`}
+            style={{ color: 'var(--stage-text, #f8fafc)' }}
+          >
+            {explanation}
+          </p>
         </div>
         <button
           type="button"
           onClick={onNext}
-          className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-4 active:translate-y-0.5 text-slate-950 text-xs font-black inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap transition-transform"
         >
           <span>{nextLabel}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
 
-      {!isCorrect && scaffold && <CpaMiniSvg scaffold={scaffold} />}
+      {!isCorrect && !compact && scaffold && <CpaMiniSvg scaffold={scaffold} />}
 
       {!isCorrect && requeuedVariant && (
-        <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-amber-200 bg-amber-950/40 border border-amber-400/30 rounded-xl px-2.5 py-1.5">
-          <RotateCcw className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-          <span>
+        <div
+          className="flex items-center gap-1.5 text-[11px] font-bold rounded-xl px-2.5 py-1 bg-amber-500/15 border border-amber-500/40"
+          style={{ color: 'var(--stage-text, #fef3c7)' }}
+        >
+          <RotateCcw className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+          <span className="line-clamp-1">
             {pick({
-              es: 'Hemos añadido una variante de este ejercicio más adelante para consolidarlo.',
-              eu: 'Ariketa honen aldaera bat gehitu dugu aurrerago, finkatzeko.',
-              ca: 'Hem afegit una variant d’aquest exercici més endavant per consolidar-lo.',
-              gl: 'Engadimos unha variante deste exercicio máis adiante para consolidalo.',
+              es: 'Se añadirá una variante de refuerzo más adelante.',
+              eu: 'Indartze-aldaera bat gehituko da aurrerago.',
+              ca: 'S’afegirà una variant de reforç més endavant.',
+              gl: 'Engadirase unha variante de reforzo máis adiante.',
             })}
           </span>
         </div>
@@ -789,21 +798,21 @@ export const MasterySummaryCard: React.FC<{
   const errorLabels = getConceptualErrorLabels(locale);
 
   return (
-    <div className="py-5 space-y-5 max-w-2xl mx-auto text-center">
+    <div className="oculux-challenge-enter py-2 sm:py-4 space-y-3 sm:space-y-4 max-w-3xl mx-auto text-center w-full overflow-y-auto max-h-full pr-1">
       <div
-        className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center border ${
+        className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl mx-auto flex items-center justify-center border-2 ${
           mastered
-            ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
-            : 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300'
+            ? 'bg-amber-400/20 border-amber-400 text-amber-500'
+            : 'bg-sky-500/15 border-sky-400 text-sky-500'
         }`}
       >
-        {mastered ? <Trophy className="w-8 h-8" /> : <Target className="w-8 h-8" />}
+        {mastered ? <Trophy className="w-6 h-6 sm:w-7 sm:h-7" /> : <Target className="w-6 h-6 sm:w-7 sm:h-7" />}
       </div>
 
       <div className="space-y-1">
         <span
           className={`text-xs font-black uppercase tracking-wider ${
-            mastered ? 'text-amber-300' : 'text-cyan-300'
+            mastered ? 'text-amber-500' : 'text-sky-500'
           }`}
         >
           {mastered
@@ -815,12 +824,16 @@ export const MasterySummaryCard: React.FC<{
                 gl: 'En Progreso · Necesita Consolidación',
               })}
         </span>
-        <h4 className="text-2xl font-black font-['Fredoka'] text-white">
-          {mastered
-            ? `${t('mastery.completedTitle')} (${tituloMision})`
-            : `${tituloMision}`}
+        <h4
+          className="text-xl sm:text-2xl font-black"
+          style={{ color: 'var(--stage-text, #ffffff)' }}
+        >
+          {mastered ? `${t('mastery.completedTitle')} (${tituloMision})` : `${tituloMision}`}
         </h4>
-        <p className="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto">
+        <p
+          className="text-xs sm:text-sm max-w-lg mx-auto"
+          style={{ color: 'var(--stage-muted, #cbd5e1)' }}
+        >
           {mastered
             ? pick({
                 es: `Has superado el objetivo del ${summary.minMasteryPct}% sin errores pendientes al finalizar.`,
@@ -838,47 +851,49 @@ export const MasterySummaryCard: React.FC<{
       </div>
 
       {/* KPIs numéricos tabulares */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-          <span className="text-[11px] text-slate-400 block">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-left">
+        <div className="oculux-stage-card p-2.5 sm:p-3">
+          <span className="text-[11px] block" style={{ color: 'var(--stage-muted, #94a3b8)' }}>
             {pick({ es: 'Acierto 1.ª', eu: '1.ean asmatuak', ca: 'Encert 1a', gl: 'Acerto 1.ª' })}
           </span>
-          <span className="text-xl font-black font-mono tabular-nums text-emerald-300">
+          <span className="text-lg sm:text-xl font-black font-mono tabular-nums text-emerald-500">
             {summary.firstTryCorrect}/{summary.baseCount}
           </span>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-          <span className="text-[11px] text-slate-400 block">
+        <div className="oculux-stage-card p-2.5 sm:p-3">
+          <span className="text-[11px] block" style={{ color: 'var(--stage-muted, #94a3b8)' }}>
             {pick({ es: 'Corregidos', eu: 'Zuzenduak', ca: 'Corregits', gl: 'Corrixidos' })}
           </span>
-          <span className="text-xl font-black font-mono tabular-nums text-amber-300">
+          <span className="text-lg sm:text-xl font-black font-mono tabular-nums text-amber-500">
             {summary.correctedCount}
           </span>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-          <span className="text-[11px] text-slate-400 block">{t('mastery.accuracyLabel')}</span>
+        <div className="oculux-stage-card p-2.5 sm:p-3">
+          <span className="text-[11px] block" style={{ color: 'var(--stage-muted, #94a3b8)' }}>
+            {t('mastery.accuracyLabel')}
+          </span>
           <span
-            className={`text-xl font-black font-mono tabular-nums ${
-              summary.accuracyPct >= summary.minMasteryPct ? 'text-emerald-300' : 'text-rose-300'
+            className={`text-lg sm:text-xl font-black font-mono tabular-nums ${
+              summary.accuracyPct >= summary.minMasteryPct ? 'text-emerald-500' : 'text-rose-500'
             }`}
           >
             {summary.accuracyPct}%
           </span>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-          <span className="text-[11px] text-slate-400 block">
+        <div className="oculux-stage-card p-2.5 sm:p-3">
+          <span className="text-[11px] block" style={{ color: 'var(--stage-muted, #94a3b8)' }}>
             {pick({ es: 'Mejor Racha', eu: 'Bolada Onena', ca: 'Millor Ratxa', gl: 'Mellor Racha' })}
           </span>
-          <span className="text-xl font-black font-mono tabular-nums text-cyan-300">
+          <span className="text-lg sm:text-xl font-black font-mono tabular-nums text-sky-500">
             {summary.bestStreak}
           </span>
         </div>
       </div>
 
-      {/* Desglose adaptativo Nivel 1 / 2 / 3 + Insignia Dominio Rápido */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-left space-y-3">
+      {/* Desglose adaptativo Nivel 1 / 2 / 3 */}
+      <div className="oculux-stage-card p-3 sm:p-4 text-left space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-black text-slate-200">
+          <span className="text-xs font-black" style={{ color: 'var(--stage-text, #e2e8f0)' }}>
             {pick({
               es: 'Trayectoria Adaptativa en la Misión',
               eu: 'Misioaren Ibilbide Moldagarria',
@@ -887,31 +902,31 @@ export const MasterySummaryCard: React.FC<{
             })}
           </span>
           {summary.fastMasteryEarned && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/20 border border-violet-400/50 text-violet-200 text-xs font-black">
-              <Zap className="w-3.5 h-3.5 text-violet-300" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-indigo-500">
+              <Zap className="w-3.5 h-3.5 shrink-0" />
               <span>{t('mastery.fastMasteryBadge')} ({summary.baseCount})</span>
             </span>
           )}
         </div>
         <div className="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums">
-          <div className="bg-slate-950 border border-amber-500/30 rounded-xl p-2.5">
-            <span className="text-[10px] text-amber-300 block">{levelMeta[1].label}</span>
-            <strong className="text-base text-white">{summary.adaptiveBreakdown.nivel1Pct}%</strong>
+          <div className="oculux-stage-subcard rounded-xl p-2">
+            <span className="text-[10px] text-amber-500 font-bold block">{levelMeta[1].label}</span>
+            <strong className="text-sm sm:text-base">{summary.adaptiveBreakdown.nivel1Pct}%</strong>
           </div>
-          <div className="bg-slate-950 border border-cyan-500/30 rounded-xl p-2.5">
-            <span className="text-[10px] text-cyan-300 block">{levelMeta[2].label}</span>
-            <strong className="text-base text-white">{summary.adaptiveBreakdown.nivel2Pct}%</strong>
+          <div className="oculux-stage-subcard rounded-xl p-2">
+            <span className="text-[10px] text-sky-500 font-bold block">{levelMeta[2].label}</span>
+            <strong className="text-sm sm:text-base">{summary.adaptiveBreakdown.nivel2Pct}%</strong>
           </div>
-          <div className="bg-slate-950 border border-violet-500/30 rounded-xl p-2.5">
-            <span className="text-[10px] text-violet-300 block">{levelMeta[3].label}</span>
-            <strong className="text-base text-white">{summary.adaptiveBreakdown.nivel3Pct}%</strong>
+          <div className="oculux-stage-subcard rounded-xl p-2">
+            <span className="text-[10px] text-indigo-500 font-bold block">{levelMeta[3].label}</span>
+            <strong className="text-sm sm:text-base">{summary.adaptiveBreakdown.nivel3Pct}%</strong>
           </div>
         </div>
       </div>
 
       {!mastered && summary.errorsDetected.length > 0 && (
-        <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 text-left space-y-2">
-          <span className="text-xs font-black text-amber-300 block">
+        <div className="oculux-stage-card p-3 text-left space-y-1.5">
+          <span className="text-xs font-black text-amber-500 block">
             {pick({
               es: 'Focos detectados para consolidar:',
               eu: 'Finkatzeko antzemandako puntuak:',
@@ -919,12 +934,12 @@ export const MasterySummaryCard: React.FC<{
               gl: 'Focos detectados para consolidar:',
             })}
           </span>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {summary.errorsDetected.map((err) => {
               const info = errorLabels[err];
               return (
-                <div key={err} className="text-xs text-slate-200">
-                  <strong className="text-white">{info.nombre}:</strong> {info.recomendacionDocente}
+                <div key={err} className="text-xs" style={{ color: 'var(--stage-text, #e2e8f0)' }}>
+                  <strong>{info.nombre}:</strong> {info.recomendacionDocente}
                 </div>
               );
             })}
@@ -933,19 +948,19 @@ export const MasterySummaryCard: React.FC<{
       )}
 
       {mastered && summary.adaptiveGrading.notaCriterial < 8.0 && (
-        <div className="bg-amber-950/35 border border-amber-400/40 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+        <div className="rounded-2xl bg-amber-500/15 border border-amber-500/40 p-3 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-left">
           <div className="space-y-0.5">
-            <span className="text-xs font-black text-amber-200 block">
+            <span className="text-xs font-black text-amber-500 block">
               {t('mastery.completedExplorerTitle')}
             </span>
-            <p className="text-xs text-amber-100/85">
+            <p className="text-xs" style={{ color: 'var(--stage-muted, #cbd5e1)' }}>
               {t('mastery.completedExplorerSub')}
             </p>
           </div>
           <button
             type="button"
             onClick={onReplayFresh}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-4 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             <Zap className="w-4 h-4" />
             <span>{t('mastery.autonomousButton')}</span>
@@ -953,12 +968,12 @@ export const MasterySummaryCard: React.FC<{
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
         {!mastered && (
           <button
             type="button"
             onClick={() => onPracticeFocused(summary.errorsDetected)}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-4 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Target className="w-4 h-4" />
             <span>
@@ -976,7 +991,7 @@ export const MasterySummaryCard: React.FC<{
           <button
             type="button"
             onClick={onNextMission}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[42px] px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 border border-emerald-700 border-b-4 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>{t('mastery.nextMission')}</span>
             <ArrowRight className="w-4 h-4" />
@@ -986,7 +1001,7 @@ export const MasterySummaryCard: React.FC<{
         <button
           type="button"
           onClick={onReplayFresh}
-          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          className="oculux-stage-option min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" />
           <span>{t('common.replay')}</span>
@@ -995,7 +1010,7 @@ export const MasterySummaryCard: React.FC<{
         <button
           type="button"
           onClick={onBackToMap}
-          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          className="oculux-stage-option min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Sparkles className="w-4 h-4" />
           <span>{t('mastery.backToMap')}</span>

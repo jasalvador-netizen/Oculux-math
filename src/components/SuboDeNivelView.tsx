@@ -5,8 +5,9 @@ import {
   ChevronLeft,
   Star,
   Lock,
+  Layers,
 } from 'lucide-react';
-import { useRegisterConsoleControls } from '../context/ConsoleHeaderContext';
+import { useConsoleFullscreen, useRegisterConsoleControls } from '../context/ConsoleHeaderContext';
 import { WorkModeSelector, WorkModeConfig, CoEvaluationModal } from './WorkModeSelector';
 import { WorkbookPrintModal } from './WorkbookPrintModal';
 import { MathTeacherPanel } from './math/MathTeacherPanel';
@@ -17,6 +18,12 @@ import {
   CpaErrorScaffoldCard,
   MasterySummaryCard,
 } from './math/MasterySessionUI';
+import {
+  ChallengeArenaShell,
+  InlineVisualHintCard,
+  useCycle3KeyboardShortcuts,
+  useStageTheme,
+} from './math/ChallengeArenaShell';
 import {
   getMaestroMissions,
   normalizeCursoPrimaria,
@@ -94,11 +101,17 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
   const [answered, setAnswered] = useState<boolean>(false);
 
   const [vistaDocente, setVistaDocente] = useState<boolean>(false);
+  const [visualHintManual, setVisualHintManual] = useState<boolean>(false);
+  const [showCpaLab, setShowCpaLab] = useState<boolean>(true);
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
   const [showCoEvalModal, setShowCoEvalModal] = useState<boolean>(false);
   const [progressTick, setProgressTick] = useState<number>(0);
   const startTimeRef = useRef<number>(Date.now());
   const recordedRef = useRef<boolean>(false);
+
+  const { activeCycle, isDarkStage } = useStageTheme(cursoNorm);
+  const inExecution = vista === 'seminario' && !(vistaDocente && isDocente);
+  useConsoleFullscreen(inExecution);
 
   const [workModeConfig, setWorkModeConfig] = useState<WorkModeConfig>(() => ({
     modo: 'individual',
@@ -154,12 +167,29 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
     setVista('seminario');
     setSelectedOpt(null);
     setAnswered(false);
+    setVisualHintManual(false);
     recordedRef.current = false;
     startTimeRef.current = Date.now();
   };
 
   const handleRequestHint = () => {
     setSession((prev) => (prev ? requestMissionVisualHint(prev) : prev));
+  };
+
+  const isVisualHintOpen = Boolean(
+    session &&
+      !session.completed &&
+      (visualHintManual ||
+        session.adaptive.scaffoldingLevel === 1 ||
+        session.adaptive.currentHintUsed)
+  );
+
+  const handleToggleVisualHint = () => {
+    if (!session || session.completed) return;
+    if (!session.adaptive.currentHintUsed && session.adaptive.scaffoldingLevel !== 1 && !answered) {
+      handleRequestHint();
+    }
+    setVisualHintManual((v) => !v);
   };
 
   const currentEntry = session && !session.completed ? session.queue[session.currentIndex] : null;
@@ -198,6 +228,7 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
     setSession(nextState);
     setSelectedOpt(null);
     setAnswered(false);
+    setVisualHintManual(false);
 
     if (nextState.completed && !recordedRef.current) {
       recordedRef.current = true;
@@ -251,6 +282,211 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
   const summary = session?.completed ? getMissionMasterySummary(session) : null;
   const nextMissionObj = misiones.find((m) => m.numero === activeMission.numero + 1);
 
+  useCycle3KeyboardShortcuts({
+    enabled: Boolean(
+      inExecution && session && !session.completed && activeCycle === 3
+    ),
+    optionCount: shuffledReto.options.length,
+    answered,
+    onSelectOption: handleSelectOption,
+    onNext: handleNextReto,
+  });
+
+  if (inExecution) {
+    return (
+      <>
+        <ChallengeArenaShell
+          curso={cursoNorm}
+          backLabel={pick({
+            es: 'Mapa Maestro',
+            eu: 'Maisu Mapa',
+            ca: 'Mapa Mestre',
+            gl: 'Mapa Mestre',
+          })}
+          onBack={() => setVista('mapa')}
+          session={session}
+          extraHudLeft={
+            <span
+              className="hidden lg:inline-flex items-center gap-1.5 text-xs font-extrabold truncate max-w-[200px]"
+              style={{ color: 'var(--stage-text)' }}
+            >
+              <span>
+                M{activeMission.numero} · {activeMission.titulo}
+              </span>
+            </span>
+          }
+          hasVisualHint={Boolean(
+            session && !session.completed && currentEntry?.challenge.cpaScaffold
+          )}
+          isVisualHintOpen={isVisualHintOpen}
+          onToggleVisualHint={handleToggleVisualHint}
+        >
+          {session && !session.completed && currentEntry ? (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 flex-1 min-h-0">
+              {/* ZONA IZQUIERDA: Planteamiento + Cápsula CPA + Apoyo visual */}
+              <div className="md:col-span-6 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto max-h-[44dvh] md:max-h-full">
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className="text-[11px] font-black uppercase tracking-wider"
+                      style={{ color: 'var(--stage-accent)' }}
+                    >
+                      {currentEntry.isRetry
+                        ? pick({
+                            es: 'Variante de Refuerzo CPA',
+                            eu: 'CPA Indartze-aldaera',
+                            ca: 'Variant de Reforç CPA',
+                            gl: 'Variante de Reforzo CPA',
+                          })
+                        : `${activeMission.bloqueCurricular} · #${session.currentIndex + 1}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        gameAudio.playPop();
+                        setShowCpaLab((v) => !v);
+                      }}
+                      className="oculux-stage-option min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Layers className="w-3 h-3 text-amber-500 shrink-0" />
+                      <span>
+                        {showCpaLab
+                          ? pick({ es: 'Ocultar CPA', eu: 'Ezkutatu CPA', ca: 'Amagar CPA', gl: 'Ocultar CPA' })
+                          : pick({ es: 'Laboratorio CPA', eu: 'CPA Laborategia', ca: 'Laboratori CPA', gl: 'Laboratorio CPA' })}
+                      </span>
+                    </button>
+                  </div>
+
+                  <h4
+                    className="font-black leading-snug"
+                    style={{ fontSize: 'clamp(1rem, 1.75vw, 1.35rem)' }}
+                  >
+                    {currentReto.enunciado}
+                  </h4>
+
+                  <InlineVisualHintCard
+                    open={isVisualHintOpen}
+                    scaffold={currentEntry.challenge.cpaScaffold}
+                    onClose={() => setVisualHintManual(false)}
+                  />
+
+                  {showCpaLab && (
+                    <div className="rounded-2xl bg-slate-950 p-2 border border-slate-800 text-white">
+                      <CpaInteractiveCapsule mision={activeMission} />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* ZONA DERECHA: Opciones de respuesta + Feedback */}
+              <div className="md:col-span-6 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0">
+                <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 flex flex-col justify-center">
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {shuffledReto.options.map((opt, idx) => {
+                      const isCorrect = idx === shuffledReto.correctIndex;
+                      const isPicked = selectedOpt === idx;
+                      let stateCls = '';
+                      if (answered) {
+                        if (isCorrect) {
+                          stateCls =
+                            'oculux-success-flash bg-emerald-500/20 border-emerald-500 ring-2 ring-emerald-500';
+                        } else if (isPicked) {
+                          stateCls =
+                            'oculux-error-shake bg-rose-500/20 border-rose-500 ring-2 ring-rose-500';
+                        } else {
+                          stateCls = 'opacity-45';
+                        }
+                      }
+
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          disabled={answered}
+                          onClick={() => handleSelectOption(idx)}
+                          className={`oculux-stage-option min-h-[52px] px-4 py-3 rounded-2xl text-left text-sm sm:text-base font-extrabold flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${stateCls}`}
+                        >
+                          <span>{opt}</span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {activeCycle === 3 && !answered && (
+                              <span
+                                className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-current opacity-60"
+                                aria-hidden="true"
+                              >
+                                {idx + 1}
+                              </span>
+                            )}
+                            {answered && isCorrect && (
+                              <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {answered && (
+                  <CpaErrorScaffoldCard
+                    compact
+                    isCorrect={Boolean(session.lastAnswerCorrect)}
+                    explanation={currentReto.explicacion}
+                    scaffold={currentEntry.challenge.cpaScaffold}
+                    requeuedVariant={session.lastRequeuedVariant}
+                    onNext={handleNextReto}
+                    nextLabel={
+                      session.currentIndex + 1 < session.queue.length
+                        ? pick({
+                            es: 'Siguiente reto',
+                            eu: 'Hurrengo erronka',
+                            ca: 'Següent repte',
+                            gl: 'Seguinte reto',
+                          })
+                        : pick({
+                            es: 'Ver balance de dominio',
+                            eu: 'Ikusi menderatze-balantzea',
+                            ca: 'Veure balanç de domini',
+                            gl: 'Ver balance de dominio',
+                          })
+                    }
+                  />
+                )}
+              </div>
+            </div>
+          ) : (
+            summary && (
+              <MasterySummaryCard
+                summary={summary}
+                tituloMision={activeMission.titulo}
+                hasNextMission={Boolean(nextMissionObj)}
+                onPracticeFocused={(errs) => launchSession(activeMission, errs)}
+                onReplayFresh={() => launchSession(activeMission)}
+                onNextMission={
+                  nextMissionObj ? () => launchSession(nextMissionObj) : undefined
+                }
+                onBackToMap={() => setVista('mapa')}
+              />
+            )
+          )}
+        </ChallengeArenaShell>
+
+        <CoEvaluationModal
+          isOpen={showCoEvalModal}
+          onClose={() => setShowCoEvalModal(false)}
+          pilotoNombre={workModeConfig.pilotoNombre}
+          copilotoNombre={
+            workModeConfig.copilotoNombre ||
+            pick({ es: 'Copiloto', eu: 'Kopilotua', ca: 'Copilot', gl: 'Copiloto' })
+          }
+          miembros={workModeConfig.miembros}
+          onConfirmEvaluation={() => {
+            gameAudio.playFanfare();
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="max-w-6xl mx-auto space-y-5">
       <WorkModeSelector
@@ -267,9 +503,13 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
 
       {vista === 'mapa' ? (
         <div className="space-y-5">
-          <div className="bg-slate-900 border border-amber-500/40 rounded-3xl p-5 sm:p-6 text-white shadow-xl flex flex-wrap items-center justify-between gap-4">
+          <div className="oculux-stage-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300">
+              <div
+                className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
+                  isDarkStage ? 'text-amber-300' : 'text-amber-700'
+                }`}
+              >
                 <Award className="w-4 h-4" />
                 <span>
                   {pick({
@@ -280,7 +520,7 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                   })}
                 </span>
               </div>
-              <h2 className="text-2xl font-black font-['Fredoka']">
+              <h2 className="text-xl sm:text-2xl font-black">
                 {pick({
                   es: '12 Seminarios de Numeración, Cálculo Flexible, Medida y Geometría',
                   eu: 'Zenbakikuntza, Kalkulu Malgua, Neurria eta Geometriako 12 Mintegi',
@@ -289,11 +529,18 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                 })}
               </h2>
             </div>
-            <div className="bg-slate-950/80 border border-amber-400/30 rounded-2xl px-4 py-3 text-right">
-              <span className="text-[11px] font-bold text-slate-400 block">
+            <div className="oculux-stage-subcard rounded-2xl px-4 py-3 text-right">
+              <span
+                className="text-[11px] font-bold block"
+                style={{ color: 'var(--stage-muted)' }}
+              >
                 {pick({ es: 'Dominadas', eu: 'Menderatuak', ca: 'Dominades', gl: 'Dominadas' })}
               </span>
-              <span className="text-2xl font-black font-mono tabular-nums text-amber-300">
+              <span
+                className={`text-2xl font-black font-mono tabular-nums ${
+                  isDarkStage ? 'text-amber-300' : 'text-amber-700'
+                }`}
+              >
                 {studentProgress.completedByModule.maestro_numero.length} / 12
               </span>
             </div>
@@ -312,44 +559,68 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                   type="button"
                   disabled={!unlocked}
                   onClick={() => unlocked && launchSession(m)}
-                  className={`group text-left rounded-3xl p-4 border-2 transition-all flex flex-col justify-between gap-3 shadow-lg ${
+                  style={{ borderRadius: 'var(--stage-radius)' }}
+                  className={`group text-left p-4 flex flex-col justify-between gap-3 ${
                     !unlocked
-                      ? 'bg-slate-950/70 border-slate-800/80 opacity-60 cursor-not-allowed'
+                      ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
                       : status === 'dominada'
-                      ? 'bg-slate-900/95 hover:bg-slate-900 border-amber-400/60 hover:border-amber-300 cursor-pointer'
+                      ? 'oculux-stage-option !border-amber-400 cursor-pointer'
                       : status === 'en_progreso'
-                      ? 'bg-slate-900/95 hover:bg-slate-900 border-cyan-500/50 hover:border-cyan-400 cursor-pointer'
-                      : 'bg-slate-900/95 hover:bg-slate-900 border-slate-800 hover:border-amber-400/70 cursor-pointer'
+                      ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
+                      : 'oculux-stage-option cursor-pointer'
                   }`}
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-black uppercase tracking-wide text-amber-300">
+                      <span
+                        className={`text-[11px] font-black uppercase tracking-wide ${
+                          isDarkStage ? 'text-amber-300' : 'text-amber-700'
+                        }`}
+                      >
                         {m.bloqueCurricular}
                       </span>
-                      <span className="text-xs font-mono font-black text-slate-400 tabular-nums">
+                      <span
+                        className="text-xs font-mono font-black tabular-nums"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
                         M{m.numero}
                       </span>
                     </div>
-                    <h3 className="text-base font-black text-white group-hover:text-amber-300">
+                    <h3
+                      className={`text-base font-black transition-colors ${
+                        isDarkStage ? 'group-hover:text-amber-300' : 'group-hover:text-amber-700'
+                      }`}
+                    >
                       {m.titulo}
                     </h3>
-                    <p className="text-xs text-slate-400 line-clamp-2">{m.capsulaCpa.ideaClave}</p>
+                    <p className="text-xs line-clamp-2" style={{ color: 'var(--stage-muted)' }}>
+                      {m.capsulaCpa.ideaClave}
+                    </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+                  <div
+                    className="flex items-center justify-between pt-3 border-t"
+                    style={{ borderColor: 'var(--stage-border-subtle)' }}
+                  >
                     <div className="flex items-center gap-1">
                       {[1, 2, 3].map((s) => (
                         <Star
                           key={s}
                           className={`w-4 h-4 ${
-                            s <= stars ? 'text-amber-400 fill-amber-400' : 'text-slate-700'
+                            s <= stars
+                              ? 'text-amber-400 fill-amber-400'
+                              : isDarkStage
+                              ? 'text-slate-700'
+                              : 'text-slate-300'
                           }`}
                         />
                       ))}
                     </div>
                     {!unlocked ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-400">
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-bold"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
                         <Lock className="w-3.5 h-3.5" />
                         <span>
                           {pick({
@@ -362,12 +633,12 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                       </span>
                     ) : (
                       <span
-                        className={`px-3 py-1.5 rounded-xl text-xs font-black ${
+                        className={`px-3 py-1.5 rounded-xl border border-b-2 text-xs font-black transition-colors ${
                           status === 'dominada'
-                            ? 'bg-amber-400 text-slate-950'
+                            ? 'bg-amber-400 border-amber-600 text-slate-950'
                             : status === 'en_progreso'
-                            ? 'bg-cyan-500 text-slate-950'
-                            : 'bg-amber-500 group-hover:bg-amber-400 text-slate-950'
+                            ? 'bg-cyan-500 border-cyan-700 text-slate-950'
+                            : 'bg-amber-400 group-hover:bg-amber-300 border-amber-600 text-slate-950'
                         }`}
                       >
                         {status === 'dominada'
