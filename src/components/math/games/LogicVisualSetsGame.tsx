@@ -586,18 +586,18 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
 
   return (
     <div
-      className="rounded-2xl sm:rounded-[var(--radius-card)] border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-main)] p-2.5 sm:p-5 flex-1 min-h-0 h-full flex flex-col justify-between gap-2 sm:gap-3.5 shadow-md"
+      className="rounded-2xl sm:rounded-[var(--radius-card)] border-2 border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-main)] p-2.5 sm:p-4 flex-1 min-h-0 h-full flex flex-col gap-2 sm:gap-3 shadow-md overflow-hidden"
       style={{ fontFamily: 'var(--font-display)' }}
     >
       {/* Header & Controls */}
-      <div className="flex flex-col gap-1.5 sm:gap-3 pb-1.5 sm:pb-3 border-b border-[var(--border-card)] shrink-0">
+      <div className="flex flex-col gap-1.5 sm:gap-2 pb-1.5 sm:pb-2.5 border-b border-[var(--border-card)] shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="hidden sm:flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[var(--primary)] text-white flex items-center justify-center shadow-sm shrink-0">
-              <Layers className="w-5 h-5" />
+          <div className="hidden sm:flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[var(--primary)] text-white flex items-center justify-center shadow-sm shrink-0">
+              <Layers className="w-4 h-4" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold text-[var(--primary)]">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold text-[var(--primary)] leading-tight">
                 <span>
                   {cycleNum === 1
                     ? 'Bloques Lógicos · Taller Visual'
@@ -614,7 +614,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                   </>
                 )}
               </div>
-              <h3 className="text-lg sm:text-xl font-black tracking-tight">
+              <h3 className="text-base sm:text-lg font-black tracking-tight leading-tight">
                 {pick({
                   es: 'Lógica Visual y Conjuntos',
                   eu: 'Ikus-Logika eta Multzoak',
@@ -634,7 +634,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
               id="logic-grade-select"
               value={selectedGrade}
               onChange={(e) => restartSession(Number(e.target.value), level, organizerFilter)}
-              className="min-h-[34px] sm:min-h-[40px] px-2 sm:px-3 py-1 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-card)] text-[11px] sm:text-xs font-extrabold text-[var(--text-main)] cursor-pointer shrink-0"
+              className="min-h-[34px] sm:min-h-[36px] px-2 sm:px-3 py-1 rounded-xl border-2 border-[var(--border-card)] bg-[var(--bg-card)] text-[11px] sm:text-xs font-extrabold text-[var(--text-main)] cursor-pointer shrink-0"
             >
               {[1, 2, 3, 4, 5, 6].map((g) => (
                 <option key={g} value={g}>
@@ -658,7 +658,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                     key={id}
                     type="button"
                     onClick={() => restartSession(selectedGrade, level, id)}
-                    className={`min-h-[30px] sm:min-h-[34px] px-2 sm:px-2.5 py-0.5 rounded-lg text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-2.5 py-0.5 rounded-lg text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                       active
                         ? 'bg-[var(--primary)] text-white'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -685,17 +685,17 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                   key={lvl}
                   type="button"
                   onClick={() => restartSession(selectedGrade, lvl, organizerFilter)}
-                  className={`min-h-[36px] sm:min-h-[46px] px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-xl border-2 text-center sm:text-left transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-2 ${
+                  className={`min-h-[34px] sm:min-h-[40px] px-1.5 py-1 sm:px-2.5 sm:py-1 rounded-xl border-2 text-center sm:text-left transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 sm:gap-2 ${
                     active
                       ? 'border-[var(--primary)] bg-[var(--primary)]/10 shadow-sm'
                       : 'border-[var(--border-card)] bg-[var(--bg-card)] hover:border-[var(--primary)]/50'
                   }`}
                 >
-                  <div className="min-w-0 w-full">
-                    <div className="hidden sm:block text-[10px] font-bold text-[var(--text-muted)]">
+                  <div className="min-w-0 w-full flex items-center gap-1.5">
+                    <span className="hidden md:inline text-[10px] font-bold text-[var(--text-muted)] shrink-0">
                       {meta.badge}
-                    </div>
-                    <div className="text-[11px] sm:text-xs font-black truncate">{meta.label}</div>
+                    </span>
+                    <span className="text-[11px] sm:text-xs font-black truncate">{meta.label}</span>
                   </div>
                   <div className="text-[10px] sm:text-xs font-bold text-amber-500 tabular-nums shrink-0 leading-none">
                     {stars > 0 ? '★'.repeat(stars) : '☆☆☆'}
@@ -709,7 +709,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
 
       {/* Session Completed View vs Active Challenge */}
       {sessionCompleted ? (
-        <div className="rounded-[var(--radius-card)] border-2 border-[var(--secondary)] bg-[var(--bg-card)] p-5 sm:p-8 text-center space-y-4 shadow-sm my-auto">
+        <div className="rounded-[var(--radius-card)] border-2 border-[var(--secondary)] bg-[var(--bg-card)] p-5 sm:p-8 text-center space-y-4 shadow-sm my-auto overflow-y-auto">
           <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[var(--secondary)]/15 text-[var(--secondary)] flex items-center justify-center mx-auto">
             <Trophy className="w-8 h-8 sm:w-9 sm:h-9" />
           </div>
@@ -778,9 +778,9 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
         </div>
       ) : (
         currentChallenge && (
-          <div className="flex-1 min-h-0 flex flex-col justify-between gap-2 sm:gap-3">
-            {/* Progress & Challenge Header */}
-            <div className="rounded-xl sm:rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2 sm:p-3.5 space-y-1.5 sm:space-y-2 shrink-0">
+          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)] gap-2.5 sm:gap-3.5 overflow-y-auto lg:overflow-hidden">
+            {/* 1. Problem Prompt & Progress Card (Top-Left on Desktop, 1st on Mobile) */}
+            <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1 rounded-xl sm:rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2.5 sm:p-3.5 space-y-1.5 sm:space-y-2 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-[var(--text-muted)] tabular-nums min-w-0">
                   <span className="shrink-0">
@@ -799,7 +799,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                   type="button"
                   disabled={hintTier >= 2 || challengeSolved}
                   onClick={handleRequestHint}
-                  className="min-h-[30px] sm:min-h-[36px] px-2.5 py-1 rounded-xl border border-[var(--border-card)] bg-[var(--bg-canvas)] hover:border-[var(--accent)] disabled:opacity-45 text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="min-h-[30px] sm:min-h-[34px] px-2.5 py-1 rounded-xl border border-[var(--border-card)] bg-[var(--bg-canvas)] hover:border-[var(--accent)] disabled:opacity-45 text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
                   <span>
@@ -823,31 +823,63 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                 />
               </div>
 
-              <p className="text-xs sm:text-base font-bold leading-snug">
+              <p className="text-xs sm:text-[15px] font-bold leading-snug text-[var(--text-main)]">
                 {currentChallenge.prompt}
               </p>
             </div>
 
-            {/* Interactive Organizer Surface */}
-            {currentChallenge.kind === 'venn' && (
-              <div className="space-y-2 sm:space-y-3 flex-1 min-h-0 flex flex-col justify-center">
-                <VennDiagramCanvas
-                  challenge={currentChallenge}
-                  placements={vennPlacements}
-                  selectedTokenId={selectedTokenId}
-                  checkedResult={checkedStatus}
-                  cardinalityInputs={cardinalityInputs}
-                  selectedCardinalityChip={selectedCardinalityChip}
-                  onDropOrTapRegion={handleVennRegionDropOrTap}
-                  onRemoveToken={handleVennRemoveToken}
-                  onCardinalityClickZone={handleCardinalityZoneClick}
-                  disabled={challengeSolved}
-                />
+            {/* 2. Interactive Diagram Stage (Right Column spanning full height on Desktop, 2nd on Mobile) */}
+            <div className="lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 min-h-0 flex flex-col lg:overflow-y-auto">
+              <div className="my-auto w-full">
+                {currentChallenge.kind === 'venn' && (
+                  <VennDiagramCanvas
+                    challenge={currentChallenge}
+                    placements={vennPlacements}
+                    selectedTokenId={selectedTokenId}
+                    checkedResult={checkedStatus}
+                    cardinalityInputs={cardinalityInputs}
+                    selectedCardinalityChip={selectedCardinalityChip}
+                    onDropOrTapRegion={handleVennRegionDropOrTap}
+                    onRemoveToken={handleVennRemoveToken}
+                    onCardinalityClickZone={handleCardinalityZoneClick}
+                    disabled={challengeSolved}
+                  />
+                )}
 
-                {/* Variant: Discover Hidden Label MCQ */}
-                {currentChallenge.variant === 'discover_label' &&
+                {currentChallenge.kind === 'mindmap' && (
+                  <MindmapCanvas
+                    challenge={currentChallenge}
+                    slotPlacements={mindmapSlots}
+                    selectedTokenId={selectedTokenId}
+                    checkedSlots={checkedStatus}
+                    onAssignSlot={handleMindmapAssignSlot}
+                    onClearSlot={handleMindmapClearSlot}
+                    disabled={challengeSolved}
+                  />
+                )}
+
+                {currentChallenge.kind === 'carroll' && (
+                  <CarrollGridCanvas
+                    challenge={currentChallenge}
+                    placements={carrollPlacements}
+                    selectedTokenId={selectedTokenId}
+                    checkedResult={checkedStatus}
+                    onDropOrTapCell={handleCarrollCellDropOrTap}
+                    onRemoveToken={handleCarrollRemoveToken}
+                    disabled={challengeSolved}
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* 3. Interactive Tray / Choices + Feedback + Action Bar (Bottom-Left on Desktop, 3rd on Mobile) */}
+            <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 min-h-0 flex flex-col justify-between gap-2 sm:gap-2.5 lg:overflow-y-auto">
+              <div className="space-y-2">
+                {/* Venn Variant: Discover Hidden Label MCQ */}
+                {currentChallenge.kind === 'venn' &&
+                  currentChallenge.variant === 'discover_label' &&
                   currentChallenge.discoverOptions && (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {currentChallenge.discoverOptions.map((opt, idx) => {
                         const selected = discoverChoiceIdx === idx;
                         const isRight =
@@ -861,7 +893,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                               gameAudio.playPop();
                               setDiscoverChoiceIdx(idx);
                             }}
-                            className={`min-h-[42px] sm:min-h-[54px] p-2 sm:p-3.5 rounded-xl sm:rounded-2xl border-2 text-left text-xs sm:text-sm font-extrabold flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                            className={`min-h-[42px] sm:min-h-[50px] p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border-2 text-left text-xs sm:text-sm font-extrabold flex items-center justify-between gap-2 cursor-pointer transition-all ${
                               isRight
                                 ? 'border-emerald-500 bg-emerald-500/15'
                                 : selected
@@ -879,10 +911,11 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                     </div>
                   )}
 
-                {/* Variant: Cardinality Number Chips Tray */}
-                {currentChallenge.variant === 'cardinality' &&
+                {/* Venn Variant: Cardinality Number Chips Tray */}
+                {currentChallenge.kind === 'venn' &&
+                  currentChallenge.variant === 'cardinality' &&
                   currentChallenge.cardinalityOptions && (
-                    <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2 sm:p-3.5 space-y-1.5 sm:space-y-2">
+                    <div className="rounded-xl sm:rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2.5 sm:p-3.5 space-y-2">
                       <div className="text-[11px] sm:text-xs font-extrabold text-[var(--text-muted)]">
                         Toca número + zona (Total:{' '}
                         <span className="tabular-nums text-[var(--text-main)]">
@@ -902,7 +935,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                                 gameAudio.playPop();
                                 setSelectedCardinalityChip(isSelected ? null : num);
                               }}
-                              className={`min-w-[42px] sm:min-w-[54px] min-h-[38px] sm:min-h-[48px] px-3 sm:px-4 rounded-xl border-2 font-black text-sm sm:text-base tabular-nums cursor-pointer transition-all ${
+                              className={`min-w-[44px] sm:min-w-[52px] min-h-[40px] sm:min-h-[46px] px-3 sm:px-3.5 rounded-xl border-2 font-black text-sm sm:text-base tabular-nums cursor-pointer transition-all ${
                                 isSelected
                                   ? 'border-[var(--primary)] bg-[var(--primary)] text-white scale-105'
                                   : 'border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-main)] hover:border-[var(--primary)]'
@@ -917,16 +950,17 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                   )}
 
                 {/* Placement Tray for standard Venn */}
-                {currentChallenge.variant !== 'discover_label' &&
+                {currentChallenge.kind === 'venn' &&
+                  currentChallenge.variant !== 'discover_label' &&
                   currentChallenge.variant !== 'cardinality' && (
-                    <div className="rounded-xl sm:rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2 sm:p-3.5 space-y-1.5 sm:space-y-2">
+                    <div className="rounded-xl sm:rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2.5 sm:p-3.5 space-y-2">
                       <div className="flex items-center justify-between text-[11px] sm:text-xs font-extrabold text-[var(--text-muted)]">
                         <span>
                           Fichas ({unplacedVennItems.length}) · Toca ficha + zona:
                         </span>
                         {Object.keys(vennPlacements).length > 0 && !challengeSolved && (
                           <span className="hidden sm:inline text-[var(--primary)]">
-                            Toca una ficha colocada para devolverla
+                            Toca ficha colocada para quitar
                           </span>
                         )}
                       </div>
@@ -935,7 +969,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                           ✓ Todas colocadas. Pulsa «Comprobar solución».
                         </p>
                       ) : (
-                        <div className="flex flex-wrap gap-1.5 sm:gap-2.5">
+                        <div className="flex flex-wrap gap-1.5 sm:gap-2">
                           {unplacedVennItems.map((it) => {
                             const selected = selectedTokenId === it.id;
                             const hasVisual = Boolean(it.visual);
@@ -955,7 +989,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                                   setSelectedTokenId(selected ? null : it.id);
                                 }}
                                 className={`min-h-[38px] sm:min-h-[44px] rounded-xl sm:rounded-2xl border-2 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold cursor-grab active:cursor-grabbing transition-all ${
-                                  hasVisual ? 'p-1.5 sm:p-2 min-w-[46px] sm:min-w-[58px]' : 'px-2.5 sm:px-3.5 py-1.5 sm:py-2'
+                                  hasVisual ? 'p-1.5 sm:p-2 min-w-[46px] sm:min-w-[54px]' : 'px-2.5 sm:px-3.5 py-1.5 sm:py-2'
                                 } ${
                                   selected
                                     ? 'border-[var(--primary)] bg-[var(--primary)]/15 ring-2 ring-[var(--primary)]/30 -translate-y-0.5'
@@ -963,7 +997,7 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                                 }`}
                               >
                                 {hasVisual ? (
-                                  <LogicTokenVisual visual={it.visual} sizePx={30} />
+                                  <LogicTokenVisual visual={it.visual} sizePx={28} />
                                 ) : (
                                   <span>{it.label}</span>
                                 )}
@@ -974,107 +1008,34 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                       )}
                     </div>
                   )}
-              </div>
-            )}
 
-            {currentChallenge.kind === 'mindmap' && (
-              <div className="space-y-2 sm:space-y-3 flex-1 min-h-0 flex flex-col justify-center">
-                <MindmapCanvas
-                  challenge={currentChallenge}
-                  slotPlacements={mindmapSlots}
-                  selectedTokenId={selectedTokenId}
-                  checkedSlots={checkedStatus}
-                  onAssignSlot={handleMindmapAssignSlot}
-                  onClearSlot={handleMindmapClearSlot}
-                  disabled={challengeSolved}
-                />
-
-                <div className="rounded-xl sm:rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2 sm:p-3.5 space-y-1.5 sm:space-y-2">
-                  <span className="block text-[11px] sm:text-xs font-extrabold text-[var(--text-muted)]">
-                    Tarjetas ({unplacedMindmapTokens.length}) · Toca tarjeta + nodo vacío:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                    {unplacedMindmapTokens.map((tok) => {
-                      const selected = selectedTokenId === tok.id;
-                      const hasVisual = Boolean(tok.visual);
-                      return (
-                        <button
-                          key={tok.id}
-                          type="button"
-                          draggable={!challengeSolved}
-                          aria-label={hasVisual ? 'Ficha visual' : tok.label}
-                          onDragStart={() => {
-                            setDragTokenId(tok.id);
-                            setSelectedTokenId(tok.id);
-                          }}
-                          onDragEnd={() => setDragTokenId(null)}
-                          onClick={() => {
-                            gameAudio.playPop();
-                            setSelectedTokenId(selected ? null : tok.id);
-                          }}
-                          className={`min-h-[38px] sm:min-h-[44px] rounded-xl sm:rounded-2xl border-2 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold cursor-grab active:cursor-grabbing transition-all ${
-                            hasVisual ? 'p-1.5 sm:p-2 min-w-[46px] sm:min-w-[56px]' : 'px-2.5 sm:px-3.5 py-1.5 sm:py-2'
-                          } ${
-                            selected
-                              ? 'border-[var(--primary)] bg-[var(--primary)]/15 ring-2 ring-[var(--primary)]/30 -translate-y-0.5'
-                              : 'border-[var(--border-card)] bg-[var(--bg-canvas)] hover:border-[var(--primary)]'
-                          }`}
-                        >
-                          {hasVisual ? (
-                            <LogicTokenVisual visual={tok.visual} sizePx={28} />
-                          ) : (
-                            <span>{tok.label}</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {currentChallenge.kind === 'carroll' && (
-              <div className="space-y-2 sm:space-y-3 flex-1 min-h-0 flex flex-col justify-center">
-                <CarrollGridCanvas
-                  challenge={currentChallenge}
-                  placements={carrollPlacements}
-                  selectedTokenId={selectedTokenId}
-                  checkedResult={checkedStatus}
-                  onDropOrTapCell={handleCarrollCellDropOrTap}
-                  onRemoveToken={handleCarrollRemoveToken}
-                  disabled={challengeSolved}
-                />
-
-                <div className="rounded-xl sm:rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2 sm:p-3.5 space-y-1.5 sm:space-y-2">
-                  <span className="block text-[11px] sm:text-xs font-extrabold text-[var(--text-muted)]">
-                    Elementos ({unplacedCarrollItems.length}) · Toca ficha + casilla:
-                  </span>
-                  {unplacedCarrollItems.length === 0 ? (
-                    <p className="text-[11px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                      ✓ Todos en la tabla. Pulsa «Comprobar solución».
-                    </p>
-                  ) : (
+                {/* Mindmap Tokens Tray */}
+                {currentChallenge.kind === 'mindmap' && (
+                  <div className="rounded-xl sm:rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2.5 sm:p-3.5 space-y-2">
+                    <span className="block text-[11px] sm:text-xs font-extrabold text-[var(--text-muted)]">
+                      Tarjetas ({unplacedMindmapTokens.length}) · Toca tarjeta + nodo vacío:
+                    </span>
                     <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                      {unplacedCarrollItems.map((it) => {
-                        const selected = selectedTokenId === it.id;
-                        const hasVisual = Boolean(it.visual);
+                      {unplacedMindmapTokens.map((tok) => {
+                        const selected = selectedTokenId === tok.id;
+                        const hasVisual = Boolean(tok.visual);
                         return (
                           <button
-                            key={it.id}
+                            key={tok.id}
                             type="button"
                             draggable={!challengeSolved}
-                            aria-label={hasVisual ? 'Ficha visual' : it.label}
+                            aria-label={hasVisual ? 'Ficha visual' : tok.label}
                             onDragStart={() => {
-                              setDragTokenId(it.id);
-                              setSelectedTokenId(it.id);
+                              setDragTokenId(tok.id);
+                              setSelectedTokenId(tok.id);
                             }}
                             onDragEnd={() => setDragTokenId(null)}
                             onClick={() => {
                               gameAudio.playPop();
-                              setSelectedTokenId(selected ? null : it.id);
+                              setSelectedTokenId(selected ? null : tok.id);
                             }}
                             className={`min-h-[38px] sm:min-h-[44px] rounded-xl sm:rounded-2xl border-2 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold cursor-grab active:cursor-grabbing transition-all ${
-                              hasVisual ? 'p-1.5 sm:p-2 min-w-[46px] sm:min-w-[56px]' : 'px-2.5 sm:px-3.5 py-1.5 sm:py-2'
+                              hasVisual ? 'p-1.5 sm:p-2 min-w-[46px] sm:min-w-[54px]' : 'px-2.5 sm:px-3.5 py-1.5 sm:py-2'
                             } ${
                               selected
                                 ? 'border-[var(--primary)] bg-[var(--primary)]/15 ring-2 ring-[var(--primary)]/30 -translate-y-0.5'
@@ -1082,68 +1043,117 @@ export const LogicVisualSetsGame: React.FC<LogicVisualSetsGameProps> = ({
                             }`}
                           >
                             {hasVisual ? (
-                              <LogicTokenVisual visual={it.visual} sizePx={30} />
+                              <LogicTokenVisual visual={tok.visual} sizePx={28} />
                             ) : (
-                              <span className="tabular-nums">{it.label}</span>
+                              <span>{tok.label}</span>
                             )}
                           </button>
                         );
                       })}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
+
+                {/* Carroll Tokens Tray */}
+                {currentChallenge.kind === 'carroll' && (
+                  <div className="rounded-xl sm:rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-2.5 sm:p-3.5 space-y-2">
+                    <span className="block text-[11px] sm:text-xs font-extrabold text-[var(--text-muted)]">
+                      Elementos ({unplacedCarrollItems.length}) · Toca ficha + casilla:
+                    </span>
+                    {unplacedCarrollItems.length === 0 ? (
+                      <p className="text-[11px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                        ✓ Todos en la tabla. Pulsa «Comprobar solución».
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                        {unplacedCarrollItems.map((it) => {
+                          const selected = selectedTokenId === it.id;
+                          const hasVisual = Boolean(it.visual);
+                          return (
+                            <button
+                              key={it.id}
+                              type="button"
+                              draggable={!challengeSolved}
+                              aria-label={hasVisual ? 'Ficha visual' : it.label}
+                              onDragStart={() => {
+                                setDragTokenId(it.id);
+                                setSelectedTokenId(it.id);
+                              }}
+                              onDragEnd={() => setDragTokenId(null)}
+                              onClick={() => {
+                                gameAudio.playPop();
+                                setSelectedTokenId(selected ? null : it.id);
+                              }}
+                              className={`min-h-[38px] sm:min-h-[44px] rounded-xl sm:rounded-2xl border-2 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold cursor-grab active:cursor-grabbing transition-all ${
+                                hasVisual ? 'p-1.5 sm:p-2 min-w-[46px] sm:min-w-[54px]' : 'px-2.5 sm:px-3.5 py-1.5 sm:py-2'
+                              } ${
+                                selected
+                                  ? 'border-[var(--primary)] bg-[var(--primary)]/15 ring-2 ring-[var(--primary)]/30 -translate-y-0.5'
+                                  : 'border-[var(--border-card)] bg-[var(--bg-canvas)] hover:border-[var(--primary)]'
+                              }`}
+                            >
+                              {hasVisual ? (
+                                <LogicTokenVisual visual={it.visual} sizePx={28} />
+                              ) : (
+                                <span className="tabular-nums">{it.label}</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
 
-            {/* Explanatory Feedback & Action Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5 shrink-0">
-              {feedbackBanner ? (
-                <div
-                  role="status"
-                  className={`flex-1 rounded-xl sm:rounded-2xl border-2 px-3 py-2 sm:p-3.5 flex items-start gap-2 text-xs sm:text-sm font-bold ${
-                    feedbackBanner.type === 'success'
-                      ? 'border-emerald-500 bg-emerald-500/12 text-[var(--text-main)]'
-                      : feedbackBanner.type === 'error'
-                      ? 'border-rose-500 bg-rose-500/12 text-[var(--text-main)]'
-                      : 'border-amber-500 bg-amber-500/12 text-[var(--text-main)]'
-                  }`}
-                >
-                  {feedbackBanner.type === 'success' ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  ) : feedbackBanner.type === 'error' ? (
-                    <HelpCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                  ) : (
-                    <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                  )}
-                  <span className="line-clamp-2 sm:line-clamp-none">{feedbackBanner.text}</span>
-                </div>
-              ) : (
-                <div className="hidden sm:block" />
-              )}
+              {/* Explanatory Feedback & Action Bar */}
+              <div className="space-y-2 pt-0.5 shrink-0">
+                {feedbackBanner && (
+                  <div
+                    role="status"
+                    className={`rounded-xl sm:rounded-2xl border-2 px-3 py-2 sm:p-3 flex items-start gap-2 text-xs sm:text-sm font-bold ${
+                      feedbackBanner.type === 'success'
+                        ? 'border-emerald-500 bg-emerald-500/12 text-[var(--text-main)]'
+                        : feedbackBanner.type === 'error'
+                        ? 'border-rose-500 bg-rose-500/12 text-[var(--text-main)]'
+                        : 'border-amber-500 bg-amber-500/12 text-[var(--text-main)]'
+                    }`}
+                  >
+                    {feedbackBanner.type === 'success' ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                    ) : feedbackBanner.type === 'error' ? (
+                      <HelpCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                    ) : (
+                      <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                    )}
+                    <span>{feedbackBanner.text}</span>
+                  </div>
+                )}
 
-              {!challengeSolved ? (
-                <button
-                  type="button"
-                  onClick={handleVerifyChallenge}
-                  className="oculux-cycle-btn w-full sm:w-auto min-h-[40px] sm:min-h-[46px] px-5 py-2 bg-[var(--primary)] text-white font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Comprobar solución</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleNextChallenge}
-                  className="oculux-cycle-btn w-full sm:w-auto min-h-[40px] sm:min-h-[46px] px-5 py-2 bg-[var(--secondary)] text-white font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                >
-                  <span>
-                    {challengeIdx + 1 < challenges.length
-                      ? 'Siguiente reto'
-                      : 'Ver balance final'}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
+                {!challengeSolved ? (
+                  <button
+                    type="button"
+                    onClick={handleVerifyChallenge}
+                    className="oculux-cycle-btn w-full min-h-[42px] sm:min-h-[46px] px-5 py-2 bg-[var(--primary)] text-white font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Comprobar solución</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleNextChallenge}
+                    className="oculux-cycle-btn w-full min-h-[42px] sm:min-h-[46px] px-5 py-2 bg-[var(--secondary)] text-white font-black text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>
+                      {challengeIdx + 1 < challenges.length
+                        ? 'Siguiente reto'
+                        : 'Ver balance final'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )

@@ -151,7 +151,7 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       capsulaConsigna: 'Mugitu Ehunekoak, Hamarrekoak eta Batekoak deskonposizio gehigarria ikusteko.',
       retos: [
         { enunciado: 'Zer balio du 4 zifrak 438 zenbakian?', opciones: ['4 bateko', '40 bateko', '400 bateko'], explicacion: '4a ehunekoetan dago, beraz 400 bateko balio du.' },
-        { enunciado: 'Zenbat hamarreko dira ehuneko plaka 1 (100)?', opciones: ['10 hamarreko', '100 hamarreko', 'hamarreko 1'], explicacion: '10 × 10 = 100; hamar barrak plaka bat osatzen dute.' },
+        { enunciado: 'Zenbat hamarreko dira ehuneko plaka 1 (100)?', opciones: ['10 hamarreko', '100 hamarreko', 'hamarreko 1'], explicacion: '10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 = 100; 10eko hamar barrak plaka bat osatzen dute.' },
         { enunciado: 'Zein zenbaki osatzen dute 2 ehunekok, 5 hamarrekok eta 6 batekok?', explicacion: '200 + 50 + 6 = 256.' },
       ],
     },
@@ -186,9 +186,9 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       capsulaConsigna: 'Doitu luzera metrotan zenbat zentimetro neurtzen duen ikusteko.',
       capsulaEtiquetaControl: 'Luzera metrotan (m)',
       retos: [
-        { enunciado: 'Zenbat zentimetro dira 2 metro?', explicacion: 'Metro bakoitzak 100 cm ditu: 2 × 100 = 200 cm.' },
+        { enunciado: 'Zenbat zentimetro dira 2 metro?', explicacion: 'Metro bakoitzak 100 cm ditu: 100 + 100 = 200 cm.' },
         { enunciado: 'Mahai batek metro 1 eta 50 zentimetro neurtzen du. Zenbat zentimetro neurtzen du guztira?', explicacion: '100 cm + 50 cm = 150 cm.' },
-        { enunciado: 'Zenbat metro oso dira 300 zentimetro?', opciones: ['3 metro', '30 metro', '300 metro'], explicacion: '300 ÷ 100 = 3 metro.' },
+        { enunciado: 'Zenbat metro oso dira 300 zentimetro?', opciones: ['3 metro', '30 metro', '300 metro'], explicacion: '100 + 100 + 100 = 300 cm → 3 metro.' },
       ],
     },
     g2_maestro_5: {
@@ -198,8 +198,8 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       capsulaConsigna: 'Aldatu oinarria eta altuera 4 aldeak nola batzen diren egiaztatzeko.',
       retos: [
         { enunciado: 'Laukizuzen batek 6 cm-ko oinarria eta 3 cm-ko altuera ditu. Zein da bere perimetroa?', explicacion: '6 + 3 + 6 + 3 = 18 cm.' },
-        { enunciado: 'Karratu batek 20 cm-ko perimetro osoa badu, zenbat neurtzen du alde bakoitzak?', explicacion: '4 aldeak berdinak dira: 20 ÷ 4 = 5 cm.' },
-        { enunciado: '7 cm × 4 cm-ko baratze laukizuzena hesitzeko, zenbat hesi behar da?', explicacion: '7 + 4 + 7 + 4 = 22 cm.' },
+        { enunciado: 'Karratu batek 20 cm-ko perimetro osoa badu, zenbat neurtzen du alde bakoitzak?', explicacion: '4 alde berdinek 20 cm batzen dute: 5 + 5 + 5 + 5 = 20 cm.' },
+        { enunciado: '7 cm eta 4 cm-ko baratze laukizuzena hesitzeko, zenbat hesi behar da?', explicacion: '7 + 4 + 7 + 4 = 22 cm.' },
       ],
     },
     g2_maestro_6: {
@@ -235,7 +235,7 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       retos: [
         { enunciado: 'Zenbat gramo daude kilogramo eta erdian (1,5 kg)?', explicacion: '1 kg = 1.000 g eta 0,5 kg = 500 g → 1.500 g.' },
         { enunciado: '500 gramoko zenbat pakete behar dituzu kilo 1 osatzeko?', opciones: ['2 pakete', '4 pakete', '5 pakete'], explicacion: '500 g + 500 g = 1.000 g = 1 kg.' },
-        { enunciado: 'Zenbat gramo pisatzen ditu kilo laurden batek?', explicacion: '1.000 ÷ 4 = 250 gramo.' },
+        { enunciado: 'Zenbat gramo pisatzen ditu kilo laurden batek?', explicacion: '250 + 250 + 250 + 250 = 1.000 gramo (4 zati berdin).' },
       ],
     },
     g2_maestro_9: {
@@ -573,7 +573,7 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       capsulaConsigna: 'Mou Centenes, Desenes i Unitats per veure la descomposició additiva.',
       retos: [
         { enunciado: 'Quin valor té la xifra 4 al nombre 438?', opciones: ['4 unitats', '40 unitats', '400 unitats'], explicacion: 'El 4 és a les centenes, per tant val 400 unitats.' },
-        { enunciado: 'Quantes desenes equivalen a 1 placa de centena (100)?', opciones: ['10 desenes', '100 desenes', '1 desena'], explicacion: '10 × 10 = 100; deu barres formen una placa.' },
+        { enunciado: 'Quantes desenes equivalen a 1 placa de centena (100)?', opciones: ['10 desenes', '100 desenes', '1 desena'], explicacion: '10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 = 100; deu barres de 10 formen una placa.' },
         { enunciado: 'Quin nombre formen 2 centenes, 5 desenes i 6 unitats?', explicacion: '200 + 50 + 6 = 256.' },
       ],
     },
@@ -608,9 +608,9 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       capsulaConsigna: 'Ajusta la longitud en metres per veure quants centímetres mesura.',
       capsulaEtiquetaControl: 'Longitud en metres (m)',
       retos: [
-        { enunciado: 'Quants centímetres són 2 metres?', explicacion: 'Cada metre té 100 cm: 2 × 100 = 200 cm.' },
+        { enunciado: 'Quants centímetres són 2 metres?', explicacion: 'Cada metre té 100 cm: 100 + 100 = 200 cm.' },
         { enunciado: 'Una taula mesura 1 metre i 50 centímetres. Quants centímetres mesura en total?', explicacion: '100 cm + 50 cm = 150 cm.' },
-        { enunciado: 'Quants metres sencers són 300 centímetres?', opciones: ['3 metres', '30 metres', '300 metres'], explicacion: '300 ÷ 100 = 3 metres.' },
+        { enunciado: 'Quants metres sencers són 300 centímetres?', opciones: ['3 metres', '30 metres', '300 metres'], explicacion: '100 + 100 + 100 = 300 cm → 3 metres.' },
       ],
     },
     g2_maestro_5: {
@@ -620,7 +620,7 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       capsulaConsigna: 'Modifica la base i l’altura per comprovar com se sumen els 4 costats.',
       retos: [
         { enunciado: 'Un rectangle mesura 6 cm de base i 3 cm d’altura. Quin és el seu perímetre?', explicacion: '6 + 3 + 6 + 3 = 18 cm.' },
-        { enunciado: 'Si un quadrat té 20 cm de perímetre total, quant mesura cada costat?', explicacion: 'Els 4 costats són iguals: 20 ÷ 4 = 5 cm.' },
+        { enunciado: 'Si un quadrat té 20 cm de perímetre total, quant mesura cada costat?', explicacion: 'Els 4 costats iguals sumen 20 cm: 5 + 5 + 5 + 5 = 20 cm.' },
         { enunciado: 'Per encerclar un hort rectangular de 7 cm per 4 cm, quanta tanca fa falta?', explicacion: '7 + 4 + 7 + 4 = 22 cm.' },
       ],
     },
@@ -657,7 +657,7 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       retos: [
         { enunciado: 'Quants grams hi ha en 1 kilogram i mig (1,5 kg)?', explicacion: '1 kg = 1.000 g i 0,5 kg = 500 g → 1.500 g.' },
         { enunciado: 'Quants paquets de 500 grams necessites per ajuntar 1 kilo?', opciones: ['2 paquets', '4 paquets', '5 paquets'], explicacion: '500 g + 500 g = 1.000 g = 1 kg.' },
-        { enunciado: 'Quants grams pesa un quart de kilo?', explicacion: '1.000 ÷ 4 = 250 grams.' },
+        { enunciado: 'Quants grams pesa un quart de kilo?', explicacion: '250 + 250 + 250 + 250 = 1.000 grams (4 parts iguals).' },
       ],
     },
     g2_maestro_9: {
@@ -995,7 +995,7 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       capsulaConsigna: 'Move Centenas, Decenas e Unidades para ver a descomposición aditiva.',
       retos: [
         { enunciado: 'Que valor ten a cifra 4 no número 438?', explicacion: 'O 4 está nas centenas, polo tanto vale 400 unidades.' },
-        { enunciado: 'Cantas decenas equivalen a 1 placa de centena (100)?', explicacion: '10 × 10 = 100; dez barras forman unha placa.' },
+        { enunciado: 'Cantas decenas equivalen a 1 placa de centena (100)?', explicacion: '10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 + 10 = 100; dez barras de 10 forman unha placa.' },
         { enunciado: 'Que número forman 2 centenas, 5 decenas e 6 unidades?', explicacion: '200 + 50 + 6 = 256.' },
       ],
     },
@@ -1030,9 +1030,9 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       capsulaConsigna: 'Axusta a lonxitude en metros para ver cantos centímetros mide.',
       capsulaEtiquetaControl: 'Lonxitude en metros (m)',
       retos: [
-        { enunciado: 'Cantos centímetros son 2 metros?', explicacion: 'Cada metro ten 100 cm: 2 × 100 = 200 cm.' },
+        { enunciado: 'Cantos centímetros son 2 metros?', explicacion: 'Cada metro ten 100 cm: 100 + 100 = 200 cm.' },
         { enunciado: 'Unha mesa mide 1 metro e 50 centímetros. Cantos centímetros mide en total?', explicacion: '100 cm + 50 cm = 150 cm.' },
-        { enunciado: 'Cantos metros enteiros son 300 centímetros?', explicacion: '300 ÷ 100 = 3 metros.' },
+        { enunciado: 'Cantos metros enteiros son 300 centímetros?', explicacion: '100 + 100 + 100 = 300 cm → 3 metros.' },
       ],
     },
     g2_maestro_5: {
@@ -1042,7 +1042,7 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       capsulaConsigna: 'Modifica a base e a altura para comprobar como se suman os 4 lados.',
       retos: [
         { enunciado: 'Un rectángulo mide 6 cm de base e 3 cm de altura. Cal é o seu perímetro?', explicacion: '6 + 3 + 6 + 3 = 18 cm.' },
-        { enunciado: 'Se un cadrado ten 20 cm de perímetro total, canto mide cada lado?', explicacion: 'Os 4 lados son iguais: 20 ÷ 4 = 5 cm.' },
+        { enunciado: 'Se un cadrado ten 20 cm de perímetro total, canto mide cada lado?', explicacion: 'Os 4 lados iguais suman 20 cm: 5 + 5 + 5 + 5 = 20 cm.' },
         { enunciado: 'Para cercar unha horta rectangular de 7 cm por 4 cm, canta vala fai falta?', explicacion: '7 + 4 + 7 + 4 = 22 cm.' },
       ],
     },
@@ -1079,7 +1079,7 @@ export const MAESTRO_I18N_1_3: Record<NonDefaultLocale, Record<string, MaestroTe
       retos: [
         { enunciado: 'Cantos gramos hai en 1 quilogramo e medio (1,5 kg)?', explicacion: '1 kg = 1.000 g e 0,5 kg = 500 g → 1.500 g.' },
         { enunciado: 'Cantos paquetes de 500 gramos necesitas para xuntar 1 quilo?', explicacion: '500 g + 500 g = 1.000 g = 1 kg.' },
-        { enunciado: 'Cantos gramos pesa un cuarto de quilo?', explicacion: '1.000 ÷ 4 = 250 gramos.' },
+        { enunciado: 'Cantos gramos pesa un cuarto de quilo?', explicacion: '250 + 250 + 250 + 250 = 1.000 gramos (4 partes iguais).' },
       ],
     },
     g2_maestro_9: {

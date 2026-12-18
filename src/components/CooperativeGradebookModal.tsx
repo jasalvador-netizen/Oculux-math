@@ -155,7 +155,7 @@ export const CooperativeGradebookModal: React.FC<CooperativeGradebookModalProps>
   // Auto-completar comentarios pedagógicos rápidos
   const plantillasComentarios = [
     'Debate enriquecedor con rotación fluida y escucha empática.',
-    'Excelente uso del Cuaderno PDF por parte del Detective/Rastreador antes de pulsar.',
+    'Excelente uso del Cuaderno y modelado CPA por parte del Modelizador y Verificador antes de pulsar.',
     'Gran consenso y verificación sistemática de todas las hipótesis del grupo.',
     'Buen trabajo cooperativo, se sugiere reforzar el turno de palabra en debates activos.',
   ];
@@ -355,7 +355,7 @@ export const CooperativeGradebookModal: React.FC<CooperativeGradebookModalProps>
                       <strong className="text-xs font-black text-slate-900">Pareja (Copiloto)</strong>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
-                      2 alumnos: Piloto Lector y Copiloto Auditor con co-evaluación.
+                      2 alumnos: Lector/Modelizador y Verificador con co-evaluación.
                     </p>
                   </button>
 
@@ -373,7 +373,7 @@ export const CooperativeGradebookModal: React.FC<CooperativeGradebookModalProps>
                       <strong className="text-xs font-black text-slate-900">Trío Cooperativo</strong>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
-                      3 alumnos: Piloto Digital, Detective PDF y Portavoz Verificador.
+                      3 alumnos: Lector/Modelizador, Calculista y Verificador.
                     </p>
                   </button>
 
@@ -391,7 +391,7 @@ export const CooperativeGradebookModal: React.FC<CooperativeGradebookModalProps>
                       <strong className="text-xs font-black text-slate-900">Cuarteto (PDI / Mesa)</strong>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
-                      4 alumnos: Piloto, Rastreador PDF, Argumentador y Moderador.
+                      4 alumnos: Lector, Modelizador, Calculista y Verificador.
                     </p>
                   </button>
                 </div>
@@ -593,7 +593,7 @@ export const CooperativeGradebookModal: React.FC<CooperativeGradebookModalProps>
                       <span className="text-xs font-black text-amber-600">{puntuacionTurnos}/5 ⭐</span>
                     </div>
                     <p className="text-[10px] text-slate-500 leading-tight">
-                      Escucha activa, no interrumpir al Piloto/Locutor ni arrebatar el dispositivo.
+                      Escucha activa, no interrumpir al Lector/Calculista ni arrebatar el material o dispositivo.
                     </p>
                     <div className="flex gap-1 pt-1">
                       {[1, 2, 3, 4, 5].map((val) => (
@@ -620,7 +620,7 @@ export const CooperativeGradebookModal: React.FC<CooperativeGradebookModalProps>
                       <span className="text-xs font-black text-amber-600">{puntuacionConsenso}/5 ⭐</span>
                     </div>
                     <p className="text-[10px] text-slate-500 leading-tight">
-                      El Detective/Rastreador consulta la ficha impresa y fundamenta las pistas.
+                      El Modelizador plasma el esquema CPA o gráfico en papel y fundamenta la estrategia.
                     </p>
                     <div className="flex gap-1 pt-1">
                       {[1, 2, 3, 4, 5].map((val) => (
@@ -647,7 +647,7 @@ export const CooperativeGradebookModal: React.FC<CooperativeGradebookModalProps>
                       <span className="text-xs font-black text-amber-600">{puntuacionResolucion}/5 ⭐</span>
                     </div>
                     <p className="text-[10px] text-slate-500 leading-tight">
-                      El Portavoz o Moderador asegura que todos aprueben antes de confirmar en pantalla.
+                      El Verificador comprueba unidades y sentido del resultado asegurando el acuerdo grupal.
                     </p>
                     <div className="flex gap-1 pt-1">
                       {[1, 2, 3, 4, 5].map((val) => (

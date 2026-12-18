@@ -119,15 +119,24 @@ export function buildIdealChallenge(
   locale: SupportedLocale = getActiveLocale()
 ): GeneratedChallenge<IdealChallengePayload> {
   const solWord = pickL({ es: 'Solución', eu: 'Emaitza', ca: 'Solució', gl: 'Solución' }, locale);
+  const norm = (txt: string) => deEl(txt).replace(/\s{2,}/g, ' ').trim();
+  const cleanProblema: LaboratorioIdealMision = {
+    ...problema,
+    enunciado: norm(problema.enunciado),
+    alertaPalabraClave: problema.alertaPalabraClave ? norm(problema.alertaPalabraClave) : problema.alertaPalabraClave,
+    datosReales: problema.datosReales.map(norm),
+    datosIntrusos: problema.datosIntrusos.map(norm),
+    incognitaCorrecta: norm(problema.incognitaCorrecta),
+  };
   return {
     instanceId: nextInstanceId('ideal'),
     signature,
     templateId,
-    errorSiFalla: problema.errorAsociado,
-    explicacionCpa: `${problema.alertaPalabraClave || problema.incognitaCorrecta} ${solWord}: ${problema.operacionOpciones[problema.operacionCorrectaIndex]} (${problema.resultadoNumerico} ${problema.unidadResultado}).`,
+    errorSiFalla: cleanProblema.errorAsociado,
+    explicacionCpa: `${cleanProblema.alertaPalabraClave || cleanProblema.incognitaCorrecta} ${solWord}: ${cleanProblema.operacionOpciones[cleanProblema.operacionCorrectaIndex]} (${cleanProblema.resultadoNumerico} ${cleanProblema.unidadResultado}).`,
     cpaScaffold,
     scaffoldingLevel,
-    payload: { problema },
+    payload: { problema: cleanProblema },
   };
 }
 
@@ -143,14 +152,123 @@ export function contCountLabel(count: number, c: IdealThemeLocaleCopy, locale: S
 
 export function formatIntrusosText(
   c: IdealThemeLocaleCopy,
+  includeSecond = false,
+  slot?: number
+): string {
+  const effectiveSlot = typeof slot === 'number' ? slot : randInt(0, 999);
+  return formatIntrusosVaried(c, effectiveSlot, includeSecond);
+}
+
+export function deEl(text: string): string {
+  return String(text || '')
+    .replace(/\bde el\b/gi, (m) => (m[0] === 'D' ? 'Del' : 'del'))
+    .replace(/\ba el\b/gi, (m) => (m[0] === 'A' ? 'Al' : 'al'));
+}
+
+const EXTRA_INTRUSO_SENTENCES: Record<SupportedLocale, readonly string[]> = {
+  es: [
+    'El reloj de la pared marcaba las diez y cuarto.',
+    'En la pizarra estaba anotada la fecha del martes.',
+    'Cada equipo tenía su carpeta de color azul.',
+    'Antes del recreo recogieron los cuadernos de dibujo.',
+    'El cartel de la puerta anunciaba el turno de biblioteca.',
+    'Encima de la mesa había un calendario del mes.',
+    'La ventana daba al patio de los árboles.',
+    'Dos compañeros compartieron la caja de ceras.',
+    'En la esquina había una mochila colgada.',
+    'La tutora dejó las hojas sobre la estantería verde.',
+  ],
+  eu: [
+    'Hormako erlojuak hamarrak eta laurden markatzen zituen.',
+    'Arbelean astearteko data idatzita zegoen.',
+    'Talde bakoitzak bere karpeta urdina zeukan.',
+    'Jolas-ordua baino lehen marrazki-koadernoak jaso zituzten.',
+    'Ateko kartelak liburutegiko txanda iragartzen zuen.',
+    'Mahai gainean hileko egutegi bat zegoen.',
+    'Leihoak zuhaitzen patiora ematen zuen.',
+    'Bi lagunek margo-kaxa partekatu zuten.',
+    'Izkina batean motxila bat zegoen zintzilik.',
+    'Irakasleak orriak apal berdean utzi zituen.',
+  ],
+  ca: [
+    'El rellotge de la paret marcava un quart d’onze.',
+    'A la pissarra hi havia anotada la data de dimarts.',
+    'Cada equip tenia la seva carpeta blava.',
+    'Abans del pati van recollir els quaderns de dibuix.',
+    'El cartell de la porta anunciava el torn de biblioteca.',
+    'Damunt la taula hi havia un calendari del mes.',
+    'La finestra donava al pati dels arbres.',
+    'Dos companys van compartir la caixa de ceres.',
+    'Al racó hi havia una motxilla penjada.',
+    'La mestra va deixar els fulls a la prestatgeria verda.',
+  ],
+  gl: [
+    'O reloxo da parede marcaba as dez e cuarto.',
+    'No encerado estaba anotada a data do martes.',
+    'Cada equipo tiña o seu cartafol azul.',
+    'Antes do recreo recolleron os cadernos de debuxo.',
+    'O cartel da porta anunciaba a quenda de biblioteca.',
+    'Enriba da mesa había un calendario do mes.',
+    'A xanela daba ao patio das árbores.',
+    'Dous compañeiros compartiron a caixa de ceras.',
+    'Nun recanto había unha mochila colgada.',
+    'A mestra deixou as follas no estante verde.',
+  ],
+};
+
+export function pickPlaceIntro(
+  c: IdealThemeLocaleCopy,
+  slot: number,
+  locale: SupportedLocale
+): string {
+  const lugarCap = capFirst(c.lugar);
+  const v = Math.abs(slot) % 6;
+  if (v === 0) return `${lugarCap},`;
+  if (locale === 'eu') {
+    if (v === 1) return `Gaur, ${c.lugar},`;
+    if (v === 2) return `Goiz honetan, ${c.lugar},`;
+    if (v === 3) return `Aste honetan, ${c.lugar},`;
+    if (v === 4) return `Saio honetan, ${c.lugar},`;
+    return `Taldean lanean, ${c.lugar},`;
+  }
+  if (locale === 'ca') {
+    if (v === 1) return `Avui, ${c.lugar},`;
+    if (v === 2) return `Aquest matí, ${c.lugar},`;
+    if (v === 3) return `Aquesta setmana, ${c.lugar},`;
+    if (v === 4) return `A la sessió d’avui, ${c.lugar},`;
+    return `En començar l’activitat, ${c.lugar},`;
+  }
+  if (locale === 'gl') {
+    if (v === 1) return `Hoxe, ${c.lugar},`;
+    if (v === 2) return `Esta mañá, ${c.lugar},`;
+    if (v === 3) return `Esta semana, ${c.lugar},`;
+    if (v === 4) return `Na sesión de hoxe, ${c.lugar},`;
+    return `Ao comezar a xornada, ${c.lugar},`;
+  }
+  if (v === 1) return `Hoy, ${c.lugar},`;
+  if (v === 2) return `Esta mañana, ${c.lugar},`;
+  if (v === 3) return `En la sesión de hoy, ${c.lugar},`;
+  if (v === 4) return `Durante la actividad, ${c.lugar},`;
+  return `Al empezar la jornada, ${c.lugar},`;
+}
+
+export function formatIntrusosVaried(
+  c: IdealThemeLocaleCopy,
+  slot: number,
   includeSecond = false
 ): string {
-  if (c.intrusoOraciones) {
-    const s1 = c.intrusoOraciones[0];
-    if (!includeSecond) return s1;
-    return `${s1} ${c.intrusoOraciones[1]}`;
-  }
-  return includeSecond ? `${c.intrusos[0]}. ${c.intrusos[1]}.` : `${c.intrusos[0]}.`;
+  const locale = getActiveLocale();
+  const baseSentences =
+    c.intrusoOraciones && c.intrusoOraciones.length > 0
+      ? c.intrusoOraciones
+      : c.intrusos.map((item) => (item.endsWith('.') ? item : `${item}.`));
+  const extras = EXTRA_INTRUSO_SENTENCES[locale] || EXTRA_INTRUSO_SENTENCES.es;
+  const pool = [...baseSentences, ...extras];
+  const idx = Math.abs(slot) % pool.length;
+  const first = pool[idx] || pool[0];
+  if (!includeSecond) return first;
+  const second = pool[(idx + 5) % pool.length] || pool[0];
+  return first === second ? first : `${first} ${second}`;
 }
 
 export function euErg(name: string): string {
@@ -640,8 +758,14 @@ export function makeSceneSlotChallenge(
         operacionCorrectaIndex: 0,
         resultadoNumerico: total,
         unidadResultado: c.objPlural,
-        preguntaVerificacion: pickL({ es: 'Expresa como multiplicación:', eu: 'Adierazi biderketa gisa:', ca: 'Expressa com a multiplicació:', gl: 'Expresa como multiplicación:' }, locale),
-        verificacionOpciones: [`${cajas} × ${porCaja} = ${total}`, `${cajas} + ${porCaja} = ${cajas + porCaja}`, `${cajas} × ${porCaja + 1} = ${cajas * (porCaja + 1)}`],
+        preguntaVerificacion:
+          mision.numero >= 10
+            ? pickL({ es: 'Expresa como multiplicación:', eu: 'Adierazi biderketa gisa:', ca: 'Expressa com a multiplicació:', gl: 'Expresa como multiplicación:' }, locale)
+            : pickL({ es: 'Comprueba quitando una caja:', eu: 'Egiaztatu kaxa bat kenduz:', ca: 'Comprova traient una caixa:', gl: 'Comproba quitando unha caixa:' }, locale),
+        verificacionOpciones:
+          mision.numero >= 10
+            ? [`${cajas} × ${porCaja} = ${total}`, `${cajas} + ${porCaja} = ${cajas + porCaja}`, `${cajas} × ${porCaja + 1} = ${cajas * (porCaja + 1)}`]
+            : [`${total} − ${porCaja} = ${total - porCaja}`, `${cajas} + ${porCaja} = ${cajas + porCaja}`, `${total} + ${porCaja} = ${total + porCaja}`],
         verificacionCorrectaIndex: 0,
         errorAsociado: 'palabra_clave',
       };
@@ -861,7 +985,16 @@ export function makeSceneSlotChallenge(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'datos_faltantes',
       };
-      return buildIdealChallenge('g3_scene_sendero', `g3_sc_sen_${hechos}_${totalSup}`, p, { kind: 'recta_salto', inicio: hechos, salto: faltan, op: 'suma' }, 2, locale);
+      return buildIdealChallenge('g3_scene_sendero', `g3_sc_sen_${hechos}_${totalSup}`, p, {
+        kind: 'recta_salto',
+        inicio: hechos,
+        salto: faltan,
+        op: 'suma',
+        ocultar: 'salto',
+        etiquetaInicio: `${formatEsNumber(hechos)} m`,
+        etiquetaSalto: '+ ? m',
+        etiquetaFin: `${formatEsNumber(totalSup)} m`,
+      }, 2, locale);
     }
 
     case 'g3_barcos': {

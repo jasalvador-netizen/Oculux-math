@@ -1,12 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Zap,
-  Play,
   CheckCircle2,
   Clock,
   Eye,
-  Star,
-  Lock,
 } from 'lucide-react';
 import {
   useConsoleFullscreen,
@@ -26,6 +23,13 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import {
+  InGameHelpBubble,
+  MissionCard,
+  MissionTopicIcon,
+  ModuleHeader,
+  resolveFlashTopicIcon,
+} from './math/MissionCardChrome';
 import {
   getFlashMissions,
   normalizeCursoPrimaria,
@@ -57,7 +61,7 @@ import {
 import { shuffleOptionsWithIndex } from '../utils/mathOptionShuffler';
 import { getPublicStudentAlias } from '../utils/elevaProgressPersistence';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
-import { formatCursoLabel, formatNumberLocale, useTranslation } from '../i18n';
+import { formatNumberLocale, useTranslation } from '../i18n';
 import type { Usuario, TipoMicrohabilidad, Aula, ModuloAlumnoId } from '../types/assessment';
 import type { MainTabType } from './Header';
 
@@ -776,10 +780,10 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
                   >
                     {currentEntry.isRetry
                       ? pick({
-                          es: 'Refuerzo Visual CPA (nuevos valores)',
-                          eu: 'CPA Ikus-indartzea (balio berriak)',
-                          ca: 'Reforç Visual CPA (nous valors)',
-                          gl: 'Reforzo Visual CPA (novos valores)',
+                          es: 'Refuerzo Visual (nuevos valores)',
+                          eu: 'Ikus-indartzea (balio berriak)',
+                          ca: 'Reforç Visual (nous valors)',
+                          gl: 'Reforzo Visual (novos valores)',
                         })
                       : `${t('common.mission')} ${activeMission.numero}/12 · ${tipoEstimuloMeta[currentItem.tipo].label}`}
                   </span>
@@ -794,6 +798,13 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
                       gl: `O estímulo aparecerá ${formattedSeconds}s. Fixa a vista no centro e agrupa mentalmente!`,
                     })}
                   </p>
+                </div>
+                <div className="text-left">
+                  <InGameHelpBubble
+                    tip={activeMission.objetivoCurricular}
+                    cycle={activeCycle}
+                    isDarkStage={isDarkStage}
+                  />
                 </div>
                 <button
                   type="button"
@@ -882,6 +893,13 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
                     </div>
                   )}
                 </div>
+
+                <InGameHelpBubble
+                  tip={activeMission.objetivoCurricular}
+                  cycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                  compact
+                />
 
                 <InlineVisualHintCard
                   open={phase === 'answering' && isVisualHintOpen}
@@ -1005,164 +1023,48 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
       )}
 
       {phase === 'map' && (
-        <div className="space-y-5">
-          <div className="oculux-stage-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div
-                className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
-                  isDarkStage ? 'text-cyan-300' : 'text-sky-700'
-                }`}
-              >
-                <Zap className="w-4 h-4" />
-                <span>
-                  {pick({
-                    es: `Flash Numérico · Taquitoscopio Matemático (${formatCursoLabel(cursoNorm, locale)})`,
-                    eu: `Flash Zenbakizkoa · Matematika Takistoskopioa (${formatCursoLabel(cursoNorm, locale)})`,
-                    ca: `Flash Numèric · Taquistoscopi Matemàtic (${formatCursoLabel(cursoNorm, locale)})`,
-                    gl: `Flash Numérico · Taquistoscopio Matemático (${formatCursoLabel(cursoNorm, locale)})`,
-                  })}
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black">
-                {pick({
-                  es: '12 Misiones de Subitización y Cálculo Relámpago',
-                  eu: 'Subitizazio eta Tximista-Kalkuluko 12 Misio',
-                  ca: '12 Missions de Subitització i Càlcul Llampec',
-                  gl: '12 Misións de Subitización e Cálculo Lóstrego',
-                })}
-              </h2>
-            </div>
-            <div className="oculux-stage-subcard rounded-2xl px-4 py-3 text-right">
-              <span
-                className="text-[11px] font-bold block"
-                style={{ color: 'var(--stage-muted)' }}
-              >
-                {pick({ es: 'Dominadas', eu: 'Menderatuak', ca: 'Dominades', gl: 'Dominadas' })}
-              </span>
-              <span
-                className={`text-2xl font-black font-mono tabular-nums ${
-                  isDarkStage ? 'text-cyan-300' : 'text-sky-700'
-                }`}
-              >
-                {studentProgress.completedByModule.flash_numerico.length} / 12
-              </span>
-            </div>
-          </div>
+        <div className="space-y-4">
+          <ModuleHeader
+            title={pick({
+              es: 'Flash Numérico',
+              eu: 'Flash Zenbakizkoa',
+              ca: 'Flash Numèric',
+              gl: 'Flash Numérico',
+            })}
+            icon={<Zap className="w-5 h-5" />}
+            accent="blue"
+            completedCount={studentProgress.completedByModule.flash_numerico.length}
+            isDarkStage={isDarkStage}
+          />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {misiones.map((m) => {
-              const meta = tipoEstimuloMeta[m.tipoPredominante];
               const mKey = `flash_numerico_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
-              const best = studentProgress.bestScoreByMissionKey[mKey];
               const status = getMissionMasteryStatus(studentProgress, 'flash_numerico', m.numero);
               const unlocked = isMissionUnlocked(studentProgress, 'flash_numerico', m.numero, isDocente);
 
               return (
-                <button
+                <MissionCard
                   key={m.id}
-                  type="button"
-                  disabled={!unlocked}
-                  onClick={() => unlocked && launchSession(m)}
-                  style={{ borderRadius: 'var(--stage-radius)' }}
-                  className={`group text-left p-4 flex flex-col justify-between gap-3 ${
-                    !unlocked
-                      ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
-                      : status === 'dominada'
-                      ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
-                      : status === 'en_progreso'
-                      ? 'oculux-stage-option !border-amber-400 cursor-pointer'
-                      : 'oculux-stage-option cursor-pointer'
-                  }`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-[11px] font-black uppercase tracking-wide ${meta.badge}`}>
-                        {meta.icon} {meta.label}
-                      </span>
-                      <span
-                        className="text-xs font-mono font-black tabular-nums"
-                        style={{ color: 'var(--stage-muted)' }}
-                      >
-                        {formatNumberLocale(Number((m.exposicionDefaultMs / 1000).toFixed(1)), locale)}s · M{m.numero}
-                      </span>
-                    </div>
-                    <div>
-                      <h3
-                        className={`text-base font-black transition-colors ${
-                          isDarkStage ? 'group-hover:text-cyan-300' : 'group-hover:text-sky-700'
-                        }`}
-                      >
-                        {m.titulo}
-                      </h3>
-                      <p className="text-xs mt-1 line-clamp-2" style={{ color: 'var(--stage-muted)' }}>
-                        {m.objetivoCurricular}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div
-                    className="flex items-center justify-between pt-3 border-t"
-                    style={{ borderColor: 'var(--stage-border-subtle)' }}
-                  >
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-4 h-4 ${
-                            s <= stars
-                              ? 'text-amber-400 fill-amber-400'
-                              : isDarkStage
-                              ? 'text-slate-700'
-                              : 'text-slate-300'
-                          }`}
-                        />
-                      ))}
-                      {typeof best === 'number' && (
-                        <span
-                          className={`ml-1.5 text-[11px] font-mono tabular-nums font-bold ${
-                            isDarkStage ? 'text-cyan-300' : 'text-sky-700'
-                          }`}
-                        >
-                          {best}%
-                        </span>
-                      )}
-                    </div>
-                    {!unlocked ? (
-                      <span
-                        className="inline-flex items-center gap-1 text-xs font-bold"
-                        style={{ color: 'var(--stage-muted)' }}
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>
-                          {pick({
-                            es: `Domina M${m.numero - 1}`,
-                            eu: `Menderatu M${m.numero - 1}`,
-                            ca: `Domina M${m.numero - 1}`,
-                            gl: `Domina M${m.numero - 1}`,
-                          })}
-                        </span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-b-2 text-xs font-black transition-colors ${
-                          status === 'dominada'
-                            ? 'bg-amber-400 border-amber-600 text-slate-950'
-                            : 'bg-sky-600 group-hover:bg-sky-500 border-sky-800 text-white'
-                        }`}
-                      >
-                        <Play className="w-3.5 h-3.5" />
-                        <span>
-                          {status === 'dominada'
-                            ? pick({ es: 'Dominada', eu: 'Menderatuta', ca: 'Dominada', gl: 'Dominada' })
-                            : status === 'en_progreso'
-                            ? pick({ es: 'En progreso', eu: 'Abian', ca: 'En progrés', gl: 'En progreso' })
-                            : 'Flash'}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                </button>
+                  badge={`M${m.numero}`}
+                  lockLabel={`M${m.numero - 1}`}
+                  title={m.titulo}
+                  topicIcon={
+                    <MissionTopicIcon
+                      topic={resolveFlashTopicIcon(m)}
+                      isDarkStage={isDarkStage}
+                      size="sm"
+                    />
+                  }
+                  stars={stars}
+                  status={status}
+                  unlocked={unlocked}
+                  activeCycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                  accent="blue"
+                  onClick={() => launchSession(m)}
+                />
               );
             })}
           </div>

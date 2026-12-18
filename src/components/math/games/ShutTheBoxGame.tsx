@@ -68,22 +68,29 @@ export const ShutTheBoxGame: React.FC<ShutTheBoxGameProps> = ({ config, titulo, 
   const [feedback, setFeedback] = useState<BoxFeedback>({ kind: 'start' });
 
   const openTiles = allTiles.filter((num) => !closedTiles.includes(num));
+  const allowedArithOps =
+    config.permitirOperaciones && config.permitirOperaciones.length > 0
+      ? config.permitirOperaciones
+      : (['+', '-', '×', '÷'] as const);
+  const allowedMovesOps: ShutBoxOp[] = ['nada', ...allowedArithOps];
+  const hasMultDiv = allowedArithOps.includes('×') || allowedArithOps.includes('÷');
+  const opsCompact = allowedArithOps.map((op) => (op === '-' ? '−' : op)).join(', ');
 
   const renderFeedback = (): string => {
     switch (feedback.kind) {
       case 'start':
         return pick({
-          es: 'Tira los 2 dados e intenta cerrar todos los números del 1 al 9 usando suma (+), resta (−), multiplicación (×), división (÷) o los dos dados sin operar.',
-          eu: 'Bota 2 dadoak eta saiatu 1etik 9ra bitarteko zenbaki guztiak ixten (+, −, ×, ÷ edo bi dadoak eragiketarik gabe erabiliz).',
-          ca: 'Llança els 2 daus i intenta tancar tots els números de l’1 al 9 fent servir suma (+), resta (−), multiplicació (×), divisió (÷) o els dos daus sense operar.',
-          gl: 'Lanza os 2 dados e intenta pechar todos os números do 1 ao 9 usando suma (+), resta (−), multiplicación (×), división (÷) ou os dous dados sen operar.',
+          es: `Tira los 2 dados e intenta cerrar todos los números del 1 al 9 usando ${hasMultDiv ? 'suma (+), resta (−), multiplicación (×), división (÷)' : 'suma (+), resta (−)'} o los dos dados sin operar.`,
+          eu: `Bota 2 dadoak eta saiatu 1etik 9ra bitarteko zenbaki guztiak ixten (${opsCompact} edo bi dadoak eragiketarik gabe erabiliz).`,
+          ca: `Llança els 2 daus i intenta tancar tots els números de l’1 al 9 fent servir ${hasMultDiv ? 'suma (+), resta (−), multiplicació (×), divisió (÷)' : 'suma (+), resta (−)'} o els dos daus sense operar.`,
+          gl: `Lanza os 2 dados e intenta pechar todos os números do 1 ao 9 usando ${hasMultDiv ? 'suma (+), resta (−), multiplicación (×), división (÷)' : 'suma (+), resta (−)'} ou os dous dados sen operar.`,
         });
       case 'rolled':
         return pick({
-          es: `Has sacado ${feedback.d1} y ${feedback.d2}. Selecciona en el tablero lo que quieras cerrar (los dos dados sueltos o el resultado de +, −, ×, ÷).`,
-          eu: `${feedback.d1} eta ${feedback.d2} atera dituzu. Hautatu taulan itxi nahi duzuna (bi dadoak soltean edo +, −, ×, ÷ eragiketen emaitza).`,
-          ca: `Has tret ${feedback.d1} i ${feedback.d2}. Selecciona al tauler el que vulguis tancar (els dos daus sols o el resultat de +, −, ×, ÷).`,
-          gl: `Sacaches ${feedback.d1} e ${feedback.d2}. Selecciona no taboleiro o que queiras pechar (os dous dados soltos ou o resultado de +, −, ×, ÷).`,
+          es: `Has sacado ${feedback.d1} y ${feedback.d2}. Selecciona en el tablero lo que quieras cerrar (los dos dados sueltos o el resultado de ${opsCompact}).`,
+          eu: `${feedback.d1} eta ${feedback.d2} atera dituzu. Hautatu taulan itxi nahi duzuna (bi dadoak soltean edo ${opsCompact} eragiketen emaitza).`,
+          ca: `Has tret ${feedback.d1} i ${feedback.d2}. Selecciona al tauler el que vulguis tancar (els dos daus sols o el resultat de ${opsCompact}).`,
+          gl: `Sacaches ${feedback.d1} e ${feedback.d2}. Selecciona no taboleiro o que queiras pechar (os dous dados soltos ou o resultado de ${opsCompact}).`,
         });
       case 'moved': {
         const moveText = formatShutBoxMoveText(feedback.move, locale);
@@ -96,10 +103,10 @@ export const ShutTheBoxGame: React.FC<ShutTheBoxGameProps> = ({ config, titulo, 
       }
       case 'invalid':
         return pick({
-          es: `Con los dados ${feedback.d1} y ${feedback.d2} no puedes cerrar [${feedback.selected.join(', ')}]. Prueba con +, −, ×, ÷ o cerrando ambos dados si están abiertos.`,
-          eu: `${feedback.d1} eta ${feedback.d2} dadoekin ezin duzu [${feedback.selected.join(', ')}] itxi. Saiatu +, −, ×, ÷ edo bi dadoak irekita badaude biak ixten.`,
-          ca: `Amb els daus ${feedback.d1} i ${feedback.d2} no pots tancar [${feedback.selected.join(', ')}]. Prova amb +, −, ×, ÷ o tancant tots dos daus si són oberts.`,
-          gl: `Cos dados ${feedback.d1} e ${feedback.d2} non podes pechar [${feedback.selected.join(', ')}]. Proba con +, −, ×, ÷ ou pechando ambos dados se están abertos.`,
+          es: `Con los dados ${feedback.d1} y ${feedback.d2} no puedes cerrar [${feedback.selected.join(', ')}]. Prueba con ${opsCompact} o cerrando ambos dados si están abiertos.`,
+          eu: `${feedback.d1} eta ${feedback.d2} dadoekin ezin duzu [${feedback.selected.join(', ')}] itxi. Saiatu ${opsCompact} edo bi dadoak irekita badaude biak ixten.`,
+          ca: `Amb els daus ${feedback.d1} i ${feedback.d2} no pots tancar [${feedback.selected.join(', ')}]. Prova amb ${opsCompact} o tancant tots dos daus si són oberts.`,
+          gl: `Cos dados ${feedback.d1} e ${feedback.d2} non podes pechar [${feedback.selected.join(', ')}]. Proba con ${opsCompact} ou pechando ambos dados se están abertos.`,
         });
       case 'lost':
         return pick({
@@ -137,7 +144,7 @@ export const ShutTheBoxGame: React.FC<ShutTheBoxGameProps> = ({ config, titulo, 
     setSelectedTiles([]);
     setHelperOp('auto');
 
-    const validMoves = getShutTheBoxValidMoves(nextDice, openTiles);
+    const validMoves = getShutTheBoxValidMoves(nextDice, openTiles, allowedMovesOps);
     if (validMoves.length === 0) {
       gameAudio.playError();
       setLostRoll(true);
@@ -159,7 +166,7 @@ export const ShutTheBoxGame: React.FC<ShutTheBoxGameProps> = ({ config, titulo, 
 
   const handleConfirmSelection = () => {
     if (!dice || selectedTiles.length === 0 || lostRoll || boxWon || finished) return;
-    const matched = findMatchingShutTheBoxMove(selectedTiles, dice, openTiles);
+    const matched = findMatchingShutTheBoxMove(selectedTiles, dice, openTiles, allowedMovesOps);
 
     if (matched) {
       gameAudio.playSuccess();
@@ -287,13 +294,15 @@ export const ShutTheBoxGame: React.FC<ShutTheBoxGameProps> = ({ config, titulo, 
 
   const helperPreview = getHelperPreview();
 
-  const opButtons: { id: 'auto' | ShutBoxOp; label: string }[] = [
-    { id: 'nada', label: pick({ es: 'Nada (2 dados)', eu: 'Ezer ez (2 dado)', ca: 'Res (2 daus)', gl: 'Nada (2 dados)' }) },
-    { id: '+', label: '+' },
-    { id: '-', label: '−' },
-    { id: '×', label: '×' },
-    { id: '÷', label: '÷' },
-  ];
+  const opButtons: { id: 'auto' | ShutBoxOp; label: string }[] = (
+    [
+      { id: 'nada', label: pick({ es: 'Nada (2 dados)', eu: 'Ezer ez (2 dado)', ca: 'Res (2 daus)', gl: 'Nada (2 dados)' }) },
+      { id: '+', label: '+' },
+      { id: '-', label: '−' },
+      { id: '×', label: '×' },
+      { id: '÷', label: '÷' },
+    ] as { id: 'auto' | ShutBoxOp; label: string }[]
+  ).filter((b) => b.id === 'nada' || allowedMovesOps.includes(b.id as ShutBoxOp));
 
   return (
     <div className="flex-1 min-h-0 h-full bg-slate-900 border border-emerald-500/40 rounded-2xl sm:rounded-3xl p-2.5 sm:p-5 text-white flex flex-col justify-between gap-2 sm:gap-4 shadow-xl">
@@ -376,10 +385,10 @@ export const ShutTheBoxGame: React.FC<ShutTheBoxGameProps> = ({ config, titulo, 
               </p>
               <p className="text-[11px] sm:text-xs text-rose-100/90 mt-0.5 leading-snug">
                 {pick({
-                  es: 'Ninguna operación (+, −, ×, ÷) ni los dados coinciden con las fichas abiertas.',
-                  eu: 'Eragiketarik edo dadoek ez dute bat egiten irekitako fitxekin.',
-                  ca: 'Cap operació ni els daus coincideixen amb les fitxes obertes.',
-                  gl: 'Ningunha operación nin os dados coinciden coas fichas abertas.',
+                  es: `Ninguna operación (${opsCompact}) ni los dados coinciden con las fichas abiertas.`,
+                  eu: `Eragiketarik (${opsCompact}) edo dadoek ez dute bat egiten irekitako fitxekin.`,
+                  ca: `Cap operació (${opsCompact}) ni els daus coincideixen amb les fitxes obertes.`,
+                  gl: `Ningunha operación (${opsCompact}) nin os dados coinciden coas fichas abertas.`,
                 })}
               </p>
             </div>
@@ -511,7 +520,7 @@ export const ShutTheBoxGame: React.FC<ShutTheBoxGameProps> = ({ config, titulo, 
           </div>
 
           <div className="space-y-1">
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className={`grid gap-1.5 ${opButtons.length === 3 ? 'grid-cols-3' : 'grid-cols-5'}`}>
               {opButtons.map((op) => {
                 const active = helperOp === op.id;
                 return (

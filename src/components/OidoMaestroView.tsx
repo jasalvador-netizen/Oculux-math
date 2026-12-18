@@ -3,14 +3,12 @@ import {
   Headphones,
   Play,
   Square,
-  Star,
   CheckCircle2,
   Volume2,
   Eye,
   EyeOff,
   FileText,
   Trash2,
-  Lock,
 } from 'lucide-react';
 import {
   useConsoleFullscreen,
@@ -29,6 +27,13 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import {
+  InGameHelpBubble,
+  MissionCard,
+  MissionTopicIcon,
+  ModuleHeader,
+  resolveOidoTopicIcon,
+} from './math/MissionCardChrome';
 import {
   getOidoMissions,
   normalizeCursoPrimaria,
@@ -62,7 +67,6 @@ import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
 import { startBrowserSpeech, stopBrowserSpeech } from '../utils/browserSpeechPlayer';
 import { useTranslation } from '../i18n/I18nContext';
 import { LOCALE_NATIVE_NAMES } from '../i18n/types';
-import { formatCursoLabel } from '../i18n/mathGlossary';
 import type { Usuario, GradoSemaforo, ModuloAlumnoId } from '../types/assessment';
 
 interface OidoMaestroViewProps {
@@ -596,6 +600,17 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                   />
                 </div>
 
+                <InGameHelpBubble
+                  tip={pick({
+                    es: `${activeMission.tematica}: escucha sin prisa y apunta los datos clave en tu bloc.`,
+                    eu: `${activeMission.tematica}: entzun lasai eta idatzi datu nagusiak zure ohar-blokean.`,
+                    ca: `${activeMission.tematica}: escolta sense pressa i apunta les dades clau al bloc.`,
+                    gl: `${activeMission.tematica}: escoita sen présa e apunta os datos clave no teu bloc.`,
+                  })}
+                  cycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                />
+
                 <InlineVisualHintCard
                   open={isVisualHintOpen}
                   scaffold={currentEntry.challenge.cpaScaffold}
@@ -735,51 +750,21 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
       )}
 
       {vista === 'mapa' && (
-        <div className="space-y-5">
-          <div className="oculux-stage-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div
-                className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
-                  isDarkStage ? 'text-violet-300' : 'text-violet-700'
-                }`}
-              >
-                <Headphones className="w-4 h-4" />
-                <span>
-                  {pick({
-                    es: `Oído Matemático · Comprensión Auditiva (${formatCursoLabel(cursoNorm, locale)})`,
-                    eu: `Belarri Matematikoa · Entzumen-ulermena (${formatCursoLabel(cursoNorm, locale)})`,
-                    ca: `Oïda Matemàtica · Comprensió Auditiva (${formatCursoLabel(cursoNorm, locale)})`,
-                    gl: `Oído Matemático · Comprensión Auditiva (${formatCursoLabel(cursoNorm, locale)})`,
-                  })}
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black">
-                {pick({
-                  es: '12 Crónicas Sonoras',
-                  eu: '12 entzun-kronika',
-                  ca: '12 Cròniques Sonores',
-                  gl: '12 Crónicas Sonoras',
-                })}
-              </h2>
-            </div>
-            <div className="oculux-stage-subcard rounded-2xl px-4 py-3 text-right">
-              <span
-                className="text-[11px] font-bold block"
-                style={{ color: 'var(--stage-muted)' }}
-              >
-                {pick({ es: 'Dominadas', eu: 'Menderatuak', ca: 'Dominades', gl: 'Dominadas' })}
-              </span>
-              <span
-                className={`text-2xl font-black font-mono tabular-nums ${
-                  isDarkStage ? 'text-violet-300' : 'text-violet-700'
-                }`}
-              >
-                {studentProgress.completedByModule.oido_matematico.length} / 12
-              </span>
-            </div>
-          </div>
+        <div className="space-y-4">
+          <ModuleHeader
+            title={pick({
+              es: 'Oído Matemático',
+              eu: 'Belarri Matematikoa',
+              ca: 'Oïda Matemàtica',
+              gl: 'Oído Matemático',
+            })}
+            icon={<Headphones className="w-5 h-5" />}
+            accent="indigo"
+            completedCount={studentProgress.completedByModule.oido_matematico.length}
+            isDarkStage={isDarkStage}
+          />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {misiones.map((m) => {
               const mKey = `oido_matematico_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
@@ -787,108 +772,26 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
               const unlocked = isMissionUnlocked(studentProgress, 'oido_matematico', m.numero, isDocente);
 
               return (
-                <button
+                <MissionCard
                   key={m.id}
-                  type="button"
-                  disabled={!unlocked}
-                  onClick={() => unlocked && launchSession(m)}
-                  style={{ borderRadius: 'var(--stage-radius)' }}
-                  className={`group text-left p-4 flex flex-col justify-between gap-3 ${
-                    !unlocked
-                      ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
-                      : status === 'dominada'
-                      ? 'oculux-stage-option !border-violet-500 cursor-pointer'
-                      : status === 'en_progreso'
-                      ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
-                      : 'oculux-stage-option cursor-pointer'
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`text-[11px] font-black uppercase tracking-wide ${
-                          isDarkStage ? 'text-violet-300' : 'text-violet-700'
-                        }`}
-                      >
-                        {m.tematica}
-                      </span>
-                      <span
-                        className="text-xs font-mono font-black tabular-nums"
-                        style={{ color: 'var(--stage-muted)' }}
-                      >
-                        M{m.numero}
-                      </span>
-                    </div>
-                    <h3
-                      className={`text-base font-black transition-colors ${
-                        isDarkStage ? 'group-hover:text-violet-300' : 'group-hover:text-violet-700'
-                      }`}
-                    >
-                      {m.titulo}
-                    </h3>
-                    <p className="text-xs" style={{ color: 'var(--stage-muted)' }}>
-                      {pick({
-                        es: `${masterySettings.retosPorMision} audios dinámicos · Bloc guiado`,
-                        eu: `${masterySettings.retosPorMision} audio dinamiko · Ohar-blok gidatua`,
-                        ca: `${masterySettings.retosPorMision} àudios dinàmics · Bloc guiat`,
-                        gl: `${masterySettings.retosPorMision} audios dinámicos · Bloc guiado`,
-                      })}
-                    </p>
-                  </div>
-
-                  <div
-                    className="flex items-center justify-between pt-3 border-t"
-                    style={{ borderColor: 'var(--stage-border-subtle)' }}
-                  >
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-4 h-4 ${
-                            s <= stars
-                              ? 'text-amber-400 fill-amber-400'
-                              : isDarkStage
-                              ? 'text-slate-700'
-                              : 'text-slate-300'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    {!unlocked ? (
-                      <span
-                        className="inline-flex items-center gap-1 text-xs font-bold"
-                        style={{ color: 'var(--stage-muted)' }}
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>
-                          {pick({
-                            es: `Domina M${m.numero - 1}`,
-                            eu: `Menderatu M${m.numero - 1}`,
-                            ca: `Domina M${m.numero - 1}`,
-                            gl: `Domina M${m.numero - 1}`,
-                          })}
-                        </span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-b-2 text-xs font-black transition-colors ${
-                          status === 'dominada'
-                            ? 'bg-amber-400 border-amber-600 text-slate-950'
-                            : 'bg-violet-600 group-hover:bg-violet-500 border-violet-800 text-white'
-                        }`}
-                      >
-                        <Headphones className="w-3.5 h-3.5" />
-                        <span>
-                          {status === 'dominada'
-                            ? pick({ es: 'Dominada', eu: 'Menderatua', ca: 'Dominada', gl: 'Dominada' })
-                            : status === 'en_progreso'
-                            ? pick({ es: 'En progreso', eu: 'Martxan', ca: 'En progrés', gl: 'En progreso' })
-                            : pick({ es: 'Escuchar', eu: 'Entzun', ca: 'Escoltar', gl: 'Escoitar' })}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                </button>
+                  badge={`M${m.numero}`}
+                  lockLabel={`M${m.numero - 1}`}
+                  title={m.titulo}
+                  topicIcon={
+                    <MissionTopicIcon
+                      topic={resolveOidoTopicIcon(m)}
+                      isDarkStage={isDarkStage}
+                      size="sm"
+                    />
+                  }
+                  stars={stars}
+                  status={status}
+                  unlocked={unlocked}
+                  activeCycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                  accent="indigo"
+                  onClick={() => launchSession(m)}
+                />
               );
             })}
           </div>

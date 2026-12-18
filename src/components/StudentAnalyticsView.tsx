@@ -512,11 +512,11 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
               </p>
             </div>
 
-            {/* KPI 2: Velocidad Lectora Media (PPM + Tendencia) */}
+            {/* KPI 2: Ritmo de Resolución Medio (u/min + Tendencia) */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Velocidad Lectora Media
+                  Ritmo de Resolución
                 </span>
                 <Gauge className="w-5 h-5 text-indigo-600 shrink-0" />
               </div>
@@ -527,7 +527,7 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
                     : 'Sin datos'}
                 </span>
                 {analitica.velocidadLectora.ppmMedia !== null && (
-                  <span className="text-sm font-bold text-slate-500">PPM</span>
+                  <span className="text-sm font-bold text-slate-500">u/min</span>
                 )}
                 {analitica.velocidadLectora.tendencia !== 'sin_datos' && (
                   <span
@@ -556,8 +556,8 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
                 )}
               </div>
               <p className="text-xs text-slate-600 tabular-nums">
-                Baremo {analitica.curso}: {analitica.velocidadLectora.baremoCurso.pcpmMin}–
-                {analitica.velocidadLectora.baremoCurso.pcpmMax} PPM.
+                Referencia {analitica.curso}: {analitica.velocidadLectora.baremoCurso.pcpmMin}–
+                {analitica.velocidadLectora.baremoCurso.pcpmMax} u/min.
               </p>
             </div>
 
@@ -631,7 +631,7 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
                       <span>Aciertos vs. Fallos por Nivel Cognitivo y Módulo</span>
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Diferencia ítems LITERAL, INFERENCIAL y GLOBAL sin contar módulos no evaluados.
+                      Diferencia ítems de Datos, Estrategia y Verificación sin contar módulos no evaluados.
                     </p>
                   </div>
                 </div>
@@ -641,8 +641,8 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
                   {(
                     [
                       { id: 'consolidado', label: 'Consolidado' },
-                      { id: 'comprension_oral', label: 'Misiones (Lectura Oral)' },
-                      { id: 'estrategias_lectoras', label: 'Estrategias Lectoras' },
+                      { id: 'comprension_oral', label: 'Salón de Juegos (CPA)' },
+                      { id: 'estrategias_lectoras', label: 'Laboratorio IDEAL' },
                       { id: 'modulos', label: 'Todos los Módulos (8)' },
                     ] as const
                   ).map((t) => (
@@ -820,17 +820,17 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
               )}
             </div>
 
-            {/* B) Evolución de Velocidad Lectora (PPM) vs Baremo del Curso */}
+            {/* B) Evolución de Ritmo de Resolución vs Referencia del Curso */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 flex flex-col justify-between gap-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base sm:text-lg font-extrabold text-slate-900 font-['Fredoka'] flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-emerald-600 shrink-0" />
-                    <span>Evolución de Velocidad Lectora (PPM) vs. Baremo</span>
+                    <span>Evolución de Ritmo de Resolución vs. Referencia</span>
                   </h3>
                   <p className="text-xs text-slate-500 tabular-nums">
-                    Franja esperada para {analitica.curso}: {analitica.velocidadLectora.baremoCurso.pcpmMin}–
-                    {analitica.velocidadLectora.baremoCurso.pcpmMax} PPM.
+                    Franja orientativa para {analitica.curso}: {analitica.velocidadLectora.baremoCurso.pcpmMin}–
+                    {analitica.velocidadLectora.baremoCurso.pcpmMax} u/min.
                   </p>
                 </div>
                 {analitica.velocidadLectora.posicionBaremo !== 'sin_datos' && (
@@ -844,17 +844,17 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
                     {analitica.velocidadLectora.posicionBaremo === 'por_debajo' ? (
                       <>
                         <AlertTriangle className="w-3.5 h-3.5 text-yellow-700 shrink-0" />
-                        <span>Por debajo del baremo</span>
+                        <span>Por debajo de referencia</span>
                       </>
                     ) : analitica.velocidadLectora.posicionBaremo === 'por_encima' ? (
                       <>
                         <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>Por encima del baremo</span>
+                        <span>Por encima de referencia</span>
                       </>
                     ) : (
                       <>
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>Dentro del baremo</span>
+                        <span>En rango orientativo</span>
                       </>
                     )}
                   </span>
@@ -865,10 +865,10 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
                 <div className="h-52 rounded-xl bg-slate-50 border border-dashed border-slate-300 flex flex-col items-center justify-center p-6 text-center gap-1">
                   <Activity className="w-6 h-6 text-slate-400" />
                   <p className="text-sm font-bold text-slate-700">
-                    Sin registros históricos de PPM todavía
+                    Sin registros históricos de ritmo todavía
                   </p>
                   <p className="text-xs text-slate-500">
-                    Completa una lectura oral (Misiones) o silenciosa (Estrategias) para ver la curva frente al baremo.
+                    Completa una misión en Salón de Juegos o Laboratorio IDEAL para ver la curva frente al baremo.
                   </p>
                 </div>
               ) : (
@@ -1156,7 +1156,7 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
                     Diagnóstico Pedagógico Offline
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Reglas deterministas locales cruzando los 3 módulos.
+                    Reglas deterministas locales cruzando los módulos matemáticos.
                   </p>
                 </div>
                 <span className="text-xs font-bold text-slate-600 tabular-nums whitespace-nowrap">

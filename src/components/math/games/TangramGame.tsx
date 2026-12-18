@@ -42,7 +42,7 @@ export function getTangramPiecePoints(forma: TangramPieza['forma'], escala = 1):
   }
 }
 
-function rotationMatches(forma: TangramPieza['forma'], currentRot: number, targetRot: number): boolean {
+export function rotationMatches(forma: TangramPieza['forma'], currentRot: number, targetRot: number): boolean {
   const norm = (deg: number) => ((deg % 360) + 360) % 360;
   const a = norm(currentRot);
   const b = norm(targetRot);

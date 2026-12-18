@@ -1,17 +1,16 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
-  Award,
+  AlertTriangle,
+  Calculator,
   CheckCircle2,
   ChevronLeft,
-  Star,
-  Lock,
   Layers,
 } from 'lucide-react';
 import { useConsoleFullscreen, useRegisterConsoleControls } from '../context/ConsoleHeaderContext';
 import { WorkModeSelector, WorkModeConfig, CoEvaluationModal } from './WorkModeSelector';
 import { WorkbookPrintModal } from './WorkbookPrintModal';
 import { MathTeacherPanel } from './math/MathTeacherPanel';
-import { CpaInteractiveCapsule } from './math/CpaVisualizers';
+import { CpaInteractiveCapsule, type NumeracionFeedbackState } from './math/CpaVisualizers';
 import {
   MasteryProgressBar,
   AdaptiveScaffoldPanel,
@@ -24,6 +23,13 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import {
+  InGameHelpBubble,
+  MissionCard,
+  MissionTopicIcon,
+  ModuleHeader,
+  resolveMaestroTopicIcon,
+} from './math/MissionCardChrome';
 import {
   getMaestroMissions,
   normalizeCursoPrimaria,
@@ -54,7 +60,7 @@ import {
 import { shuffleOptionsWithIndex } from '../utils/mathOptionShuffler';
 import { getPublicStudentAlias } from '../utils/elevaProgressPersistence';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
-import { formatCursoLabel, useTranslation } from '../i18n';
+import { formatNumberLocale, useTranslation } from '../i18n';
 import type { Usuario, Aula, ModuloAlumnoId } from '../types/assessment';
 
 interface SuboDeNivelViewProps {
@@ -100,6 +106,14 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [answered, setAnswered] = useState<boolean>(false);
 
+  const [base10Total, setBase10Total] = useState<number>(0);
+  const [blocksHintWarning, setBlocksHintWarning] = useState<boolean>(false);
+  const [submittedBlocksResult, setSubmittedBlocksResult] = useState<{
+    isBlockCorrect: boolean;
+    placedTotal: number;
+    expectedTotal: number;
+  } | null>(null);
+
   const [vistaDocente, setVistaDocente] = useState<boolean>(false);
   const [visualHintManual, setVisualHintManual] = useState<boolean>(false);
   const [showCpaLab, setShowCpaLab] = useState<boolean>(true);
@@ -141,10 +155,10 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
     onToggleTeacherView: () => setVistaDocente((v) => !v),
     canPrint: true,
     printTooltip: pick({
-      es: 'Imprimir cápsula CPA y retos para equipo cooperativo',
-      eu: 'Inprimatu CPA kapsula eta erronkak talde kooperatiborako',
-      ca: 'Imprimir càpsula CPA i reptes per a equip cooperatiu',
-      gl: 'Imprimir cápsula CPA e retos para equipo cooperativo',
+      es: 'Imprimir ficha y retos para equipo cooperativo',
+      eu: 'Inprimatu fitxa eta erronkak talde kooperatiborako',
+      ca: 'Imprimir fitxa i reptes per a equip cooperatiu',
+      gl: 'Imprimir ficha e retos para equipo cooperativo',
     }),
     onOpenPrint: () => setShowPrintModal(true),
   });
@@ -167,6 +181,9 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
     setVista('seminario');
     setSelectedOpt(null);
     setAnswered(false);
+    setBase10Total(0);
+    setBlocksHintWarning(false);
+    setSubmittedBlocksResult(null);
     setVisualHintManual(false);
     recordedRef.current = false;
     startTimeRef.current = Date.now();
@@ -195,6 +212,43 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
   const currentEntry = session && !session.completed ? session.queue[session.currentIndex] : null;
   const currentReto = currentEntry?.challenge.payload.reto || activeMission.retos[0];
 
+  const numeracionTargetInfo = useMemo(() => {
+    if (
+      !currentEntry ||
+      activeMission.capsulaCpa.topic !== 'numeracion' ||
+      currentEntry.challenge.cpaScaffold?.kind !== 'numeracion' ||
+      currentEntry.challenge.templateId === 'num_6cifras'
+    ) {
+      return { required: false as const, target: 0 };
+    }
+    const target = Math.max(0, Math.round(currentEntry.challenge.cpaScaffold.numero));
+    const cfg = activeMission.capsulaCpa;
+    const um = Math.floor(target / 1000);
+    const c = Math.floor((target % 1000) / 100);
+    const d = Math.floor((target % 100) / 10);
+    const u = target % 10;
+    const fits =
+      target > 0 &&
+      um <= cfg.maxMillares &&
+      c <= cfg.maxCentenas &&
+      d <= cfg.maxDecenas &&
+      u <= cfg.maxUnidades;
+    return fits ? { required: true as const, target } : { required: false as const, target: 0 };
+  }, [currentEntry, activeMission.capsulaCpa]);
+
+  useEffect(() => {
+    setBase10Total(0);
+    setBlocksHintWarning(false);
+    setSubmittedBlocksResult(null);
+  }, [currentEntry?.entryId, attemptCount]);
+
+  const handleBase10ValueChange = useCallback((total: number) => {
+    setBase10Total(total);
+    if (total > 0) {
+      setBlocksHintWarning(false);
+    }
+  }, []);
+
   const shuffledReto = useMemo(
     () =>
       shuffleOptionsWithIndex(
@@ -207,7 +261,27 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
 
   const handleSelectOption = (idx: number) => {
     if (answered || !session || !currentEntry) return;
-    const isCorrect = idx === shuffledReto.correctIndex;
+    if (numeracionTargetInfo.required && base10Total === 0) {
+      gameAudio.playPop();
+      setBlocksHintWarning(true);
+      return;
+    }
+
+    const isOptionCorrect = idx === shuffledReto.correctIndex;
+    const isBlockCorrect = !numeracionTargetInfo.required || base10Total === numeracionTargetInfo.target;
+    const isCorrect = isOptionCorrect && isBlockCorrect;
+
+    if (numeracionTargetInfo.required) {
+      setSubmittedBlocksResult({
+        isBlockCorrect,
+        placedTotal: base10Total,
+        expectedTotal: numeracionTargetInfo.target,
+      });
+    } else {
+      setSubmittedBlocksResult(null);
+    }
+
+    setBlocksHintWarning(false);
     setSelectedOpt(idx);
     setAnswered(true);
 
@@ -222,6 +296,62 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
     );
   };
 
+  const numeracionFeedback: NumeracionFeedbackState | null =
+    answered && numeracionTargetInfo.required && submittedBlocksResult
+      ? {
+          submitted: true,
+          isBlockCorrect: submittedBlocksResult.isBlockCorrect,
+          placedTotal: submittedBlocksResult.placedTotal,
+          expectedTotal: submittedBlocksResult.expectedTotal,
+        }
+      : null;
+
+  const feedbackExplanation = useMemo(() => {
+    if (!answered || !numeracionTargetInfo.required || !submittedBlocksResult) {
+      return currentReto.explicacion;
+    }
+    const placedStr = formatNumberLocale(submittedBlocksResult.placedTotal, locale);
+    const expectedStr = formatNumberLocale(submittedBlocksResult.expectedTotal, locale);
+    const optionWasRight = selectedOpt === shuffledReto.correctIndex;
+
+    if (!submittedBlocksResult.isBlockCorrect) {
+      if (optionWasRight) {
+        return pick({
+          es: `Elegiste la opción correcta, pero en los bloques colocaste ${placedStr} en lugar de ${expectedStr}.`,
+          eu: `Aukera zuzena hautatu duzu, baina blokeetan ${placedStr} jarri duzu ${expectedStr} beharrean.`,
+          ca: `Has triat l’opció correcta, però als blocs has col·locat ${placedStr} en lloc de ${expectedStr}.`,
+          gl: `Elixiches a opción correcta, pero nos bloques colocaches ${placedStr} en lugar de ${expectedStr}.`,
+        });
+      }
+      return pick({
+        es: `Bloques: ${placedStr} (era ${expectedStr}). ${currentReto.explicacion}`,
+        eu: `Blokeak: ${placedStr} (${expectedStr} zen). ${currentReto.explicacion}`,
+        ca: `Blocs: ${placedStr} (era ${expectedStr}). ${currentReto.explicacion}`,
+        gl: `Bloques: ${placedStr} (era ${expectedStr}). ${currentReto.explicacion}`,
+      });
+    }
+
+    if (!optionWasRight) {
+      return pick({
+        es: `¡Bloques correctos (${placedStr})! ${currentReto.explicacion}`,
+        eu: `Blokeak zuzen (${placedStr})! ${currentReto.explicacion}`,
+        ca: `Blocs correctes (${placedStr})! ${currentReto.explicacion}`,
+        gl: `Bloques correctos (${placedStr})! ${currentReto.explicacion}`,
+      });
+    }
+
+    return currentReto.explicacion;
+  }, [
+    answered,
+    numeracionTargetInfo.required,
+    submittedBlocksResult,
+    currentReto.explicacion,
+    locale,
+    selectedOpt,
+    shuffledReto.correctIndex,
+    pick,
+  ]);
+
   const handleNextReto = () => {
     if (!session) return;
     const nextState = advanceMissionQueue(session, activeGenerator);
@@ -229,6 +359,8 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
     setSelectedOpt(null);
     setAnswered(false);
     setVisualHintManual(false);
+    setBlocksHintWarning(false);
+    setSubmittedBlocksResult(null);
 
     if (nextState.completed && !recordedRef.current) {
       recordedRef.current = true;
@@ -323,46 +455,70 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
         >
           {session && !session.completed && currentEntry ? (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 flex-1 min-h-0">
-              {/* ZONA IZQUIERDA: Planteamiento + Cápsula CPA + Apoyo visual */}
-              <div className="md:col-span-6 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto max-h-[44dvh] md:max-h-full">
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* ZONA IZQUIERDA (~67%): Planteamiento + Ayuda + Taller interactivo sin scroll */}
+              <div className="md:col-span-7 lg:col-span-8 oculux-stage-card p-3 sm:p-3.5 flex flex-col justify-between gap-2 min-h-0 max-h-[50dvh] md:max-h-none overflow-y-auto">
+                <div className="space-y-2 flex-1 min-h-0 flex flex-col">
+                  <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
                     <span
                       className="text-[11px] font-black uppercase tracking-wider"
                       style={{ color: 'var(--stage-accent)' }}
                     >
                       {currentEntry.isRetry
                         ? pick({
-                            es: 'Variante de Refuerzo CPA',
-                            eu: 'CPA Indartze-aldaera',
-                            ca: 'Variant de Reforç CPA',
-                            gl: 'Variante de Reforzo CPA',
+                            es: 'Reto de Refuerzo',
+                            eu: 'Indartze-erronka',
+                            ca: 'Repte de Reforç',
+                            gl: 'Reto de Reforzo',
                           })
                         : `${activeMission.bloqueCurricular} · #${session.currentIndex + 1}`}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        gameAudio.playPop();
-                        setShowCpaLab((v) => !v);
-                      }}
-                      className="oculux-stage-option min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Layers className="w-3 h-3 text-amber-500 shrink-0" />
-                      <span>
-                        {showCpaLab
-                          ? pick({ es: 'Ocultar CPA', eu: 'Ezkutatu CPA', ca: 'Amagar CPA', gl: 'Ocultar CPA' })
-                          : pick({ es: 'Laboratorio CPA', eu: 'CPA Laborategia', ca: 'Laboratori CPA', gl: 'Laboratorio CPA' })}
+                    {numeracionTargetInfo.required ? (
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/45 text-[11px] font-extrabold shrink-0 whitespace-nowrap"
+                        style={{ color: isDarkStage ? '#fcd34d' : '#b45309' }}
+                      >
+                        <Layers className="w-3 h-3 text-amber-500 shrink-0" />
+                        <span>
+                          {pick({
+                            es: '1.º Bloques · 2.º Opción',
+                            eu: '1. Blokeak · 2. Aukera',
+                            ca: '1r Blocs · 2n Opció',
+                            gl: '1.º Bloques · 2.º Opción',
+                          })}
+                        </span>
                       </span>
-                    </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          gameAudio.playPop();
+                          setShowCpaLab((v) => !v);
+                        }}
+                        className="oculux-stage-option min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                      >
+                        <Layers className="w-3 h-3 text-amber-500 shrink-0" />
+                        <span>
+                          {showCpaLab
+                            ? pick({ es: 'Ocultar taller', eu: 'Ezkutatu tailerra', ca: 'Amagar taller', gl: 'Ocultar obradoiro' })
+                            : pick({ es: 'Taller visual', eu: 'Ikus-tailerra', ca: 'Taller visual', gl: 'Obradoiro visual' })}
+                        </span>
+                      </button>
+                    )}
                   </div>
 
                   <h4
-                    className="font-black leading-snug"
-                    style={{ fontSize: 'clamp(1rem, 1.75vw, 1.35rem)' }}
+                    className="font-black leading-snug shrink-0"
+                    style={{ fontSize: 'clamp(1rem, 1.55vw, 1.25rem)' }}
                   >
                     {currentReto.enunciado}
                   </h4>
+
+                  <InGameHelpBubble
+                    tip={activeMission.capsulaCpa.ideaClave}
+                    cycle={activeCycle}
+                    isDarkStage={isDarkStage}
+                    compact
+                  />
 
                   <InlineVisualHintCard
                     open={isVisualHintOpen}
@@ -370,67 +526,149 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                     onClose={() => setVisualHintManual(false)}
                   />
 
-                  {showCpaLab && (
-                    <div className="rounded-2xl bg-slate-950 p-2 border border-slate-800 text-white">
-                      <CpaInteractiveCapsule mision={activeMission} />
-                    </div>
+                  {(numeracionTargetInfo.required || showCpaLab) && (
+                    <CpaInteractiveCapsule
+                      mision={activeMission}
+                      compact
+                      challengeKey={`${currentEntry.entryId}_${attemptCount}`}
+                      startEmptyNumeracion={numeracionTargetInfo.required}
+                      onNumeracionValueChange={handleBase10ValueChange}
+                      numeracionFeedback={numeracionFeedback}
+                      numeracionRequirePrompt={numeracionTargetInfo.required}
+                    />
                   )}
                 </div>
               </div>
 
-              {/* ZONA DERECHA: Opciones de respuesta + Feedback */}
-              <div className="md:col-span-6 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0">
-                <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 flex flex-col justify-center">
-                  <div className="grid grid-cols-1 gap-2.5">
-                    {shuffledReto.options.map((opt, idx) => {
-                      const isCorrect = idx === shuffledReto.correctIndex;
-                      const isPicked = selectedOpt === idx;
-                      let stateCls = '';
-                      if (answered) {
-                        if (isCorrect) {
-                          stateCls =
-                            'oculux-success-flash bg-emerald-500/20 border-emerald-500 ring-2 ring-emerald-500';
-                        } else if (isPicked) {
-                          stateCls =
-                            'oculux-error-shake bg-rose-500/20 border-rose-500 ring-2 ring-rose-500';
-                        } else {
-                          stateCls = 'opacity-45';
-                        }
-                      }
-
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          disabled={answered}
-                          onClick={() => handleSelectOption(idx)}
-                          className={`oculux-stage-option min-h-[52px] px-4 py-3 rounded-2xl text-left text-sm sm:text-base font-extrabold flex items-center justify-between gap-2 cursor-pointer disabled:cursor-default ${stateCls}`}
-                        >
-                          <span>{opt}</span>
-                          <div className="flex items-center gap-2 shrink-0">
-                            {activeCycle === 3 && !answered && (
-                              <span
-                                className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-current opacity-60"
-                                aria-hidden="true"
-                              >
-                                {idx + 1}
-                              </span>
-                            )}
-                            {answered && isCorrect && (
-                              <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                            )}
-                          </div>
-                        </button>
-                      );
+              {/* ZONA DERECHA (~33%): Opciones táctiles proporcionales + Feedback */}
+              <div className="md:col-span-5 lg:col-span-4 oculux-stage-card p-3 sm:p-3.5 flex flex-col justify-between gap-2.5 min-h-0">
+                <div className="flex items-center justify-between gap-2 shrink-0">
+                  <span
+                    className="text-[11px] font-black uppercase tracking-wider"
+                    style={{ color: 'var(--stage-accent)' }}
+                  >
+                    {pick({
+                      es: 'Elige tu respuesta',
+                      eu: 'Aukeratu zure erantzuna',
+                      ca: 'Tria la teva resposta',
+                      gl: 'Elixe a túa resposta',
                     })}
-                  </div>
+                  </span>
+                  {activeCycle === 3 && !answered && (
+                    <span
+                      className="text-[10px] font-mono opacity-65"
+                      style={{ color: 'var(--stage-muted)' }}
+                    >
+                      1–{shuffledReto.options.length}
+                    </span>
+                  )}
                 </div>
+
+                {blocksHintWarning && !answered && (
+                  <div
+                    role="status"
+                    className="oculux-error-shake rounded-xl border border-amber-500/60 bg-amber-500/15 px-3 py-2 text-xs font-extrabold flex items-center gap-2 shrink-0"
+                    style={{ color: isDarkStage ? '#fde68a' : '#92400e' }}
+                  >
+                    <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span>
+                      {pick({
+                        es: 'Primero coloca el número en las Placas, Barras y Cubos.',
+                        eu: 'Lehenik jarri zenbakia xafla, barra eta kuboetan.',
+                        ca: 'Primer col·loca el nombre a les Plaques, Barres i Cubs.',
+                        gl: 'Primeiro coloca o número nas Placas, Barras e Cubos.',
+                      })}
+                    </span>
+                  </div>
+                )}
+
+                {(() => {
+                  const useCompactTileGrid =
+                    shuffledReto.options.length === 4 &&
+                    shuffledReto.options.every((o) => String(o).trim().length <= 12);
+                  const optionLetters = ['A', 'B', 'C', 'D'];
+
+                  return (
+                    <div className="flex-1 min-h-0 flex flex-col justify-center">
+                      <div
+                        className={
+                          useCompactTileGrid
+                            ? 'grid grid-cols-2 gap-2.5 sm:gap-3'
+                            : 'grid grid-cols-1 gap-2.5'
+                        }
+                      >
+                        {shuffledReto.options.map((opt, idx) => {
+                          const isCorrect = idx === shuffledReto.correctIndex;
+                          const isPicked = selectedOpt === idx;
+                          let stateCls = '';
+                          if (answered) {
+                            if (isCorrect) {
+                              stateCls =
+                                'oculux-success-flash bg-emerald-500/20 border-emerald-500 ring-2 ring-emerald-500';
+                            } else if (isPicked) {
+                              stateCls =
+                                'oculux-error-shake bg-rose-500/20 border-rose-500 ring-2 ring-rose-500';
+                            } else {
+                              stateCls = 'opacity-45';
+                            }
+                          }
+
+                          if (useCompactTileGrid) {
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                disabled={answered}
+                                onClick={() => handleSelectOption(idx)}
+                                className={`oculux-stage-option relative min-h-[72px] sm:min-h-[86px] px-3 py-3 rounded-2xl text-center font-black text-lg sm:text-2xl font-mono tabular-nums flex flex-col items-center justify-center gap-1 cursor-pointer disabled:cursor-default ${stateCls}`}
+                              >
+                                <span
+                                  className="absolute top-2 left-2.5 text-[10px] font-mono font-bold opacity-50"
+                                  aria-hidden="true"
+                                >
+                                  {activeCycle === 3 ? idx + 1 : optionLetters[idx]}
+                                </span>
+                                <span className="leading-none">{opt}</span>
+                                {answered && isCorrect && (
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-500 absolute top-2 right-2" />
+                                )}
+                              </button>
+                            );
+                          }
+
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              disabled={answered}
+                              onClick={() => handleSelectOption(idx)}
+                              className={`oculux-stage-option min-h-[50px] px-3.5 py-2.5 rounded-2xl text-left text-sm sm:text-base font-extrabold flex items-center justify-between gap-2.5 cursor-pointer disabled:cursor-default ${stateCls}`}
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className="w-6 h-6 rounded-lg border border-current/25 text-[11px] font-mono font-black flex items-center justify-center shrink-0 opacity-70"
+                                  aria-hidden="true"
+                                >
+                                  {activeCycle === 3 ? idx + 1 : optionLetters[idx]}
+                                </span>
+                                <span className="leading-snug">{opt}</span>
+                              </span>
+                              {answered && isCorrect && (
+                                <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {answered && (
                   <CpaErrorScaffoldCard
                     compact
                     isCorrect={Boolean(session.lastAnswerCorrect)}
-                    explanation={currentReto.explicacion}
+                    explanation={feedbackExplanation}
                     scaffold={currentEntry.challenge.cpaScaffold}
                     requeuedVariant={session.lastRequeuedVariant}
                     onNext={handleNextReto}
@@ -502,51 +740,21 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
       )}
 
       {vista === 'mapa' ? (
-        <div className="space-y-5">
-          <div className="oculux-stage-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div
-                className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
-                  isDarkStage ? 'text-amber-300' : 'text-amber-700'
-                }`}
-              >
-                <Award className="w-4 h-4" />
-                <span>
-                  {pick({
-                    es: `Maestro del Número · Enfoque CPA (${formatCursoLabel(cursoNorm, locale)})`,
-                    eu: `Zenbakiaren Maisua · CPA Ikuspegia (${formatCursoLabel(cursoNorm, locale)})`,
-                    ca: `Mestre del Nombre · Enfocament CPA (${formatCursoLabel(cursoNorm, locale)})`,
-                    gl: `Mestre do Número · Enfoque CPA (${formatCursoLabel(cursoNorm, locale)})`,
-                  })}
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black">
-                {pick({
-                  es: '12 Seminarios de Numeración, Cálculo Flexible, Medida y Geometría',
-                  eu: 'Zenbakikuntza, Kalkulu Malgua, Neurria eta Geometriako 12 Mintegi',
-                  ca: '12 Seminaris de Numeració, Càlcul Flexible, Mesura i Geometria',
-                  gl: '12 Seminarios de Numeración, Cálculo Flexible, Medida e Xeometría',
-                })}
-              </h2>
-            </div>
-            <div className="oculux-stage-subcard rounded-2xl px-4 py-3 text-right">
-              <span
-                className="text-[11px] font-bold block"
-                style={{ color: 'var(--stage-muted)' }}
-              >
-                {pick({ es: 'Dominadas', eu: 'Menderatuak', ca: 'Dominades', gl: 'Dominadas' })}
-              </span>
-              <span
-                className={`text-2xl font-black font-mono tabular-nums ${
-                  isDarkStage ? 'text-amber-300' : 'text-amber-700'
-                }`}
-              >
-                {studentProgress.completedByModule.maestro_numero.length} / 12
-              </span>
-            </div>
-          </div>
+        <div className="space-y-4">
+          <ModuleHeader
+            title={pick({
+              es: 'Maestro del Número',
+              eu: 'Zenbakiaren Maisua',
+              ca: 'Mestre del Nombre',
+              gl: 'Mestre do Número',
+            })}
+            icon={<Calculator className="w-5 h-5" />}
+            accent="yellow"
+            completedCount={studentProgress.completedByModule.maestro_numero.length}
+            isDarkStage={isDarkStage}
+          />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {misiones.map((m) => {
               const mKey = `maestro_numero_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
@@ -554,112 +762,26 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
               const unlocked = isMissionUnlocked(studentProgress, 'maestro_numero', m.numero, isDocente);
 
               return (
-                <button
+                <MissionCard
                   key={m.id}
-                  type="button"
-                  disabled={!unlocked}
-                  onClick={() => unlocked && launchSession(m)}
-                  style={{ borderRadius: 'var(--stage-radius)' }}
-                  className={`group text-left p-4 flex flex-col justify-between gap-3 ${
-                    !unlocked
-                      ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
-                      : status === 'dominada'
-                      ? 'oculux-stage-option !border-amber-400 cursor-pointer'
-                      : status === 'en_progreso'
-                      ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
-                      : 'oculux-stage-option cursor-pointer'
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`text-[11px] font-black uppercase tracking-wide ${
-                          isDarkStage ? 'text-amber-300' : 'text-amber-700'
-                        }`}
-                      >
-                        {m.bloqueCurricular}
-                      </span>
-                      <span
-                        className="text-xs font-mono font-black tabular-nums"
-                        style={{ color: 'var(--stage-muted)' }}
-                      >
-                        M{m.numero}
-                      </span>
-                    </div>
-                    <h3
-                      className={`text-base font-black transition-colors ${
-                        isDarkStage ? 'group-hover:text-amber-300' : 'group-hover:text-amber-700'
-                      }`}
-                    >
-                      {m.titulo}
-                    </h3>
-                    <p className="text-xs line-clamp-2" style={{ color: 'var(--stage-muted)' }}>
-                      {m.capsulaCpa.ideaClave}
-                    </p>
-                  </div>
-
-                  <div
-                    className="flex items-center justify-between pt-3 border-t"
-                    style={{ borderColor: 'var(--stage-border-subtle)' }}
-                  >
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-4 h-4 ${
-                            s <= stars
-                              ? 'text-amber-400 fill-amber-400'
-                              : isDarkStage
-                              ? 'text-slate-700'
-                              : 'text-slate-300'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    {!unlocked ? (
-                      <span
-                        className="inline-flex items-center gap-1 text-xs font-bold"
-                        style={{ color: 'var(--stage-muted)' }}
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>
-                          {pick({
-                            es: `Domina M${m.numero - 1}`,
-                            eu: `Menderatu M${m.numero - 1}`,
-                            ca: `Domina M${m.numero - 1}`,
-                            gl: `Domina M${m.numero - 1}`,
-                          })}
-                        </span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`px-3 py-1.5 rounded-xl border border-b-2 text-xs font-black transition-colors ${
-                          status === 'dominada'
-                            ? 'bg-amber-400 border-amber-600 text-slate-950'
-                            : status === 'en_progreso'
-                            ? 'bg-cyan-500 border-cyan-700 text-slate-950'
-                            : 'bg-amber-400 group-hover:bg-amber-300 border-amber-600 text-slate-950'
-                        }`}
-                      >
-                        {status === 'dominada'
-                          ? pick({
-                              es: 'Dominada · Rejugar',
-                              eu: 'Menderatuta · Berriro jokatu',
-                              ca: 'Dominada · Tornar a jugar',
-                              gl: 'Dominada · Volver xogar',
-                            })
-                          : status === 'en_progreso'
-                          ? pick({ es: 'En progreso', eu: 'Abian', ca: 'En progrés', gl: 'En progreso' })
-                          : pick({
-                              es: 'Explorar CPA',
-                              eu: 'CPA Esploratu',
-                              ca: 'Explorar CPA',
-                              gl: 'Explorar CPA',
-                            })}
-                      </span>
-                    )}
-                  </div>
-                </button>
+                  badge={`M${m.numero}`}
+                  lockLabel={`M${m.numero - 1}`}
+                  title={m.titulo}
+                  topicIcon={
+                    <MissionTopicIcon
+                      topic={resolveMaestroTopicIcon(m)}
+                      isDarkStage={isDarkStage}
+                      size="sm"
+                    />
+                  }
+                  stars={stars}
+                  status={status}
+                  unlocked={unlocked}
+                  activeCycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                  accent="yellow"
+                  onClick={() => launchSession(m)}
+                />
               );
             })}
           </div>
@@ -698,7 +820,20 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
 
           {session && <MasteryProgressBar session={session} />}
 
-          <CpaInteractiveCapsule mision={activeMission} />
+          <InGameHelpBubble
+            tip={activeMission.capsulaCpa.ideaClave}
+            cycle={activeCycle}
+            isDarkStage
+          />
+
+          <CpaInteractiveCapsule
+            mision={activeMission}
+            challengeKey={currentEntry ? `${currentEntry.entryId}_${attemptCount}` : undefined}
+            startEmptyNumeracion={numeracionTargetInfo.required}
+            onNumeracionValueChange={handleBase10ValueChange}
+            numeracionFeedback={numeracionFeedback}
+            numeracionRequirePrompt={numeracionTargetInfo.required}
+          />
 
           {session && !session.completed && currentEntry ? (
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
@@ -706,10 +841,10 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                 <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
                   {currentEntry.isRetry
                     ? pick({
-                        es: 'Variante de Refuerzo CPA (misma estrategia, nuevos números)',
-                        eu: 'CPA Indartze-aldaera (estrategia bera, zenbaki berriak)',
-                        ca: 'Variant de Reforç CPA (mateixa estratègia, nous nombres)',
-                        gl: 'Variante de Reforzo CPA (mesma estratexia, novos números)',
+                        es: 'Reto de Refuerzo (misma estrategia, nuevos números)',
+                        eu: 'Indartze-erronka (estrategia bera, zenbaki berriak)',
+                        ca: 'Repte de Reforç (mateixa estratègia, nous nombres)',
+                        gl: 'Reto de Reforzo (mesma estratexia, novos números)',
                       })
                     : pick({
                         es: `Reto práctico #${session.currentIndex + 1}`,
@@ -727,6 +862,23 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                 scaffold={currentEntry.challenge.cpaScaffold}
                 onRequestHint={!answered ? handleRequestHint : undefined}
               />
+
+              {blocksHintWarning && !answered && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-amber-400/60 bg-amber-500/15 px-3.5 py-2.5 text-xs font-extrabold text-amber-200 flex items-center gap-2"
+                >
+                  <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>
+                    {pick({
+                      es: 'Primero coloca el número en las Placas, Barras y Cubos.',
+                      eu: 'Lehenik jarri zenbakia xafla, barra eta kuboetan.',
+                      ca: 'Primer col·loca el nombre a les Plaques, Barres i Cubs.',
+                      gl: 'Primeiro coloca o número nas Placas, Barras e Cubos.',
+                    })}
+                  </span>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {shuffledReto.options.map((opt, idx) => {
@@ -759,7 +911,7 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
               {answered && (
                 <CpaErrorScaffoldCard
                   isCorrect={Boolean(session.lastAnswerCorrect)}
-                  explanation={currentReto.explicacion}
+                  explanation={feedbackExplanation}
                   scaffold={currentEntry.challenge.cpaScaffold}
                   requeuedVariant={session.lastRequeuedVariant}
                   onNext={handleNextReto}

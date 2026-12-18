@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
   Compass,
+  Map as MapIcon,
   Star,
   Award,
   CheckCircle2,
@@ -17,6 +18,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { BrujulaInicialModal } from './math/BrujulaInicialModal';
+import { useStageTheme } from './math/ChallengeArenaShell';
+import { ModuleHeader } from './math/MissionCardChrome';
 import {
   CURSOS_PRIMARIA,
   CursoPrimaria,
@@ -141,79 +144,66 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
   };
 
   const cursoDisplay = formatCursoLabel(selectedCurso, locale);
+  const { isDarkStage } = useStageTheme(selectedCurso);
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
-      {/* Banner Carta Náutica */}
-      <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 border border-indigo-500/40 rounded-3xl p-5 sm:p-6 text-white shadow-xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300">
-              <Compass className="w-4 h-4" />
-              <span>
-                {pick({
-                  es: 'Bitácora de Navegación · Oculux Math',
-                  eu: 'Nabigazio Bitakora · Oculux Math',
-                  ca: 'Bitàcola de Navegació · Oculux Math',
-                  gl: 'Bitácora de Navegación · Oculux Math',
-                })}
-              </span>
-            </div>
-            <h2 className="text-2xl font-black font-['Fredoka']">
-              {pick({
-                es: `Mapa de 72 Misiones, Registro de Partidas e Insignias (${cursoDisplay})`,
-                eu: `72 Misioko Mapa, Partiden Erregistroa eta Dominak (${cursoDisplay})`,
-                ca: `Mapa de 72 Missions, Registre de Partides i Insígnies (${cursoDisplay})`,
-                gl: `Mapa de 72 Misións, Rexistro de Partidas e Insignias (${cursoDisplay})`,
-              })}
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-              {pick({
-                es: 'Visualiza tu avance a lo largo de las 12 misiones de cada uno de los 6 módulos, consulta el historial de partidas individuales y en Modo Copiloto y colecciona insignias heurísticas.',
-                eu: 'Ikusi zure aurrerapena 6 modulu bakoitzeko 12 misioetan zehar, kontsultatu banakako eta Kopilotu moduko partiden historia eta bildu domina heuristikoak.',
-                ca: 'Visualitza el teu avenç al llarg de les 12 missions de cadascun dels 6 mòduls, consulta l’historial de partides individuals i en Mode Copilot i col·lecciona insígnies heurístiques.',
-                gl: 'Visualiza o teu avance ao longo das 12 misións de cada un dos 6 módulos, consulta o historial de partidas individuais e en Modo Copiloto e colecciona insignias heurísticas.',
-              })}
-            </p>
-          </div>
+    <div className="max-w-6xl mx-auto space-y-4">
+      <ModuleHeader
+        title={pick({
+          es: 'Bitácora de Misiones',
+          eu: 'Misioen Bitakora',
+          ca: 'Bitàcola de Missions',
+          gl: 'Bitácora de Misións',
+        })}
+        icon={<MapIcon className="w-5 h-5" />}
+        accent="teal"
+        completedCount={totalCompleted}
+        totalCount={72}
+        isDarkStage={isDarkStage}
+      />
 
-          <div className="flex flex-wrap items-center gap-2">
-            {(isDocente || currentUser.permitirSeleccionCurso) && (
-              <div className="flex flex-wrap gap-1">
+      {/* Resumen compacto y controles */}
+      <div className="oculux-stage-card p-3.5 sm:p-4 space-y-3.5">
+        {((isDocente || currentUser.permitirSeleccionCurso) || (isDocente && onIrAlCuaderno)) && (
+          <div className="flex items-center justify-between gap-2 flex-nowrap overflow-x-auto touch-pan-x no-scrollbar pb-0.5">
+            {(isDocente || currentUser.permitirSeleccionCurso) ? (
+              <div className="flex items-center gap-1 flex-nowrap shrink-0">
                 {CURSOS_PRIMARIA.map((c) => (
                   <button
                     key={c}
                     type="button"
                     onClick={() => setSelectedCurso(c)}
-                    className={`min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-black border cursor-pointer ${
+                    className={`min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-black border cursor-pointer whitespace-nowrap shrink-0 ${
                       selectedCurso === c
-                        ? 'bg-amber-400 text-slate-950 border-amber-300'
-                        : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'
+                        ? 'bg-teal-600 text-white border-teal-700'
+                        : 'oculux-stage-subcard hover:opacity-85'
                     }`}
                   >
                     {formatCursoLabel(c, locale)}
                   </button>
                 ))}
               </div>
+            ) : (
+              <span />
             )}
             {isDocente && onIrAlCuaderno && (
               <button
                 type="button"
                 onClick={onIrAlCuaderno}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[34px] px-3 py-1 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <BookOpen className="w-4 h-4" />
+                <BookOpen className="w-3.5 h-3.5" />
                 <span>{t('header.tabs.cuaderno')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
-        </div>
+        )}
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
-            <span className="text-[11px] font-bold text-slate-400 block">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="oculux-stage-subcard rounded-2xl p-3">
+            <span className="text-[11px] font-bold block" style={{ color: 'var(--stage-muted)' }}>
               {pick({
                 es: 'Mapa Completado',
                 eu: 'Osatutako Mapa',
@@ -221,12 +211,12 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                 gl: 'Mapa Completado',
               })}
             </span>
-            <span className="text-2xl font-black font-mono tabular-nums text-cyan-300">
+            <span className={`text-xl sm:text-2xl font-black font-mono tabular-nums ${isDarkStage ? 'text-teal-300' : 'text-teal-700'}`}>
               {totalCompleted} / 72
             </span>
           </div>
-          <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
-            <span className="text-[11px] font-bold text-slate-400 block">
+          <div className="oculux-stage-subcard rounded-2xl p-3">
+            <span className="text-[11px] font-bold block" style={{ color: 'var(--stage-muted)' }}>
               {pick({
                 es: 'Estrellas Totales',
                 eu: 'Izar Guztira',
@@ -234,12 +224,12 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                 gl: 'Estrelas Totais',
               })}
             </span>
-            <span className="text-2xl font-black font-mono tabular-nums text-amber-300">
+            <span className={`text-xl sm:text-2xl font-black font-mono tabular-nums ${isDarkStage ? 'text-teal-300' : 'text-teal-700'}`}>
               {totalStars} / 216
             </span>
           </div>
-          <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
-            <span className="text-[11px] font-bold text-slate-400 block">
+          <div className="oculux-stage-subcard rounded-2xl p-3">
+            <span className="text-[11px] font-bold block" style={{ color: 'var(--stage-muted)' }}>
               {pick({
                 es: 'Precisión Media',
                 eu: 'Batez Besteko Zehaztasuna',
@@ -247,12 +237,12 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                 gl: 'Precisión Media',
               })}
             </span>
-            <span className="text-2xl font-black font-mono tabular-nums text-emerald-300">
+            <span className={`text-xl sm:text-2xl font-black font-mono tabular-nums ${isDarkStage ? 'text-teal-300' : 'text-teal-700'}`}>
               {mediaPrecision}%
             </span>
           </div>
-          <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
-            <span className="text-[11px] font-bold text-slate-400 block">
+          <div className="oculux-stage-subcard rounded-2xl p-3">
+            <span className="text-[11px] font-bold block" style={{ color: 'var(--stage-muted)' }}>
               {pick({
                 es: 'Partidas Copiloto',
                 eu: 'Kopilotu Partidak',
@@ -260,49 +250,31 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                 gl: 'Partidas Copiloto',
               })}
             </span>
-            <span className="text-2xl font-black font-mono tabular-nums text-violet-300">
+            <span className={`text-xl sm:text-2xl font-black font-mono tabular-nums ${isDarkStage ? 'text-teal-300' : 'text-teal-700'}`}>
               {copilotoSessionsCount}
             </span>
           </div>
         </div>
+
         {/* Brújula Inicial en Bitácora */}
-        <div className="bg-slate-950/75 border border-amber-500/35 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="text-xs font-black text-amber-300 flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5" />
+        <div className="oculux-stage-subcard rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className={`text-xs font-black flex items-center gap-1.5 ${isDarkStage ? 'text-teal-300' : 'text-teal-700'}`}>
+              <Compass className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {pick({
-                  es: `Brújula Inicial (${cursoDisplay})`,
-                  eu: `Hasierako Iparrorratza (${cursoDisplay})`,
-                  ca: `Brúixola Inicial (${cursoDisplay})`,
-                  gl: `Compás Inicial (${cursoDisplay})`,
+                  es: 'Brújula Inicial',
+                  eu: 'Hasierako Iparrorratza',
+                  ca: 'Brúixola Inicial',
+                  gl: 'Compás Inicial',
                 })}
               </span>
             </div>
-            <p className="text-xs text-slate-300">
-              {progress.diagnosticResult
-                ? `${progress.diagnosticResult.aciertos}/${progress.diagnosticResult.total} (${progress.diagnosticResult.porcentaje}%) · ${
-                    progress.diagnosticResult.grupoSugerido === 'Preferente'
-                      ? pick({
-                          es: 'Grupo Preferente',
-                          eu: 'Lehentasunezko Taldea',
-                          ca: 'Grup Preferent',
-                          gl: 'Grupo Preferente',
-                        })
-                      : pick({
-                          es: 'Grupo Autónomo',
-                          eu: 'Talde Autonomoa',
-                          ca: 'Grup Autònom',
-                          gl: 'Grupo Autónomo',
-                        })
-                  }`
-                : pick({
-                    es: 'Diagnóstico opcional de retos rápidos para calcular tu punto de partida.',
-                    eu: 'Zure abiapuntua kalkulatzeko erronka azkarren hautazko diagnostikoa.',
-                    ca: 'Diagnòstic opcional de reptes ràpids per calcular el teu punt de partida.',
-                    gl: 'Diagnóstico opcional de retos rápidos para calcular o teu punto de partida.',
-                  })}
-            </p>
+            {progress.diagnosticResult && (
+              <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--stage-muted)' }}>
+                {`${progress.diagnosticResult.aciertos}/${progress.diagnosticResult.total} (${progress.diagnosticResult.porcentaje}%)`}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -337,7 +309,7 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                     gl: 'Iniciar Compás Inicial',
                   })
             }
-            className="min-h-[36px] w-10 p-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 inline-flex items-center justify-center cursor-pointer"
+            className="min-h-[36px] w-10 p-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white inline-flex items-center justify-center shrink-0 cursor-pointer"
           >
             {progress.diagnosticResult ? (
               <RotateCcw className="w-4 h-4" />
@@ -349,8 +321,8 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
       </div>
 
       {/* Sub-navegación */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex bg-slate-900 p-1 rounded-2xl border border-slate-800 gap-1">
+      <div className="flex items-center justify-between gap-2 flex-nowrap overflow-x-auto touch-pan-x no-scrollbar pb-0.5">
+        <div className="inline-flex bg-slate-900 p-1 rounded-2xl border border-slate-800 gap-1 flex-nowrap shrink-0">
           {[
             {
               id: 'mapa',
@@ -365,20 +337,20 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
             {
               id: 'partidas',
               label: pick({
-                es: `Registro de Partidas (${progress.matchLogs.length})`,
-                eu: `Partiden Erregistroa (${progress.matchLogs.length})`,
-                ca: `Registre de Partides (${progress.matchLogs.length})`,
-                gl: `Rexistro de Partidas (${progress.matchLogs.length})`,
+                es: `Partidas (${progress.matchLogs.length})`,
+                eu: `Partidak (${progress.matchLogs.length})`,
+                ca: `Partides (${progress.matchLogs.length})`,
+                gl: `Partidas (${progress.matchLogs.length})`,
               }),
               icon: TableIcon,
             },
             {
               id: 'insignias',
               label: pick({
-                es: `Insignias Heurísticas (${progress.earnedBadgeIds.length}/${heuristicBadges.length})`,
-                eu: `Domina Heuristikoak (${progress.earnedBadgeIds.length}/${heuristicBadges.length})`,
-                ca: `Insígnies Heurístiques (${progress.earnedBadgeIds.length}/${heuristicBadges.length})`,
-                gl: `Insignias Heurísticas (${progress.earnedBadgeIds.length}/${heuristicBadges.length})`,
+                es: `Insignias (${progress.earnedBadgeIds.length}/${heuristicBadges.length})`,
+                eu: `Dominak (${progress.earnedBadgeIds.length}/${heuristicBadges.length})`,
+                ca: `Insígnies (${progress.earnedBadgeIds.length}/${heuristicBadges.length})`,
+                gl: `Insignias (${progress.earnedBadgeIds.length}/${heuristicBadges.length})`,
               }),
               icon: Award,
             },
@@ -390,13 +362,13 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setSubTab(tab.id as typeof subTab)}
-                className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black inline-flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-indigo-600 text-white shadow'
+                    ? 'bg-teal-600 text-white shadow'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -406,15 +378,15 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
         <button
           type="button"
           onClick={() => setShowManualCopilot((v) => !v)}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow"
+          className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow whitespace-nowrap shrink-0"
         >
-          <PlusCircle className="w-4 h-4" />
+          <PlusCircle className="w-4 h-4 shrink-0" />
           <span>
             {pick({
-              es: 'Registrar Partida en Papel (Copiloto)',
-              eu: 'Erregistratu Paperezko Partida (Kopilotua)',
-              ca: 'Registrar Partida en Paper (Copilot)',
-              gl: 'Rexistrar Partida en Papel (Copiloto)',
+              es: 'Registrar Copiloto',
+              eu: 'Erregistratu Kopilotua',
+              ca: 'Registrar Copilot',
+              gl: 'Rexistrar Copiloto',
             })}
           </span>
         </button>
@@ -496,16 +468,16 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
 
       {/* SUBTAB 1: MAPA VISUAL DE 72 MISIONES */}
       {subTab === 'mapa' && (
-        <div className="bg-slate-950 border border-slate-800 rounded-3xl p-5 space-y-4 text-white">
+        <div className="bg-slate-950 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4 text-white">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-black flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-300" />
+              <Sparkles className="w-4 h-4 text-teal-400" />
               <span>
                 {pick({
-                  es: `Mapa Oculux Math de ${cursoDisplay} (6 Módulos × 12 Misiones)`,
-                  eu: `Oculux Math Mapa · ${cursoDisplay} (6 Modulu × 12 Misio)`,
-                  ca: `Mapa Oculux Math de ${cursoDisplay} (6 Mòduls × 12 Missions)`,
-                  gl: `Mapa Oculux Math de ${cursoDisplay} (6 Módulos × 12 Misións)`,
+                  es: 'Mapa de 72 Misiones',
+                  eu: '72 Misioko Mapa',
+                  ca: 'Mapa de 72 Missions',
+                  gl: 'Mapa de 72 Misións',
                 })}
               </span>
             </h3>
@@ -514,7 +486,7 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
             </span>
           </div>
 
-          <div className="space-y-3 overflow-x-auto">
+          <div className="space-y-3 overflow-x-auto touch-pan-x no-scrollbar">
             {modulesMeta.map((mod) => {
               const completedNums = progress.completedByModule[mod.id] || [];
               return (
@@ -523,11 +495,8 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                   className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 min-w-[640px] space-y-2.5"
                 >
                   <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-sm font-black text-white">{mod.nombre}</span>
-                      <span className="text-[11px] text-slate-400 ml-2">· {mod.enfoque}</span>
-                    </div>
-                    <span className="text-xs font-mono font-black text-cyan-300 tabular-nums">
+                    <span className="text-sm font-black text-white">{mod.nombre}</span>
+                    <span className="text-xs font-mono font-black text-teal-300 tabular-nums">
                       {completedNums.length} / 12
                     </span>
                   </div>

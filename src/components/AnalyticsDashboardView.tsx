@@ -1167,21 +1167,21 @@ export const AnalyticsDashboardView: React.FC<AnalyticsDashboardViewProps> = ({
 
               <div className="bg-white p-4 rounded-2xl border border-slate-200">
                 <span className="text-xs font-semibold text-slate-500">
-                  {pick({ es: 'Ritmo Oral / Silencioso', eu: 'Ahozko / Isileko Erritmoa', ca: 'Ritme Oral / Silenciós', gl: 'Ritmo Oral / Silencioso' })}
+                  {pick({ es: 'Ritmo Cálculo / Problemas', eu: 'Kalkulu / Problema Erritmoa', ca: 'Ritme Càlcul / Problemes', gl: 'Ritmo Cálculo / Problemas' })}
                 </span>
                 <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
                   <span className="text-xl sm:text-2xl font-black text-sky-700 font-['Fredoka']">
                     {analyticsData.mediaPCPM}
                   </span>
-                  <span className="text-[11px] text-slate-400">PCPM</span>
+                  <span className="text-[11px] text-slate-400">op/m</span>
                   <span className="text-slate-300">/</span>
                   <span className="text-xl sm:text-2xl font-black text-indigo-700 font-['Fredoka']">
                     {analyticsData.mediaPPMSilenciosa}
                   </span>
-                  <span className="text-[11px] text-slate-400">PPM</span>
+                  <span className="text-[11px] text-slate-400">u/m</span>
                 </div>
                 <span className="text-[11px] text-slate-500 mt-1 block">
-                  {pick({ es: 'Indicador de fluidez', eu: 'Jariotasun adierazlea', ca: 'Indicador de fluïdesa', gl: 'Indicador de fluidez' })}
+                  {pick({ es: 'Indicador de agilidad', eu: 'Arintasun adierazlea', ca: 'Indicador d’agilitat', gl: 'Indicador de axilidade' })}
                 </span>
               </div>
 
@@ -1522,8 +1522,8 @@ export const AnalyticsDashboardView: React.FC<AnalyticsDashboardViewProps> = ({
                       <th className="p-3">{t('common.course')}</th>
                       <th className="p-3 text-right">{pick({ es: 'Sesiones', eu: 'Saioak', ca: 'Sessions', gl: 'Sesións' })}</th>
                       <th className="p-3 text-right">{pick({ es: 'Tiempo Uso', eu: 'Erabilera Denbora', ca: 'Temps d’Ús', gl: 'Tempo de Uso' })}</th>
-                      <th className="p-3 text-right">{pick({ es: 'Ritmo Oral', eu: 'Ahozko Erritmoa', ca: 'Ritme Oral', gl: 'Ritmo Oral' })}</th>
-                      <th className="p-3 text-right">{pick({ es: 'Ritmo Silencioso', eu: 'Isileko Erritmoa', ca: 'Ritme Silenciós', gl: 'Ritmo Silencioso' })}</th>
+                      <th className="p-3 text-right">{pick({ es: 'Ritmo Cálculo', eu: 'Kalkulu Erritmoa', ca: 'Ritme Càlcul', gl: 'Ritmo Cálculo' })}</th>
+                      <th className="p-3 text-right">{pick({ es: 'Ritmo Problemas', eu: 'Problema Erritmoa', ca: 'Ritme Problemes', gl: 'Ritmo Problemas' })}</th>
                       <th className="p-3 text-right">{pick({ es: 'Eficacia Media', eu: 'Batez Besteko Eraginkortasuna', ca: 'Eficàcia Mitjana', gl: 'Eficacia Media' })}</th>
                     </tr>
                   </thead>
@@ -1536,10 +1536,10 @@ export const AnalyticsDashboardView: React.FC<AnalyticsDashboardViewProps> = ({
                           {formatMinutesLabel(c.minutosUso)}
                         </td>
                         <td className="p-3 text-right font-semibold text-sky-700 tabular-nums">
-                          {c.pcpmMedia} PCPM
+                          {c.pcpmMedia} op/m
                         </td>
                         <td className="p-3 text-right font-semibold text-indigo-700 tabular-nums">
-                          {c.ppmSilenciosaMedia} PPM
+                          {c.ppmSilenciosaMedia} u/m
                         </td>
                         <td className="p-3 text-right font-bold text-emerald-700 tabular-nums">
                           {c.eficaciaMedia} pts

@@ -4,17 +4,11 @@ import {
   CheckCircle2,
   AlertTriangle,
   ChevronLeft,
-  Star,
-  Lock,
   Image as ImageIcon,
   Blocks,
   MoveHorizontal,
   Grid,
-  Home,
-  School,
-  Users,
   Sparkles,
-  Play,
   Backpack,
   CircleDot,
   Apple,
@@ -77,13 +71,16 @@ import {
   useStageTheme,
 } from './math/ChallengeArenaShell';
 import {
+  InGameHelpBubble,
+  MissionCard,
+  ModuleHeader,
+} from './math/MissionCardChrome';
+import {
   getIdealMissions,
   normalizeCursoPrimaria,
   LaboratorioIdealMision,
   EsquemaVisualTipo,
   ErrorConceptualTipo,
-  IdealEntornoTipo,
-  IdealNivelEtiqueta,
   IdealThemeIconKey,
 } from '../data/math';
 import {
@@ -110,7 +107,7 @@ import {
 import { shuffleOptionsWithIndex } from '../utils/mathOptionShuffler';
 import { getPublicStudentAlias } from '../utils/elevaProgressPersistence';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
-import { formatCursoLabel, formatNumberLocale, getMathGlossary, useTranslation } from '../i18n';
+import { formatNumberLocale, getMathGlossary, useTranslation } from '../i18n';
 import type { Usuario, Aula, GradoSemaforo, ModuloAlumnoId } from '../types/assessment';
 
 interface EstrategiasLectorasViewProps {
@@ -347,8 +344,8 @@ const IdealThemeIllustration: React.FC<{
 }> = ({ iconKey = 'compass', size = 'md' }) => {
   const visual = THEME_ICON_VISUALS[iconKey] || THEME_ICON_VISUALS.compass;
   const Icon = visual.Icon;
-  const boxClass = size === 'sm' ? 'w-11 h-11 rounded-xl' : 'w-14 h-14 rounded-2xl';
-  const iconClass = size === 'sm' ? 'w-5 h-5' : 'w-7 h-7';
+  const boxClass = size === 'sm' ? 'w-9 h-9 rounded-xl' : 'w-14 h-14 rounded-2xl';
+  const iconClass = size === 'sm' ? 'w-4 h-4' : 'w-7 h-7';
 
   return (
     <div
@@ -650,10 +647,10 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
       setIdealStep('esquema');
       setValidationMsg(
         pick({
-          es: 'Elige el esquema visual CPA para modelar el problema.',
-          eu: 'Aukeratu CPA ikus-eskema problema modelatzeko.',
-          ca: 'Tria l’esquema visual CPA per modelar el problema.',
-          gl: 'Elixe o esquema visual CPA para modelar o problema.',
+          es: 'Elige el esquema visual para modelar el problema.',
+          eu: 'Aukeratu ikus-eskema problema modelatzeko.',
+          ca: 'Tria l’esquema visual per modelar el problema.',
+          gl: 'Elixe o esquema visual para modelar o problema.',
         })
       );
       return;
@@ -966,6 +963,12 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                     {activeProblem.enunciado}
                   </p>
 
+                  <InGameHelpBubble
+                    tip={activeProblem.alertaPalabraClave || activeMission.teaser}
+                    cycle={activeCycle}
+                    isDarkStage={isDarkStage}
+                  />
+
                   {/* Herramientas manipulativas opcionales compactas */}
                   <div className="space-y-2 pt-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1182,10 +1185,10 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                       >
                         2.{' '}
                         {pick({
-                          es: 'Elige el Esquema Visual CPA',
-                          eu: 'Aukeratu CPA Ikus-eskema',
-                          ca: 'Tria l’Esquema Visual CPA',
-                          gl: 'Elixe o Esquema Visual CPA',
+                          es: 'Elige el Esquema Visual',
+                          eu: 'Aukeratu Ikus-eskema',
+                          ca: 'Tria l’Esquema Visual',
+                          gl: 'Elixe o Esquema Visual',
                         })}
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1392,235 +1395,42 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
       )}
 
       {vista === 'mapa' ? (
-        <div className="space-y-5">
-          <div className="oculux-stage-card p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1.5">
-                <div
-                  className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
-                    isDarkStage ? 'text-indigo-300' : 'text-indigo-700'
-                  }`}
-                >
-                  <Compass className="w-4 h-4" />
-                  <span>
-                    {pick({
-                      es: `Laboratorio IDEAL · ${formatCursoLabel(cursoNorm, locale)}`,
-                      eu: `IDEAL Laborategia · ${formatCursoLabel(cursoNorm, locale)}`,
-                      ca: `Laboratori IDEAL · ${formatCursoLabel(cursoNorm, locale)}`,
-                      gl: `Laboratorio IDEAL · ${formatCursoLabel(cursoNorm, locale)}`,
-                    })}
-                  </span>
-                </div>
-                <h2 className="text-xl sm:text-3xl font-black">
-                  {pick({
-                    es: '¡Elige tu Aventura Matemática!',
-                    eu: 'Aukeratu zure Matematika-Abentura!',
-                    ca: 'Tria la teva Aventura Matemàtica!',
-                    gl: 'Elixe a túa Aventura Matemática!',
-                  })}
-                </h2>
-              </div>
-              <div className="oculux-stage-subcard rounded-2xl px-4 py-3 text-right">
-                <span
-                  className="text-[11px] font-bold block"
-                  style={{ color: 'var(--stage-muted)' }}
-                >
-                  {pick({ es: 'Misiones superadas', eu: 'Gainditutako misioak', ca: 'Missions superades', gl: 'Misións superadas' })}
-                </span>
-                <span
-                  className={`text-2xl font-black font-mono tabular-nums ${
-                    isDarkStage ? 'text-indigo-300' : 'text-indigo-700'
-                  }`}
-                >
-                  {studentProgress.completedByModule.laboratorio_ideal.length} / 12
-                </span>
-              </div>
-            </div>
+        <div className="space-y-4">
+          <ModuleHeader
+            title={pick({
+              es: 'Laboratorio IDEAL',
+              eu: 'IDEAL Laborategia',
+              ca: 'Laboratori IDEAL',
+              gl: 'Laboratorio IDEAL',
+            })}
+            icon={<Compass className="w-5 h-5" />}
+            accent="purple"
+            completedCount={studentProgress.completedByModule.laboratorio_ideal.length}
+            isDarkStage={isDarkStage}
+          />
 
-            <div
-              className="pt-3 border-t flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] font-bold"
-              style={{ borderColor: 'var(--stage-border-subtle)' }}
-            >
-              <span className={isDarkStage ? 'text-emerald-300' : 'text-emerald-700'}>
-                {pick({ es: 'M1 · Repaso del curso anterior', eu: 'M1 · Aurreko ikasturtearen errepasoa', ca: 'M1 · Repàs del curs anterior', gl: 'M1 · Repaso do curso anterior' })}
-              </span>
-              <span className={isDarkStage ? 'text-sky-300' : 'text-sky-700'}>
-                {pick({ es: 'M2–M4 · Nivel inicial', eu: 'M2–M4 · Hasierako maila', ca: 'M2–M4 · Nivell inicial', gl: 'M2–M4 · Nivel inicial' })}
-              </span>
-              <span className={isDarkStage ? 'text-amber-300' : 'text-amber-700'}>
-                {pick({ es: 'M5–M8 · Nivel intermedio', eu: 'M5–M8 · Tarteko maila', ca: 'M5–M8 · Nivell intermedi', gl: 'M5–M8 · Nivel intermedio' })}
-              </span>
-              <span className={isDarkStage ? 'text-rose-300' : 'text-rose-700'}>
-                {pick({ es: 'M9–M12 · Desafío avanzado', eu: 'M9–M12 · Erronka aurreratua', ca: 'M9–M12 · Repte avançat', gl: 'M9–M12 · Desafío avanzado' })}
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {misiones.map((m) => {
               const mKey = `laboratorio_ideal_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
               const status = getMissionMasteryStatus(studentProgress, 'laboratorio_ideal', m.numero);
               const unlocked = isMissionUnlocked(studentProgress, 'laboratorio_ideal', m.numero, isDocente);
 
-              const entorno: IdealEntornoTipo = m.entorno || 'colegio';
-              const EntornoIcon = entorno === 'familia' ? Home : entorno === 'social' ? Users : School;
-              const entornoText =
-                entorno === 'familia'
-                  ? pick({ es: 'En familia', eu: 'Familian', ca: 'En família', gl: 'En familia' })
-                  : entorno === 'social'
-                  ? pick({ es: 'Con amigos', eu: 'Lagunekin', ca: 'Amb amics', gl: 'Con amigos' })
-                  : pick({ es: 'En el cole', eu: 'Eskolan', ca: 'A l’escola', gl: 'No cole' });
-
-              const nivel: IdealNivelEtiqueta =
-                m.nivelEtiqueta ||
-                (m.numero <= 1 ? 'repaso' : m.numero <= 4 ? 'inicial' : m.numero <= 8 ? 'intermedio' : 'avanzado');
-              const nivelText =
-                nivel === 'repaso'
-                  ? pick({ es: 'Repaso', eu: 'Errepasoa', ca: 'Repàs', gl: 'Repaso' })
-                  : nivel === 'inicial'
-                  ? pick({ es: 'Inicial', eu: 'Hasiera', ca: 'Inicial', gl: 'Inicial' })
-                  : nivel === 'intermedio'
-                  ? pick({ es: 'Intermedio', eu: 'Tartekoa', ca: 'Intermedi', gl: 'Intermedio' })
-                  : pick({ es: 'Avanzado', eu: 'Aurreratua', ca: 'Avançat', gl: 'Avanzado' });
-              const nivelTextClass =
-                nivel === 'repaso'
-                  ? isDarkStage
-                    ? 'text-emerald-300'
-                    : 'text-emerald-700'
-                  : nivel === 'inicial'
-                  ? isDarkStage
-                    ? 'text-sky-300'
-                    : 'text-sky-700'
-                  : nivel === 'intermedio'
-                  ? isDarkStage
-                    ? 'text-amber-300'
-                    : 'text-amber-700'
-                  : isDarkStage
-                  ? 'text-rose-300'
-                  : 'text-rose-700';
-
               return (
-                <button
+                <MissionCard
                   key={m.id}
-                  type="button"
-                  disabled={!unlocked}
-                  onClick={() => unlocked && launchSession(m)}
-                  style={{ borderRadius: 'var(--stage-radius)' }}
-                  className={`group text-left p-4 flex flex-col justify-between gap-3.5 ${
-                    !unlocked
-                      ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
-                      : status === 'dominada'
-                      ? 'oculux-stage-option !border-amber-400 cursor-pointer'
-                      : status === 'en_progreso'
-                      ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
-                      : 'oculux-stage-option cursor-pointer'
-                  }`}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <IdealThemeIllustration iconKey={m.themeIcon} />
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                          <span
-                            className="inline-flex items-center gap-1 truncate"
-                            style={{ color: 'var(--stage-muted)' }}
-                          >
-                            <EntornoIcon
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                isDarkStage ? 'text-indigo-300' : 'text-indigo-600'
-                              }`}
-                            />
-                            <span className="truncate">{entornoText}</span>
-                          </span>
-                          <span
-                            className="font-mono font-black tabular-nums shrink-0"
-                            style={{ color: 'var(--stage-muted)' }}
-                          >
-                            M{m.numero}
-                          </span>
-                        </div>
-                        <div className={`text-[11px] font-black uppercase tracking-wide ${nivelTextClass}`}>
-                          {nivelText} · {m.contexto}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <h3
-                        className={`text-base font-black transition-colors leading-snug ${
-                          isDarkStage ? 'group-hover:text-amber-200' : 'group-hover:text-indigo-700'
-                        }`}
-                      >
-                        {m.titulo}
-                      </h3>
-                      <p className="text-xs leading-relaxed line-clamp-2" style={{ color: 'var(--stage-muted)' }}>
-                        {m.teaser || m.enunciado}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div
-                    className="flex items-center justify-between pt-3 border-t"
-                    style={{ borderColor: 'var(--stage-border-subtle)' }}
-                  >
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-4 h-4 ${
-                            s <= stars
-                              ? 'text-amber-400 fill-amber-400'
-                              : isDarkStage
-                              ? 'text-slate-700'
-                              : 'text-slate-300'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    {!unlocked ? (
-                      <span
-                        className="inline-flex items-center gap-1.5 text-xs font-bold"
-                        style={{ color: 'var(--stage-muted)' }}
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>
-                          {pick({
-                            es: `Supera M${m.numero - 1}`,
-                            eu: `Gainditu M${m.numero - 1}`,
-                            ca: `Supera M${m.numero - 1}`,
-                            gl: `Supera M${m.numero - 1}`,
-                          })}
-                        </span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-b-2 text-xs font-black transition-colors ${
-                          status === 'dominada'
-                            ? 'bg-amber-400 border-amber-600 text-slate-950'
-                            : 'bg-indigo-600 group-hover:bg-indigo-500 border-indigo-800 text-white'
-                        }`}
-                      >
-                        {status === 'dominada' ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{pick({ es: '¡Superada!', eu: 'Gaindituta!', ca: 'Superada!', gl: 'Superada!' })}</span>
-                          </>
-                        ) : status === 'en_progreso' ? (
-                          <>
-                            <Play className="w-3.5 h-3.5" />
-                            <span>{pick({ es: 'Continuar', eu: 'Jarraitu', ca: 'Continuar', gl: 'Continuar' })}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>{pick({ es: '¡Aventura!', eu: 'Abentura!', ca: 'Aventura!', gl: 'Aventura!' })}</span>
-                          </>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </button>
+                  badge={`M${m.numero}`}
+                  lockLabel={`M${m.numero - 1}`}
+                  title={m.titulo}
+                  topicIcon={<IdealThemeIllustration iconKey={m.themeIcon} size="sm" />}
+                  stars={stars}
+                  status={status}
+                  unlocked={unlocked}
+                  activeCycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                  accent="purple"
+                  onClick={() => launchSession(m)}
+                />
               );
             })}
           </div>
@@ -1684,6 +1494,11 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                 <p className="text-base sm:text-lg font-bold text-white leading-relaxed">
                   {activeProblem.enunciado}
                 </p>
+                <InGameHelpBubble
+                  tip={activeProblem.alertaPalabraClave || activeMission.teaser}
+                  cycle={activeCycle}
+                  isDarkStage={true}
+                />
               </div>
 
               <AdaptiveScaffoldPanel
@@ -1865,10 +1680,10 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                 <div className="text-xs font-black uppercase tracking-wider text-indigo-300">
                   2.{' '}
                   {pick({
-                    es: 'Elige el Esquema Visual CPA que modela el problema',
-                    eu: 'Aukeratu problema modelatzen duen CPA Ikus-eskema',
-                    ca: 'Tria l’Esquema Visual CPA que modela el problema',
-                    gl: 'Elixe o Esquema Visual CPA que modela o problema',
+                    es: 'Elige el Esquema Visual que modela el problema',
+                    eu: 'Aukeratu problema modelatzen duen Ikus-eskema',
+                    ca: 'Tria l’Esquema Visual que modela el problema',
+                    gl: 'Elixe o Esquema Visual que modela o problema',
                   })}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

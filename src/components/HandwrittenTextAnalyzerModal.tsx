@@ -651,7 +651,7 @@ export const HandwrittenTextAnalyzerModal: React.FC<HandwrittenTextAnalyzerModal
 
   const handleAnalyzePages = async () => {
     if (pages.length === 0) {
-      setErrorMessage('Añade al menos una página del texto manuscrito antes de analizar.');
+      setErrorMessage('Añade al menos una página del cuaderno o resolución manuscrita antes de analizar.');
       return;
     }
     if (!privacyConfirmed) {
@@ -838,7 +838,7 @@ export const HandwrittenTextAnalyzerModal: React.FC<HandwrittenTextAnalyzerModal
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-extrabold text-sm sm:text-base font-['Fredoka'] truncate">
-                  Asistente de Evidencias Manuscritas · CE 4 (Expresión Escrita)
+                  Asistente de Cuaderno y Resoluciones Manuscritas · CE 4 (Lógica y Cuaderno)
                 </h3>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 text-[10px] font-bold">
                   <ShieldCheck className="w-3 h-3" /> RGPD · Sin notas automáticas
@@ -913,9 +913,9 @@ export const HandwrittenTextAnalyzerModal: React.FC<HandwrittenTextAnalyzerModal
             </div>
           </div>
 
-          {/* Selector obligatorio de Fase del Documento */}
+          {/* Selector obligatorio de Fase de la resolución */}
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-700">Fase del escrito:</span>
+            <span className="font-bold text-slate-700">Fase de la resolución:</span>
             <div className="inline-flex rounded-xl border border-slate-300 bg-white p-0.5">
               <button
                 type="button"
@@ -994,13 +994,13 @@ export const HandwrittenTextAnalyzerModal: React.FC<HandwrittenTextAnalyzerModal
                   <div>
                     <p className="font-extrabold">
                       {faseEscritura === 'borrador'
-                        ? 'Modo Borrador: radiografía exhaustiva sin penalizar tachones'
-                        : 'Modo Versión Final: valoración completa de producto definitivo'}
+                        ? 'Modo Borrador: radiografía de proceso sin penalizar rectificaciones'
+                        : 'Modo Versión Final: valoración de resolución limpia y justificada'}
                     </p>
                     <p className="mt-0.5 opacity-90">
                       {faseEscritura === 'borrador'
-                        ? 'Detecta todos los errores sin corregir y distingue las autocorrecciones del alumno como evidencia positiva de revisión.'
-                        : 'Analiza presentación caligráfica, ortografía, puntuación, cohesión y estructura acabada según el curso.'}
+                        ? 'Detecta errores de planteamiento o cálculo sin corregir y distingue las autocorrecciones del alumno como evidencia positiva de verificación.'
+                        : 'Analiza orden visual, alineación de operaciones, esquemas gráficos/CPA, unidades de medida y justificación final según el curso.'}
                     </p>
                   </div>
                 </div>
@@ -1296,10 +1296,10 @@ export const HandwrittenTextAnalyzerModal: React.FC<HandwrittenTextAnalyzerModal
             <div className="py-14 text-center space-y-3">
               <Loader2 className="w-10 h-10 text-emerald-600 animate-spin mx-auto" />
               <h4 className="font-extrabold text-base text-slate-900 font-['Fredoka']">
-                Extrayendo evidencias literales ({faseEscritura === 'borrador' ? 'Borrador' : 'Versión Final'} · {cursoActual})...
+                Extrayendo evidencias del cuaderno ({faseEscritura === 'borrador' ? 'Borrador' : 'Versión Final'} · {cursoActual})...
               </h4>
               <p className="text-xs text-slate-600 max-w-lg mx-auto">
-                Procesando todas las páginas como una unidad continua bajo tu rúbrica y checklist cargados. No se asignan notas automáticas ni se guardan fotografías.
+                Analizando planteamiento, operaciones, esquemas CPA y autocorrecciones bajo tu rúbrica y checklist cargados. No se asignan notas automáticas ni se guardan fotografías.
               </p>
             </div>
           )}

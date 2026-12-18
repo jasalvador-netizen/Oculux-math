@@ -168,9 +168,9 @@ export interface EntradaAlumnoCatalogo {
 const MAX_REACTION_OUTLIER_MS = 30000;
 
 const ETIQUETAS_COGNITIVAS: Record<NivelCognitivoKey, string> = {
-  LITERAL: 'Literal',
-  INFERENCIAL: 'Inferencial',
-  GLOBAL: 'Global / Crítica',
+  LITERAL: 'Datos / Directa',
+  INFERENCIAL: 'Estrategia / Relación',
+  GLOBAL: 'Crítica / Verificación',
 };
 
 function normalizarTexto(txt?: string | null): string {
@@ -207,18 +207,24 @@ export function clasificarModuloSesion(
   switch (tipoSesion) {
     case 'eleva':
       return 'eleva';
+    case 'laboratorio_ideal':
     case 'estrategias_lectoras':
     case 'minijuego_silencioso':
       return 'estrategias_lectoras';
+    case 'salon_juegos':
     case 'evaluacion_oral':
     case 'lectura_adaptativa':
       return 'comprension_oral';
+    case 'oido_matematico':
     case 'oido_maestro':
       return 'oido_maestro';
+    case 'maestro_numero':
     case 'subo_nivel':
       return 'subo_nivel';
+    case 'flash_numerico':
     case 'taquitoscopio':
       return 'taquitoscopio';
+    case 'detective_imposibles':
     case 'detective':
       return 'detective';
     case 'diario_lector':
@@ -490,10 +496,10 @@ function calcularVelocidadLectora(
 
     const moduloLabel =
       mod === 'eleva'
-        ? 'ELEVA'
+        ? 'Copiloto / Salón'
         : mod === 'estrategias_lectoras'
-        ? 'Estrategias Lectoras'
-        : 'Comprensión Oral';
+        ? 'Laboratorio IDEAL'
+        : 'Salón de Juegos (CPA)';
 
     seriePpm.push({
       id: s.id,
@@ -637,16 +643,16 @@ function resumirModulo(
 }
 
 const MODULOS_POR_COMPETENCIA: Record<string, { modulos: ModuloAnaliticaKey[]; labels: string[] }> = {
-  lengua_ce1: { modulos: [], labels: ['Cuaderno Docente'] },
-  lengua_ce2: { modulos: ['oido_maestro', 'comprension_oral'], labels: ['Oído Maestro', 'Lectura Oral'] },
+  lengua_ce1: { modulos: ['estrategias_lectoras'], labels: ['Laboratorio IDEAL'] },
+  lengua_ce2: { modulos: ['oido_maestro', 'comprension_oral'], labels: ['Oído Matemático', 'Salón de Juegos'] },
   lengua_ce3: {
-    modulos: ['estrategias_lectoras', 'eleva', 'comprension_oral'],
-    labels: ['Estrategias Lectoras', 'ELEVA'],
+    modulos: ['estrategias_lectoras', 'comprension_oral', 'eleva'],
+    labels: ['Laboratorio IDEAL', 'Salón de Juegos (CPA)'],
   },
-  lengua_ce4: { modulos: [], labels: ['Cuaderno Docente'] },
-  lengua_ce5: { modulos: ['subo_nivel', 'eleva'], labels: ['Subo de Nivel', 'Expresión Oral (ELEVA)'] },
-  lengua_ce6: { modulos: ['taquitoscopio', 'detective'], labels: ['Taquitoscopio', 'Detective CE6'] },
-  lengua_ce7: { modulos: ['diario_lector'], labels: ['Mi Diario Lector'] },
+  lengua_ce4: { modulos: [], labels: ['Cuaderno CPA'] },
+  lengua_ce5: { modulos: ['subo_nivel', 'eleva'], labels: ['Maestro del Número'] },
+  lengua_ce6: { modulos: ['taquitoscopio', 'detective'], labels: ['Flash Numérico', 'Detective de Imposibles'] },
+  lengua_ce7: { modulos: ['diario_lector'], labels: ['Bitácora de Misiones'] },
 };
 
 function calcularCriteriosEvaluacion(
@@ -788,7 +794,7 @@ export function detectarPatronesPedagogicos(params: {
   const cons = desgloseCognitivo.consolidado;
   const baremo = velocidadLectora.baremoCurso;
 
-  // Regla 1: Alerta de ritmo — Velocidad lectora alta pero baja precisión global (lectura precipitada)
+  // Regla 1: Alerta de ritmo — Velocidad de respuesta alta pero baja precisión global (cálculo precipitado)
   const precisionOral = sesionesPorModulo.comprension_oral.precisionMediaPct;
   const hayBajaPrecision =
     (tasaAciertosGlobalPct !== null && tasaAciertosGlobalPct < 65) ||
@@ -803,15 +809,15 @@ export function detectarPatronesPedagogicos(params: {
       id: 'regla_lectura_precipitada',
       tipo: 'alerta_ritmo',
       prioridad: 'alta',
-      titulo: 'Lectura precipitada: velocidad alta con baja precisión',
-      descripcion: `Alcanza ${velocidadLectora.ppmMedia} PPM (por encima del mínimo de ${baremo.pcpmMin} PPM para su curso), pero su precisión o tasa de acierto global (${tasaAciertosGlobalPct ?? precisionOral}%) indica errores por precipitación.`,
+      titulo: 'Resolución precipitada: ritmo alto con baja precisión',
+      descripcion: `Alcanza un ritmo de ${velocidadLectora.ppmMedia} u/min (por encima de ${baremo.pcpmMin} de referencia para su curso), pero su tasa de acierto global (${tasaAciertosGlobalPct ?? precisionOral}%) refleja fallos por impulsividad o falta de comprobación.`,
       accionRecomendada:
-        'Practicar lectura guiada con metrónomo visual pausado, respeto de signos de puntuación en ELEVA y relectura de verificación antes de responder.',
-      moduloRelacionado: 'Comprensión Oral y ELEVA',
+        'Practicar la pausa de verificación en Laboratorio IDEAL: subrayar datos, dibujar el esquema CPA y estimar el resultado antes de responder.',
+      moduloRelacionado: 'Salón de Juegos y Laboratorio IDEAL',
     });
   }
 
-  // Regla 2: Área de mejora — Alta tasa de fallos en preguntas INFERENCIALES pese a buena velocidad / comprensión literal
+  // Regla 2: Área de mejora — Alta tasa de fallos en preguntas de ESTRATEGIA / RELACIÓN pese a buena identificación de datos
   const infCons = cons.INFERENCIAL;
   const litCons = cons.LITERAL;
   const buenaVelocidadReaccion =
@@ -823,45 +829,45 @@ export function detectarPatronesPedagogicos(params: {
     const infOral = desgloseCognitivo.comprensionOral.INFERENCIAL;
     const infLectora = desgloseCognitivo.estrategiasLectoras.INFERENCIAL;
     const ambitos: string[] = [];
-    if (infOral.evaluado && (infOral.pctAcierto ?? 100) < 65) ambitos.push('Comprensión Oral');
-    if (infLectora.evaluado && (infLectora.pctAcierto ?? 100) < 65) ambitos.push('Comprensión Lectora');
+    if (infOral.evaluado && (infOral.pctAcierto ?? 100) < 65) ambitos.push('Salón de Juegos');
+    if (infLectora.evaluado && (infLectora.pctAcierto ?? 100) < 65) ambitos.push('Laboratorio IDEAL');
 
     const contextoLiteral =
       litCons.evaluado && (litCons.pctAcierto ?? 0) >= 70
-        ? ` con un dominio literal sólido (${litCons.pctAcierto}%)`
+        ? ` con buena extracción inicial de datos (${litCons.pctAcierto}%)`
         : '';
     const contextoLatencia = buenaVelocidadReaccion
-      ? ` y buena rapidez de reacción (${latenciaReaccion.medianaSegundos}s)`
+      ? ` y buena agilidad de respuesta (${latenciaReaccion.medianaSegundos}s)`
       : '';
 
     diagnosticos.push({
       id: 'regla_brecha_inferencial',
       tipo: 'mejora',
       prioridad: 'alta',
-      titulo: `Foco en comprensión INFERENCIAL (${infCons.pctAcierto}% acierto)`,
-      descripcion: `Concentra ${infCons.fallos} de ${infCons.total} fallos en ítems inferenciales (${ambitos.join(' y ') || 'Comprensión'})${contextoLiteral}${contextoLatencia}.`,
+      titulo: `Foco en elección de ESTRATEGIA matemática (${infCons.pctAcierto}% acierto)`,
+      descripcion: `Concentra ${infCons.fallos} de ${infCons.total} fallos en ítems de relación y estrategia (${ambitos.join(' y ') || 'Resolución'})${contextoLiteral}${contextoLatencia}.`,
       accionRecomendada:
-        'Reforzar la deducción por contexto ("pistas ocultas del texto") mediante preguntas de causa-efecto antes de pasar a la evaluación.',
-      moduloRelacionado: ambitos.join(' / ') || 'Estrategias Lectoras',
+        'Reforzar el modelado visual CPA (barras parte-todo / comparación) antes de operar para conectar los datos con la operación adecuada.',
+      moduloRelacionado: ambitos.join(' / ') || 'Laboratorio IDEAL',
     });
   }
 
-  // Regla 3: Comprensión GLOBAL / Crítica por consolidar
+  // Regla 3: Comprensión GLOBAL / Verificación lógica por consolidar
   const globCons = cons.GLOBAL;
   if (globCons.evaluado && globCons.pctAcierto !== null && globCons.pctAcierto < 60) {
     diagnosticos.push({
       id: 'regla_mejora_global',
       tipo: 'mejora',
       prioridad: 'media',
-      titulo: `Síntesis e idea GLOBAL por reforzar (${globCons.pctAcierto}% acierto)`,
-      descripcion: `Muestra dificultad al identificar el tema central o la intención global de los textos (${globCons.aciertos}/${globCons.total} ítems globales acertados).`,
+      titulo: `Verificación y sentido crítico por reforzar (${globCons.pctAcierto}% acierto)`,
+      descripcion: `Muestra dificultad al comprobar si un resultado es razonable o detectar inconsistencias globales (${globCons.aciertos}/${globCons.total} ítems).`,
       accionRecomendada:
-        'Trabajar resúmenes orales de 2 frases al terminar cada lectura en Estrategias Lectoras o en parejas (Modo Co-piloto).',
-      moduloRelacionado: 'Estrategias Lectoras',
+        'Trabajar la fase E-L del método IDEAL (estimar y comprobar) con retos de Detective de Imposibles o en parejas (Modo Co-piloto).',
+      moduloRelacionado: 'Laboratorio IDEAL / Detective de Imposibles',
     });
   }
 
-  // Regla 4: Desequilibrio marcado entre Comprensión Oral y Lectora Silenciosa (>= 20 pts)
+  // Regla 4: Desequilibrio marcado entre Cálculo en Salón y Problemas en Laboratorio IDEAL (>= 20 pts)
   const oralMod = sesionesPorModulo.comprension_oral;
   const lectMod = sesionesPorModulo.estrategias_lectoras;
   if (
@@ -877,33 +883,33 @@ export function detectarPatronesPedagogicos(params: {
       tipo: 'mejora',
       prioridad: 'media',
       titulo: mejorOral
-        ? 'Brecha entre comprensión oral y lectura silenciosa'
-        : 'Mayor eficacia en lectura silenciosa que en evaluación oral',
-      descripcion: `Comprensión Oral: ${oralMod.tasaAciertosPct}% frente a Estrategias Lectoras: ${lectMod.tasaAciertosPct}% (${Math.abs(
+        ? 'Brecha entre agilidad de cálculo y resolución de problemas'
+        : 'Mayor eficacia en problemas guiados que en cálculo dinámico',
+      descripcion: `Salón de Juegos: ${oralMod.tasaAciertosPct}% frente a Laboratorio IDEAL: ${lectMod.tasaAciertosPct}% (${Math.abs(
         oralMod.tasaAciertosPct - lectMod.tasaAciertosPct
       )} puntos de diferencia).`,
       accionRecomendada: mejorOral
-        ? 'Entrenar la decodificación visual en silencio con sesiones breves de Taquitoscopio y autoverificación en Estrategias Lectoras.'
-        : 'Fomentar la escucha activa y el modelado prosódico de ELEVA para ganar seguridad en voz alta.',
-      moduloRelacionado: mejorOral ? 'Estrategias Lectoras' : 'ELEVA / Oral',
+        ? 'Acompañar los enunciados de Laboratorio IDEAL con representación pictórica paso a paso antes de pasar al cálculo.'
+        : 'Entrenar la agilidad de cálculo mental y hechos numéricos básicos en Salón de Juegos y Flash Numérico.',
+      moduloRelacionado: mejorOral ? 'Laboratorio IDEAL' : 'Salón de Juegos / Flash Numérico',
     });
   }
 
-  // Regla 5: Velocidad lectora por debajo del baremo del curso
+  // Regla 5: Ritmo de resolución por debajo de la referencia del curso
   if (velocidadLectora.posicionBaremo === 'por_debajo' && velocidadLectora.ppmMedia !== null) {
     diagnosticos.push({
       id: 'regla_velocidad_baja',
       tipo: 'mejora',
       prioridad: 'alta',
-      titulo: `Velocidad lectora por debajo del baremo (${velocidadLectora.ppmMedia} PPM)`,
-      descripcion: `Su media actual es ${velocidadLectora.ppmMedia} PPM frente al rango esperado de ${baremo.pcpmMin}-${baremo.pcpmMax} PPM para ${baremo.curso}.`,
+      titulo: `Agilidad numérica por debajo de la referencia (${velocidadLectora.ppmMedia} u/min)`,
+      descripcion: `Su media actual es ${velocidadLectora.ppmMedia} u/min frente al rango orientativo de ${baremo.pcpmMin}-${baremo.pcpmMax} para ${baremo.curso}.`,
       accionRecomendada:
-        'Activar adaptación DUA con textos de nivel progresivo y entrenamiento diario de fijaciones oculares (Taquito).',
-      moduloRelacionado: 'Comprensión Oral / Taquito',
+        'Activar andamiaje visual CPA con regletas/bloques y sesiones breves de subitización en Flash Numérico.',
+      moduloRelacionado: 'Salón de Juegos / Flash Numérico',
     });
   }
 
-  // Regla 6: Latencia de respuesta elevada (sobrecarga de procesamiento)
+  // Regla 6: Latencia de respuesta elevada (sobrecarga cognitiva en cálculo)
   if (
     latenciaReaccion.evaluado &&
     latenciaReaccion.medianaSegundos !== null &&
@@ -913,15 +919,15 @@ export function detectarPatronesPedagogicos(params: {
       id: 'regla_latencia_elevada',
       tipo: 'alerta_ritmo',
       prioridad: 'media',
-      titulo: `Latencia de respuesta pausada (${latenciaReaccion.medianaSegundos}s de mediana)`,
-      descripcion: `Tarda una mediana de ${latenciaReaccion.medianaSegundos} segundos por ítem (filtrando pausas >30s), lo que sugiere sobreesfuerzo en la relectura o duda léxica.`,
+      titulo: `Tiempo de respuesta pausado (${latenciaReaccion.medianaSegundos}s de mediana)`,
+      descripcion: `Tarda una mediana de ${latenciaReaccion.medianaSegundos} segundos por ítem (filtrando pausas >30s), lo que sugiere conteo 1 a 1 o necesidad de automatizar hechos numéricos.`,
       accionRecomendada:
-        'Ampliar el margen de tiempo en retos interactivos y trabajar reconocimiento visual directo.',
-      moduloRelacionado: 'Estrategias / Taquito',
+        'Ampliar el margen de tiempo en retos interactivos y reforzar complementos al 10/100 y dobles con apoyo manipulativo.',
+      moduloRelacionado: 'Laboratorio IDEAL / Flash Numérico',
     });
   }
 
-  // Regla 7: Fortaleza en comprensión literal y velocidad adecuada al curso
+  // Regla 7: Fortaleza en dominio de datos y ritmo adecuado al curso
   if (
     litCons.evaluado &&
     (litCons.pctAcierto ?? 0) >= 75 &&
@@ -932,36 +938,36 @@ export function detectarPatronesPedagogicos(params: {
       id: 'regla_fortaleza_literal_fluidez',
       tipo: 'fortaleza',
       prioridad: 'positiva',
-      titulo: 'Excelente comprensión literal y velocidad adecuada al curso',
-      descripcion: `Mantiene un ${litCons.pctAcierto}% de acierto en preguntas literales y una velocidad media de ${velocidadLectora.ppmMedia} PPM (baremo ${baremo.pcpmMin}-${baremo.pcpmMax} PPM).`,
+      titulo: 'Excelente identificación de datos y ritmo adecuado al curso',
+      descripcion: `Mantiene un ${litCons.pctAcierto}% de acierto en datos directos y un ritmo medio de ${velocidadLectora.ppmMedia} u/min (referencia ${baremo.pcpmMin}-${baremo.pcpmMax}).`,
       accionRecomendada:
-        'Consolidar el hábito proponiendo textos con mayor riqueza inferencial y retos de nivel superior.',
-      moduloRelacionado: 'Comprensión Oral y Lectora',
+        'Consolidar el avance proponiendo problemas de dos o más pasos y retos de razonamiento inverso.',
+      moduloRelacionado: 'Salón de Juegos y Laboratorio IDEAL',
     });
   } else if (tasaAciertosGlobalPct !== null && tasaAciertosGlobalPct >= 82) {
     diagnosticos.push({
       id: 'regla_fortaleza_global',
       tipo: 'fortaleza',
       prioridad: 'positiva',
-      titulo: `Alto rendimiento global (${tasaAciertosGlobalPct}% de acierto)`,
-      descripcion: 'Muestra constancia y solidez transversal en las actividades evaluadas hasta el momento.',
+      titulo: `Alto rendimiento matemático global (${tasaAciertosGlobalPct}% de acierto)`,
+      descripcion: 'Muestra constancia y solidez transversal en los retos evaluados hasta el momento.',
       accionRecomendada:
-        'Proponer retos cooperativos de rol Portavoz/Guía o actividades de nivel avanzado.',
-      moduloRelacionado: 'Transversal (3 módulos)',
+        'Proponer retos cooperativos con rol de Verificador o misiones de ampliación en el Salón de Juegos.',
+      moduloRelacionado: 'Transversal (Módulos Math)',
     });
   }
 
-  // Regla 8: Fortaleza en Expresión Oral (ELEVA)
+  // Regla 8: Fortaleza en Misiones y Copiloto (Registro Salón)
   const elevaMod = sesionesPorModulo.eleva;
   if (elevaMod.evaluado && elevaMod.tasaAciertosPct !== null && elevaMod.tasaAciertosPct >= 80) {
     diagnosticos.push({
       id: 'regla_fortaleza_eleva',
       tipo: 'fortaleza',
       prioridad: 'positiva',
-      titulo: `Expresión oral y prosodia destacada en ELEVA (${elevaMod.tasaAciertosPct}%)`,
-      descripcion: `Supera las prácticas de articulación, entonación y léxico en ${elevaMod.sesionesCompletadas} sesión(es) con grado ${elevaMod.gradoDominante}.`,
-      accionRecomendada: 'Mantener participación en dramatizaciones o lectura expresiva en gran grupo.',
-      moduloRelacionado: 'Expresión Oral (ELEVA)',
+      titulo: `Dominio destacado en prácticas cooperativas CPA (${elevaMod.tasaAciertosPct}%)`,
+      descripcion: `Supera las misiones en ${elevaMod.sesionesCompletadas} sesión(es) con grado ${elevaMod.gradoDominante}.`,
+      accionRecomendada: 'Mantener el liderazgo rotativo explicando estrategias al grupo en voz alta.',
+      moduloRelacionado: 'Salón / Copiloto CPA',
     });
   }
 
@@ -974,13 +980,13 @@ export function detectarPatronesPedagogicos(params: {
       id: 'regla_criterios_riesgo',
       tipo: 'mejora',
       prioridad: criteriosRiesgo.some((c) => c.grado === 'Rojo') ? 'alta' : 'media',
-      titulo: `Atención en criterios curriculares: ${criteriosRiesgo.map((c) => c.codigo).join(', ')}`,
-      descripcion: `${criteriosRiesgo.length} criterio(s) se sitúan en nivel ${criteriosRiesgo
+      titulo: `Atención en competencias específicas: ${criteriosRiesgo.map((c) => c.codigo).join(', ')}`,
+      descripcion: `${criteriosRiesgo.length} competencia(s) se sitúan en nivel ${criteriosRiesgo
         .map((c) => `${c.codigo} (${c.grado})`)
         .join(', ')}.`,
       accionRecomendada:
-        'Priorizar evidencias de recuperación adaptadas (pistas guiadas y refuerzo DUA) en el Cuaderno Semafórico.',
-      moduloRelacionado: 'Criterios de evaluación',
+        'Priorizar evidencias de recuperación con material manipulativo (fase Concreta) y guía paso a paso en el Cuaderno Semafórico.',
+      moduloRelacionado: 'Competencias Específicas LOMLOE',
     });
   }
 
@@ -990,11 +996,11 @@ export function detectarPatronesPedagogicos(params: {
       id: 'regla_recopilacion_inicial',
       tipo: 'fortaleza',
       prioridad: 'positiva',
-      titulo: 'Recopilación de evidencias en curso',
+      titulo: 'Recopilación de evidencias matemáticas en curso',
       descripcion:
-        'Los datos evaluados hasta ahora son consistentes; al completar más sesiones con preguntas literales, inferenciales y globales se activarán patrones comparativos más profundos.',
+        'Los datos evaluados hasta ahora son consistentes; al completar más sesiones con problemas IDEAL, cálculo y verificación se activarán patrones comparativos más profundos.',
       accionRecomendada:
-        'Completar al menos una sesión en Expresión Oral (ELEVA), Estrategias Lectoras y Comprensión Oral.',
+        'Completar al menos una sesión en Laboratorio IDEAL, Salón de Juegos y Oído Matemático.',
       moduloRelacionado: 'Todos los módulos',
     });
   }
@@ -1137,50 +1143,50 @@ export function calcularAnaliticaAlumno(params: {
   const sesionesPorModulo: Record<ModuloAnaliticaKey, ResumenModuloAlumno> = {
     eleva: resumirModulo(
       'eleva',
-      'Expresión Oral (ELEVA)',
-      'Fluidez, articulación, léxico y entonación',
+      'Registro Salón / Copiloto',
+      'Trabajo cooperativo, modelado CPA y retos en mesa',
       elevaSesiones
     ),
     comprension_oral: resumirModulo(
       'comprension_oral',
-      'Misiones (Lectura Oral)',
-      'Velocidad en voz alta, precisión y comprensión',
+      'Salón de Juegos (CPA)',
+      'Cálculo dinámico, precisión numérica y agilidad (CE3)',
       oralSesiones
     ),
     oido_maestro: resumirModulo(
       'oido_maestro',
-      'Oído Maestro',
-      'Escucha activa y comprensión oral (CE2)',
+      'Oído Matemático',
+      'Escucha activa, dictado numérico y cálculo mental (CE2)',
       oidoSesiones
     ),
     estrategias_lectoras: resumirModulo(
       'estrategias_lectoras',
-      'Estrategias Lectoras',
-      'Lectura silenciosa, eficacia y comprensión',
+      'Laboratorio IDEAL',
+      'Resolución de problemas paso a paso y esquemas (CE1/CE3)',
       estrategiasSesiones
     ),
     subo_nivel: resumirModulo(
       'subo_nivel',
-      'Subo de Nivel',
-      'Seminarios curriculares de ortografía, gramática y uso de la lengua (CE5)',
+      'Maestro del Número',
+      'Geometría, medida y sentido espacial manipulativo (CE5)',
       suboSesiones
     ),
     taquitoscopio: resumirModulo(
       'taquitoscopio',
-      'Taquitoscopio',
-      'Agilidad visual y fijación léxica (CE6)',
+      'Flash Numérico',
+      'Subitización visual y reconocimiento inmediato (CE6)',
       taquiSesiones
     ),
     detective: resumirModulo(
       'detective',
-      'Detective Informacional',
-      'Búsqueda, fiabilidad de fuentes y contraste (CE6)',
+      'Detective de Imposibles',
+      'Sentido crítico, detección de inconsistencias y lógica (CE6)',
       detectiveSesiones
     ),
     diario_lector: resumirModulo(
       'diario_lector',
-      'Mi Diario Lector',
-      'Hábito lector y valoración de libros (CE7)',
+      'Bitácora de Misiones',
+      'Autoevaluación de retos, esfuerzo y transferencia (CE7)',
       diarioSesiones
     ),
   };
@@ -1412,9 +1418,9 @@ export function generarHtmlInformeIndividualAlumno(
         }</div>
       </div>
       <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;">
-        <div style="font-size:11px;color:#64748b;">Velocidad Lectora Media</div>
+        <div style="font-size:11px;color:#64748b;">Ritmo de Resolución Medio</div>
         <div style="font-size:18px;font-weight:800;">${
-          analitica.velocidadLectora.ppmMedia !== null ? `${analitica.velocidadLectora.ppmMedia} PPM` : 'Sin datos'
+          analitica.velocidadLectora.ppmMedia !== null ? `${analitica.velocidadLectora.ppmMedia} u/min` : 'Sin datos'
         }</div>
       </div>
       <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;">
@@ -1445,13 +1451,13 @@ export function generarHtmlInformeIndividualAlumno(
       <tbody>${filasModulos}</tbody>
     </table>
 
-    <h2 style="font-size:14px;font-weight:800;margin:14px 0 8px 0;">2. Desglose Cognitivo (Literal, Inferencial y Global)</h2>
+    <h2 style="font-size:14px;font-weight:800;margin:14px 0 8px 0;">2. Desglose Cognitivo (Datos, Estrategia y Verificación)</h2>
     <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
       <thead>
         <tr style="background:#f8fafc;color:#475569;text-align:left;">
           <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;">Nivel Cognitivo</th>
-          <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;text-align:center;">Comprensión Oral</th>
-          <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;text-align:center;">Estrategias Lectoras</th>
+          <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;text-align:center;">Salón de Juegos</th>
+          <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;text-align:center;">Laboratorio IDEAL</th>
           <th style="padding:8px 10px;border-bottom:1px solid #cbd5e1;text-align:center;">Consolidado</th>
         </tr>
       </thead>
@@ -1500,9 +1506,9 @@ export function generarCsvInformeIndividualAlumno(
     ],
     [
       'KPI',
-      'Velocidad Lectora Media (PPM)',
+      'Ritmo de Resolución Medio (u/min)',
       analitica.velocidadLectora.ppmMedia ?? 'Sin datos',
-      `Baremo ${analitica.velocidadLectora.baremoCurso.pcpmMin}-${analitica.velocidadLectora.baremoCurso.pcpmMax} PPM`,
+      `Referencia ${analitica.velocidadLectora.baremoCurso.pcpmMin}-${analitica.velocidadLectora.baremoCurso.pcpmMax}`,
     ],
     [
       'KPI',
@@ -1510,7 +1516,7 @@ export function generarCsvInformeIndividualAlumno(
       analitica.latenciaReaccion.medianaSegundos ?? 'Sin datos',
       `Muestras válidas <=30s: ${analitica.latenciaReaccion.muestrasValidas} | Atípicos descartados: ${analitica.latenciaReaccion.atipicosDescartados}`,
     ],
-    ['KPI', 'Misiones Completadas', analitica.misionesCompletadas, 'Consolidado 3 módulos'],
+    ['KPI', 'Misiones Completadas', analitica.misionesCompletadas, 'Consolidado módulos Math'],
   ];
 
   for (const m of Object.values(analitica.sesionesPorModulo)) {

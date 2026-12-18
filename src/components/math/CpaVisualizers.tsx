@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Sliders, RotateCcw } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { AlertTriangle, CheckCircle2, Minus, Plus, RotateCcw, Sliders } from 'lucide-react';
 import type { CapsulaCpaConfig, MaestroNumeroMision } from '../../data/math/types';
 import {
   describeClockTime,
@@ -17,107 +17,271 @@ type TiempoCfg = Extract<CapsulaCpaConfig, { topic: 'tiempo' }>;
 type MedidaCfg = Extract<CapsulaCpaConfig, { topic: 'longitud_masa_capacidad' }>;
 type GeometriaCfg = Extract<CapsulaCpaConfig, { topic: 'geometria' }>;
 
+export interface NumeracionFeedbackState {
+  submitted: boolean;
+  isBlockCorrect: boolean;
+  placedTotal: number;
+  expectedTotal?: number;
+}
+
 // ============================================================================
 // 1. NUMERACIÓN: Bloques Base 10 y Valor Posicional
 // ============================================================================
-const NumeracionBase10Visualizer: React.FC<{ cfg: NumeracionCfg; missionId: string }> = ({
+const NumeracionBase10Visualizer: React.FC<{
+  cfg: NumeracionCfg;
+  missionId: string;
+  challengeKey?: string | number;
+  startEmpty?: boolean;
+  disabled?: boolean;
+  compact?: boolean;
+  onValueChange?: (
+    total: number,
+    parts: { um: number; c: number; d: number; u: number }
+  ) => void;
+  feedback?: NumeracionFeedbackState | null;
+  requirePrompt?: boolean;
+}> = ({
   cfg,
   missionId,
+  challengeKey,
+  startEmpty = false,
+  disabled = false,
+  compact = false,
+  onValueChange,
+  feedback = null,
+  requirePrompt = false,
 }) => {
   const { locale, pick } = useTranslation();
   const g = getMathGlossary(locale);
-  const [um, setUm] = useState(cfg.inicial.millares);
-  const [c, setC] = useState(cfg.inicial.centenas);
-  const [d, setD] = useState(cfg.inicial.decenas);
-  const [u, setU] = useState(cfg.inicial.unidades);
+  const [um, setUm] = useState(startEmpty ? 0 : cfg.inicial.millares);
+  const [c, setC] = useState(startEmpty ? 0 : cfg.inicial.centenas);
+  const [d, setD] = useState(startEmpty ? 0 : cfg.inicial.decenas);
+  const [u, setU] = useState(startEmpty ? 0 : cfg.inicial.unidades);
+
+  const onValueChangeRef = useRef(onValueChange);
+  useEffect(() => {
+    onValueChangeRef.current = onValueChange;
+  }, [onValueChange]);
 
   useEffect(() => {
-    setUm(cfg.inicial.millares);
-    setC(cfg.inicial.centenas);
-    setD(cfg.inicial.decenas);
-    setU(cfg.inicial.unidades);
-  }, [missionId, cfg.inicial.millares, cfg.inicial.centenas, cfg.inicial.decenas, cfg.inicial.unidades]);
+    setUm(startEmpty ? 0 : cfg.inicial.millares);
+    setC(startEmpty ? 0 : cfg.inicial.centenas);
+    setD(startEmpty ? 0 : cfg.inicial.decenas);
+    setU(startEmpty ? 0 : cfg.inicial.unidades);
+  }, [
+    missionId,
+    challengeKey,
+    startEmpty,
+    cfg.inicial.millares,
+    cfg.inicial.centenas,
+    cfg.inicial.decenas,
+    cfg.inicial.unidades,
+  ]);
 
   const total = um * 1000 + c * 100 + d * 10 + u;
+
+  useEffect(() => {
+    onValueChangeRef.current?.(total, { um, c, d, u });
+  }, [total, um, c, d, u]);
+
+  const isLocked = disabled || Boolean(feedback?.submitted);
+
   const parts: string[] = [];
   if (cfg.maxMillares > 0) parts.push(formatNumberLocale(um * 1000, locale));
   if (cfg.maxCentenas > 0) parts.push(formatNumberLocale(c * 100, locale));
   parts.push(formatNumberLocale(d * 10, locale));
   parts.push(formatNumberLocale(u, locale));
 
+  const sliderGridCols =
+    cfg.maxMillares > 0
+      ? 'grid-cols-2 sm:grid-cols-4'
+      : cfg.maxCentenas > 0
+      ? 'grid-cols-1 sm:grid-cols-3'
+      : 'grid-cols-2';
+  const sliderBoxCls = compact
+    ? 'bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-bold text-slate-200 block space-y-1'
+    : 'bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5';
+
+  const stepperBtnCls =
+    'w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-default border border-slate-700 text-slate-200 inline-flex items-center justify-center cursor-pointer transition-colors shrink-0';
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className={compact ? 'space-y-2' : 'space-y-4'}>
+      <div className={`grid ${sliderGridCols} ${compact ? 'gap-2' : 'gap-3'}`}>
         {cfg.maxMillares > 0 && (
-          <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span>{g.valorPosicional.unidadesDeMillar} ({formatNumberLocale(1000, locale)})</span>
-              <span className="font-mono tabular-nums text-violet-300 font-black">{um}</span>
+          <div className={sliderBoxCls}>
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate">
+                {g.valorPosicional.unidadesDeMillar} ({formatNumberLocale(1000, locale)})
+              </span>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  disabled={isLocked || um <= 0}
+                  onClick={() => setUm((v) => Math.max(0, v - 1))}
+                  aria-label={`${g.valorPosicional.unidadesDeMillar} -1`}
+                  className={stepperBtnCls}
+                >
+                  <Minus className="w-3 h-3" />
+                </button>
+                <span className="font-mono tabular-nums text-violet-300 font-black w-4 text-center">
+                  {um}
+                </span>
+                <button
+                  type="button"
+                  disabled={isLocked || um >= cfg.maxMillares}
+                  onClick={() => setUm((v) => Math.min(cfg.maxMillares, v + 1))}
+                  aria-label={`${g.valorPosicional.unidadesDeMillar} +1`}
+                  className={stepperBtnCls}
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
+              </div>
             </div>
             <input
               type="range"
               min={0}
               max={cfg.maxMillares}
               value={um}
+              disabled={isLocked}
               onChange={(e) => setUm(Number(e.target.value))}
-              className="w-full accent-violet-400 cursor-pointer"
+              aria-label={g.valorPosicional.unidadesDeMillar}
+              className="w-full accent-violet-400 cursor-pointer disabled:cursor-default disabled:opacity-60"
             />
-          </label>
+          </div>
         )}
 
         {cfg.maxCentenas > 0 && (
-          <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span>{g.valorPosicional.centenas} (100)</span>
-              <span className="font-mono tabular-nums text-emerald-300 font-black">{c}</span>
+          <div className={sliderBoxCls}>
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate">{g.valorPosicional.centenas} (100)</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  disabled={isLocked || c <= 0}
+                  onClick={() => setC((v) => Math.max(0, v - 1))}
+                  aria-label={`${g.valorPosicional.centenas} -1`}
+                  className={stepperBtnCls}
+                >
+                  <Minus className="w-3 h-3" />
+                </button>
+                <span className="font-mono tabular-nums text-emerald-300 font-black w-4 text-center">
+                  {c}
+                </span>
+                <button
+                  type="button"
+                  disabled={isLocked || c >= cfg.maxCentenas}
+                  onClick={() => setC((v) => Math.min(cfg.maxCentenas, v + 1))}
+                  aria-label={`${g.valorPosicional.centenas} +1`}
+                  className={stepperBtnCls}
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
+              </div>
             </div>
             <input
               type="range"
               min={0}
               max={cfg.maxCentenas}
               value={c}
+              disabled={isLocked}
               onChange={(e) => setC(Number(e.target.value))}
-              className="w-full accent-emerald-400 cursor-pointer"
+              aria-label={g.valorPosicional.centenas}
+              className="w-full accent-emerald-400 cursor-pointer disabled:cursor-default disabled:opacity-60"
             />
-          </label>
+          </div>
         )}
 
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span>{g.valorPosicional.decenas} (10)</span>
-            <span className="font-mono tabular-nums text-cyan-300 font-black">{d}</span>
+        <div className={sliderBoxCls}>
+          <div className="flex items-center justify-between gap-1">
+            <span className="truncate">{g.valorPosicional.decenas} (10)</span>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                disabled={isLocked || d <= 0}
+                onClick={() => setD((v) => Math.max(0, v - 1))}
+                aria-label={`${g.valorPosicional.decenas} -1`}
+                className={stepperBtnCls}
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <span className="font-mono tabular-nums text-cyan-300 font-black w-4 text-center">
+                {d}
+              </span>
+              <button
+                type="button"
+                disabled={isLocked || d >= cfg.maxDecenas}
+                onClick={() => setD((v) => Math.min(cfg.maxDecenas, v + 1))}
+                aria-label={`${g.valorPosicional.decenas} +1`}
+                className={stepperBtnCls}
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
           </div>
           <input
             type="range"
             min={0}
             max={cfg.maxDecenas}
             value={d}
+            disabled={isLocked}
             onChange={(e) => setD(Number(e.target.value))}
-            className="w-full accent-cyan-400 cursor-pointer"
+            aria-label={g.valorPosicional.decenas}
+            className="w-full accent-cyan-400 cursor-pointer disabled:cursor-default disabled:opacity-60"
           />
-        </label>
+        </div>
 
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span>{g.valorPosicional.unidades} (1)</span>
-            <span className="font-mono tabular-nums text-amber-300 font-black">{u}</span>
+        <div className={sliderBoxCls}>
+          <div className="flex items-center justify-between gap-1">
+            <span className="truncate">{g.valorPosicional.unidades} (1)</span>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                disabled={isLocked || u <= 0}
+                onClick={() => setU((v) => Math.max(0, v - 1))}
+                aria-label={`${g.valorPosicional.unidades} -1`}
+                className={stepperBtnCls}
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <span className="font-mono tabular-nums text-amber-300 font-black w-4 text-center">
+                {u}
+              </span>
+              <button
+                type="button"
+                disabled={isLocked || u >= cfg.maxUnidades}
+                onClick={() => setU((v) => Math.min(cfg.maxUnidades, v + 1))}
+                aria-label={`${g.valorPosicional.unidades} +1`}
+                className={stepperBtnCls}
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
           </div>
           <input
             type="range"
             min={0}
             max={cfg.maxUnidades}
             value={u}
+            disabled={isLocked}
             onChange={(e) => setU(Number(e.target.value))}
-            className="w-full accent-amber-400 cursor-pointer"
+            aria-label={g.valorPosicional.unidades}
+            className="w-full accent-amber-400 cursor-pointer disabled:cursor-default disabled:opacity-60"
           />
-        </label>
+        </div>
       </div>
 
       {/* Escenario SVG de Bloques Base 10 reales */}
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-4">
+      <div
+        className={`bg-slate-950 border border-slate-800 ${
+          compact ? 'rounded-xl p-2.5 space-y-2' : 'rounded-2xl p-4 space-y-4'
+        }`}
+      >
         <svg
-          viewBox="0 0 640 165"
-          className="w-full h-44 bg-slate-900/70 rounded-xl border border-slate-800"
+          viewBox="0 0 640 160"
+          className={`w-full ${
+            compact ? 'h-28 sm:h-32' : 'h-44'
+          } bg-slate-900/70 rounded-xl border border-slate-800`}
           role="img"
           aria-label={`Base 10: ${formatNumberLocale(total, locale)}`}
         >
@@ -241,33 +405,109 @@ const NumeracionBase10Visualizer: React.FC<{ cfg: NumeracionCfg; missionId: stri
         </svg>
 
         {/* Descomposición aditiva y tabla posicional */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <div className="flex items-center gap-2 font-mono tabular-nums text-xs">
+        <div className={`flex flex-wrap items-center justify-between ${compact ? 'gap-2 pt-0' : 'gap-4 pt-1'}`}>
+          <div className="flex items-center gap-1.5 font-mono tabular-nums text-xs">
             {cfg.maxMillares > 0 && (
-              <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-center">
+              <div className={`${compact ? 'px-2.5 py-1 rounded-lg' : 'px-3 py-1.5 rounded-xl'} bg-slate-900 border border-slate-700 text-center`}>
                 <span className="block text-[10px] text-violet-300 font-bold">{g.valorPosicional.abreviaturaUM}</span>
-                <span className="text-base font-black text-white">{um}</span>
+                <span className={`${compact ? 'text-sm' : 'text-base'} font-black text-white`}>{um}</span>
               </div>
             )}
             {cfg.maxCentenas > 0 && (
-              <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-center">
+              <div className={`${compact ? 'px-2.5 py-1 rounded-lg' : 'px-3 py-1.5 rounded-xl'} bg-slate-900 border border-slate-700 text-center`}>
                 <span className="block text-[10px] text-emerald-300 font-bold">{g.valorPosicional.abreviaturaC}</span>
-                <span className="text-base font-black text-white">{c}</span>
+                <span className={`${compact ? 'text-sm' : 'text-base'} font-black text-white`}>{c}</span>
               </div>
             )}
-            <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-center">
+            <div className={`${compact ? 'px-2.5 py-1 rounded-lg' : 'px-3 py-1.5 rounded-xl'} bg-slate-900 border border-slate-700 text-center`}>
               <span className="block text-[10px] text-cyan-300 font-bold">{g.valorPosicional.abreviaturaD}</span>
-              <span className="text-base font-black text-white">{d}</span>
+              <span className={`${compact ? 'text-sm' : 'text-base'} font-black text-white`}>{d}</span>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-center">
+            <div className={`${compact ? 'px-2.5 py-1 rounded-lg' : 'px-3 py-1.5 rounded-xl'} bg-slate-900 border border-slate-700 text-center`}>
               <span className="block text-[10px] text-amber-300 font-bold">{g.valorPosicional.abreviaturaU}</span>
-              <span className="text-base font-black text-white">{u}</span>
+              <span className={`${compact ? 'text-sm' : 'text-base'} font-black text-white`}>{u}</span>
             </div>
           </div>
 
-          <div className="text-sm sm:text-base font-mono tabular-nums font-black text-white bg-slate-900 px-4 py-2.5 rounded-xl border border-slate-700">
-            {parts.join(' + ')} ={' '}
-            <span className="text-amber-300 text-lg">{formatNumberLocale(total, locale)}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className={`font-mono tabular-nums font-black text-white bg-slate-900 border ${
+                feedback?.submitted
+                  ? feedback.isBlockCorrect
+                    ? 'border-emerald-400/70'
+                    : 'border-rose-400/70'
+                  : 'border-slate-700'
+              } ${
+                compact ? 'text-xs sm:text-sm px-3 py-1.5 rounded-lg' : 'text-sm sm:text-base px-4 py-2.5 rounded-xl'
+              }`}
+            >
+              {parts.join(' + ')} ={' '}
+              <span className={`text-amber-300 ${compact ? 'text-sm sm:text-base' : 'text-lg'}`}>
+                {formatNumberLocale(total, locale)}
+              </span>
+            </div>
+
+            {feedback?.submitted ? (
+              feedback.isBlockCorrect ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-[11px] font-black">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>
+                    {pick({
+                      es: 'Bloques correctos',
+                      eu: 'Blokeak zuzen',
+                      ca: 'Blocs correctes',
+                      gl: 'Bloques correctos',
+                    })}
+                  </span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/65 text-rose-200 text-[11px] font-black font-mono tabular-nums">
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <span>
+                    {pick({
+                      es: `Colocaste ${formatNumberLocale(feedback.placedTotal, locale)}${
+                        typeof feedback.expectedTotal === 'number'
+                          ? ` · Debía ser ${formatNumberLocale(feedback.expectedTotal, locale)}`
+                          : ''
+                      }`,
+                      eu: `${formatNumberLocale(feedback.placedTotal, locale)} jarri duzu${
+                        typeof feedback.expectedTotal === 'number'
+                          ? ` · ${formatNumberLocale(feedback.expectedTotal, locale)} behar zen`
+                          : ''
+                      }`,
+                      ca: `Has col·locat ${formatNumberLocale(feedback.placedTotal, locale)}${
+                        typeof feedback.expectedTotal === 'number'
+                          ? ` · Havia de ser ${formatNumberLocale(feedback.expectedTotal, locale)}`
+                          : ''
+                      }`,
+                      gl: `Colocaches ${formatNumberLocale(feedback.placedTotal, locale)}${
+                        typeof feedback.expectedTotal === 'number'
+                          ? ` · Debía ser ${formatNumberLocale(feedback.expectedTotal, locale)}`
+                          : ''
+                      }`,
+                    })}
+                  </span>
+                </span>
+              )
+            ) : (
+              requirePrompt && (
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-amber-200 text-[11px] font-bold">
+                  {total === 0
+                    ? pick({
+                        es: 'Paso 1: coloca el número',
+                        eu: '1. pausoa: jarri zenbakia',
+                        ca: 'Pas 1: col·loca el nombre',
+                        gl: 'Paso 1: coloca o número',
+                      })
+                    : pick({
+                        es: 'Paso 2: elige la opción',
+                        eu: '2. pausoa: aukeratu erantzuna',
+                        ca: 'Pas 2: tria l’opció',
+                        gl: 'Paso 2: elixe a opción',
+                      })}
+                </span>
+              )
+            )}
           </div>
         </div>
       </div>
@@ -278,10 +518,11 @@ const NumeracionBase10Visualizer: React.FC<{ cfg: NumeracionCfg; missionId: stri
 // ============================================================================
 // 2. CÁLCULO: Recta Numérica Vacía Interactiva
 // ============================================================================
-const CalculoRectaVisualizer: React.FC<{ cfg: CalculoCfg; missionId: string }> = ({
-  cfg,
-  missionId,
-}) => {
+const CalculoRectaVisualizer: React.FC<{
+  cfg: CalculoCfg;
+  missionId: string;
+  compact?: boolean;
+}> = ({ cfg, missionId, compact = false }) => {
   const { locale, pick } = useTranslation();
   const [inicio, setInicio] = useState(cfg.inicioInicial);
   const [salto, setSalto] = useState(cfg.saltoInicial);
@@ -364,10 +605,14 @@ const CalculoRectaVisualizer: React.FC<{ cfg: CalculoCfg; missionId: string }> =
   // Puntos únicos para etiquetar en la recta
   const keyPoints = Array.from(new Set(allValues)).sort((a, b) => a - b);
 
+  const sliderBoxCls = compact
+    ? 'bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-bold text-slate-200 block space-y-1'
+    : 'bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5';
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
+    <div className={compact ? 'space-y-2' : 'space-y-4'}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'gap-2' : 'gap-3'}`}>
+        <label className={sliderBoxCls}>
           <div className="flex items-center justify-between">
             <span>{cfg.etiquetaInicio}</span>
             <span className="font-mono tabular-nums text-cyan-300 font-black">
@@ -384,7 +629,7 @@ const CalculoRectaVisualizer: React.FC<{ cfg: CalculoCfg; missionId: string }> =
           />
         </label>
 
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
+        <label className={sliderBoxCls}>
           <div className="flex items-center justify-between">
             <span>{cfg.etiquetaSalto}</span>
             <span
@@ -406,10 +651,16 @@ const CalculoRectaVisualizer: React.FC<{ cfg: CalculoCfg; missionId: string }> =
         </label>
       </div>
 
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div
+        className={`bg-slate-950 border border-slate-800 ${
+          compact ? 'rounded-xl p-2.5 space-y-2' : 'rounded-2xl p-4 space-y-3'
+        }`}
+      >
         <svg
           viewBox="0 0 560 150"
-          className="w-full h-38 bg-slate-900/70 rounded-xl border border-slate-800"
+          className={`w-full ${
+            compact ? 'h-28 sm:h-32' : 'h-38'
+          } bg-slate-900/70 rounded-xl border border-slate-800`}
           role="img"
           aria-label={`Recta numérica vacía: ${inicio} ${isResta ? '-' : '+'} ${salto} = ${fin}`}
         >
@@ -510,9 +761,15 @@ const CalculoRectaVisualizer: React.FC<{ cfg: CalculoCfg; missionId: string }> =
             {pick({ es: 'Saltos:', eu: 'Jauziak:', ca: 'Salts:', gl: 'Saltos:' })}{' '}
             {steps.map((s) => s.label).join(' → ')}
           </div>
-          <div className="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-sm">
+          <div
+            className={`bg-slate-900 border border-slate-700 text-white ${
+              compact ? 'rounded-lg px-2.5 py-1 text-xs sm:text-sm' : 'rounded-xl px-3.5 py-2 text-sm'
+            }`}
+          >
             {formatNumberLocale(inicio, locale)} {isResta ? '−' : '+'} {formatNumberLocale(salto, locale)} ={' '}
-            <span className="text-emerald-300 text-base">{formatNumberLocale(fin, locale)}</span>
+            <span className={`text-emerald-300 ${compact ? 'text-sm' : 'text-base'}`}>
+              {formatNumberLocale(fin, locale)}
+            </span>
           </div>
         </div>
       </div>
@@ -523,10 +780,11 @@ const CalculoRectaVisualizer: React.FC<{ cfg: CalculoCfg; missionId: string }> =
 // ============================================================================
 // 3. FRACCIONES: Barras de Fracciones y Círculos Partidos
 // ============================================================================
-const FraccionesVisualizer: React.FC<{ cfg: FraccionesCfg; missionId: string }> = ({
-  cfg,
-  missionId,
-}) => {
+const FraccionesVisualizer: React.FC<{
+  cfg: FraccionesCfg;
+  missionId: string;
+  compact?: boolean;
+}> = ({ cfg, missionId, compact = false }) => {
   const { locale, pick, t } = useTranslation();
   const g = getMathGlossary(locale);
   const [den, setDen] = useState(cfg.denominadorInicial);
@@ -550,11 +808,14 @@ const FraccionesVisualizer: React.FC<{ cfg: FraccionesCfg; missionId: string }> 
   const cx = 65;
   const cy = 65;
   const r = 54;
+  const sliderBoxCls = compact
+    ? 'bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-bold text-slate-200 block space-y-1'
+    : 'bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5';
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
+    <div className={compact ? 'space-y-2' : 'space-y-4'}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'gap-2' : 'gap-3'}`}>
+        <label className={sliderBoxCls}>
           <div className="flex items-center justify-between">
             <span>{t('cpa.fractions.numerator')}</span>
             <span className="font-mono tabular-nums text-amber-300 font-black">{num}</span>
@@ -569,7 +830,7 @@ const FraccionesVisualizer: React.FC<{ cfg: FraccionesCfg; missionId: string }> 
           />
         </label>
 
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
+        <label className={sliderBoxCls}>
           <div className="flex items-center justify-between">
             <span>{t('cpa.fractions.denominator')}</span>
             <span className="font-mono tabular-nums text-cyan-300 font-black">{den}</span>
@@ -585,9 +846,13 @@ const FraccionesVisualizer: React.FC<{ cfg: FraccionesCfg; missionId: string }> 
         </label>
       </div>
 
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+      <div
+        className={`bg-slate-950 border border-slate-800 grid grid-cols-1 md:grid-cols-12 items-center ${
+          compact ? 'rounded-xl p-2.5 gap-3' : 'rounded-2xl p-4 gap-4'
+        }`}
+      >
         {/* Barra de fracciones + lectura */}
-        <div className="md:col-span-7 space-y-3">
+        <div className={`md:col-span-7 ${compact ? 'space-y-2' : 'space-y-3'}`}>
           <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
             {pick({
               es: `Barra de Fracciones (1 entero dividido en ${den} partes iguales)`,
@@ -596,7 +861,7 @@ const FraccionesVisualizer: React.FC<{ cfg: FraccionesCfg; missionId: string }> 
               gl: `Barra de Fraccións (1 enteiro dividido en ${den} partes iguais)`,
             })}
           </div>
-          <div className="flex gap-1 h-12 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+          <div className={`flex gap-1 ${compact ? 'h-9 p-1' : 'h-12 p-1.5'} bg-slate-900 rounded-xl border border-slate-800`}>
             {Array.from({ length: den }).map((_, i) => (
               <div
                 key={i}
@@ -631,7 +896,7 @@ const FraccionesVisualizer: React.FC<{ cfg: FraccionesCfg; missionId: string }> 
         <div className="md:col-span-5 flex flex-col items-center justify-center">
           <svg
             viewBox="0 0 130 130"
-            className="w-32 h-32"
+            className={compact ? 'w-24 h-24 sm:w-28 sm:h-28' : 'w-32 h-32'}
             role="img"
             aria-label={`${g.rectaOperaciones.fraccion} ${num}/${den}`}
           >
@@ -693,10 +958,11 @@ const FraccionesVisualizer: React.FC<{ cfg: FraccionesCfg; missionId: string }> 
 // 4. TIEMPO: Reloj Analógico y Digital Exclusivo
 // ============================================================================
 
-const TiempoRelojVisualizer: React.FC<{ cfg: TiempoCfg; missionId: string }> = ({
-  cfg,
-  missionId,
-}) => {
+const TiempoRelojVisualizer: React.FC<{
+  cfg: TiempoCfg;
+  missionId: string;
+  compact?: boolean;
+}> = ({ cfg, missionId, compact = false }) => {
   const { locale, pick, t } = useTranslation();
   const [horas, setHoras] = useState(cfg.horaInicial);
   const [mins, setMins] = useState(cfg.minutoInicial);
@@ -709,11 +975,14 @@ const TiempoRelojVisualizer: React.FC<{ cfg: TiempoCfg; missionId: string }> = (
   const minAngle = (mins / 60) * 360;
   const hourAngle = ((horas % 12) / 12) * 360 + (mins / 60) * 30;
   const lecturaEscrita = describeClockTime(horas, mins, locale);
+  const sliderBoxCls = compact
+    ? 'bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-bold text-slate-200 block space-y-1'
+    : 'bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5';
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
+    <div className={compact ? 'space-y-2' : 'space-y-4'}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'gap-2' : 'gap-3'}`}>
+        <label className={sliderBoxCls}>
           <div className="flex items-center justify-between">
             <span>
               {t('cpa.clock.hours')} (
@@ -732,7 +1001,7 @@ const TiempoRelojVisualizer: React.FC<{ cfg: TiempoCfg; missionId: string }> = (
           />
         </label>
 
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
+        <label className={sliderBoxCls}>
           <div className="flex items-center justify-between">
             <span>
               {t('cpa.clock.minutes')} (
@@ -754,11 +1023,15 @@ const TiempoRelojVisualizer: React.FC<{ cfg: TiempoCfg; missionId: string }> = (
         </label>
       </div>
 
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-around gap-5">
+      <div
+        className={`bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-center justify-around ${
+          compact ? 'rounded-xl p-2.5 gap-3' : 'rounded-2xl p-4 gap-5'
+        }`}
+      >
         {/* Reloj Analógico SVG con los 12 números y 60 marcas de minutos */}
         <svg
           viewBox="0 0 180 180"
-          className="w-44 h-44 shrink-0"
+          className={`${compact ? 'w-32 h-32 sm:w-36 sm:h-36' : 'w-44 h-44'} shrink-0`}
           role="img"
           aria-label={`Reloj analógico marcando ${horas}:${String(mins).padStart(2, '0')}`}
         >
@@ -829,12 +1102,16 @@ const TiempoRelojVisualizer: React.FC<{ cfg: TiempoCfg; missionId: string }> = (
         </svg>
 
         {/* Reloj Digital y Lectura Escrita */}
-        <div className="space-y-3 text-center sm:text-left">
+        <div className={`${compact ? 'space-y-1.5' : 'space-y-3'} text-center sm:text-left`}>
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
               {t('cpa.clock.digital')}
             </span>
-            <div className="mt-1 inline-block px-5 py-2.5 rounded-2xl bg-slate-900 border border-slate-700 font-mono tabular-nums text-3xl font-black text-cyan-300">
+            <div
+              className={`mt-1 inline-block bg-slate-900 border border-slate-700 font-mono tabular-nums font-black text-cyan-300 ${
+                compact ? 'px-4 py-1.5 rounded-xl text-2xl' : 'px-5 py-2.5 rounded-2xl text-3xl'
+              }`}
+            >
               {String(horas).padStart(2, '0')}:{String(mins).padStart(2, '0')}
             </div>
           </div>
@@ -842,7 +1119,9 @@ const TiempoRelojVisualizer: React.FC<{ cfg: TiempoCfg; missionId: string }> = (
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
               {t('cpa.clock.reading')}
             </span>
-            <p className="text-lg font-black text-amber-300 capitalize">{lecturaEscrita}</p>
+            <p className={`${compact ? 'text-base' : 'text-lg'} font-black text-amber-300 capitalize`}>
+              {lecturaEscrita}
+            </p>
           </div>
           <p className="text-xs text-slate-400">
             {pick({
@@ -861,10 +1140,11 @@ const TiempoRelojVisualizer: React.FC<{ cfg: TiempoCfg; missionId: string }> = (
 // ============================================================================
 // 5. LONGITUD / MASA / CAPACIDAD: Un único instrumento por misión
 // ============================================================================
-const MedidaMagnitudVisualizer: React.FC<{ cfg: MedidaCfg; missionId: string }> = ({
-  cfg,
-  missionId,
-}) => {
+const MedidaMagnitudVisualizer: React.FC<{
+  cfg: MedidaCfg;
+  missionId: string;
+  compact?: boolean;
+}> = ({ cfg, missionId, compact = false }) => {
   const { locale, pick, t } = useTranslation();
   const [valor, setValor] = useState(cfg.valorInicial);
 
@@ -891,8 +1171,12 @@ const MedidaMagnitudVisualizer: React.FC<{ cfg: MedidaCfg; missionId: string }> 
   }
 
   return (
-    <div className="space-y-4">
-      <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs font-bold text-slate-200 block space-y-2">
+    <div className={compact ? 'space-y-2' : 'space-y-4'}>
+      <label
+        className={`bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 block ${
+          compact ? 'rounded-xl p-2 space-y-1' : 'rounded-2xl p-3.5 space-y-2'
+        }`}
+      >
         <div className="flex items-center justify-between">
           <span>{cfg.etiquetaControl}</span>
           <span className="font-mono tabular-nums text-amber-300 font-black text-sm">
@@ -910,11 +1194,17 @@ const MedidaMagnitudVisualizer: React.FC<{ cfg: MedidaCfg; missionId: string }> 
         />
       </label>
 
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div
+        className={`bg-slate-950 border border-slate-800 ${
+          compact ? 'rounded-xl p-2.5 space-y-2' : 'rounded-2xl p-4 space-y-3'
+        }`}
+      >
         {cfg.magnitud === 'longitud' && (
           <svg
             viewBox="0 0 560 115"
-            className="w-full h-32 bg-slate-900/70 rounded-xl border border-slate-800"
+            className={`w-full ${
+              compact ? 'h-24 sm:h-28' : 'h-32'
+            } bg-slate-900/70 rounded-xl border border-slate-800`}
             role="img"
             aria-label={`Cinta métrica marcando ${valor} ${cfg.unidadPrincipal}`}
           >
@@ -967,7 +1257,9 @@ const MedidaMagnitudVisualizer: React.FC<{ cfg: MedidaCfg; missionId: string }> 
           return (
             <svg
               viewBox="0 0 420 140"
-              className="w-full h-36 bg-slate-900/70 rounded-xl border border-slate-800"
+              className={`w-full ${
+                compact ? 'h-24 sm:h-28' : 'h-36'
+              } bg-slate-900/70 rounded-xl border border-slate-800`}
               role="img"
               aria-label={`Balanza marcando ${gramos} gramos`}
             >
@@ -1002,7 +1294,9 @@ const MedidaMagnitudVisualizer: React.FC<{ cfg: MedidaCfg; missionId: string }> 
           return (
             <svg
               viewBox="0 0 360 150"
-              className="w-full h-36 bg-slate-900/70 rounded-xl border border-slate-800"
+              className={`w-full ${
+                compact ? 'h-24 sm:h-28' : 'h-36'
+              } bg-slate-900/70 rounded-xl border border-slate-800`}
               role="img"
               aria-label={`${t('cpa.measure.capacity')}: ${valor} L`}
             >
@@ -1030,7 +1324,11 @@ const MedidaMagnitudVisualizer: React.FC<{ cfg: MedidaCfg; missionId: string }> 
           );
         })()}
 
-        <div className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-center font-mono tabular-nums text-sm font-black text-emerald-300">
+        <div
+          className={`bg-slate-900 border border-slate-700 text-center font-mono tabular-nums font-black text-emerald-300 ${
+            compact ? 'rounded-lg px-3 py-1.5 text-xs sm:text-sm' : 'rounded-xl px-4 py-2.5 text-sm'
+          }`}
+        >
           {t('cpa.measure.equivalence')}: {equivalencia}
         </div>
       </div>
@@ -1041,10 +1339,11 @@ const MedidaMagnitudVisualizer: React.FC<{ cfg: MedidaCfg; missionId: string }> 
 // ============================================================================
 // 6. GEOMETRÍA: Geoplano / Cuadrícula de Área y Perímetro
 // ============================================================================
-const GeometriaGeoplanoVisualizer: React.FC<{ cfg: GeometriaCfg; missionId: string }> = ({
-  cfg,
-  missionId,
-}) => {
+const GeometriaGeoplanoVisualizer: React.FC<{
+  cfg: GeometriaCfg;
+  missionId: string;
+  compact?: boolean;
+}> = ({ cfg, missionId, compact = false }) => {
   const { locale, pick, t } = useTranslation();
   const g = getMathGlossary(locale);
   const [base, setBase] = useState(cfg.baseInicial);
@@ -1059,8 +1358,6 @@ const GeometriaGeoplanoVisualizer: React.FC<{ cfg: GeometriaCfg; missionId: stri
     setResaltar(cfg.enfocarPerimetroSolo ? 'perimetro' : 'ambos');
   }, [missionId, cfg.baseInicial, cfg.alturaInicial, cfg.enfocarPerimetroSolo]);
 
-  const area = base * altura;
-  const perimetro = 2 * (base + altura);
   const nombreFigura =
     base === altura
       ? pick({ es: 'Cuadrado', eu: 'Karratua', ca: 'Quadrat', gl: 'Cadrado' })
@@ -1068,15 +1365,18 @@ const GeometriaGeoplanoVisualizer: React.FC<{ cfg: GeometriaCfg; missionId: stri
 
   const cellSize = 26;
   const gridCols = cfg.maxLado + 2;
-  const gridRows = Math.max(6, cfg.maxLado);
+  const gridRows = Math.max(6, cfg.maxLado + 2);
   const pad = 20;
   const svgW = pad * 2 + gridCols * cellSize;
   const svgH = pad * 2 + gridRows * cellSize;
+  const sliderBoxCls = compact
+    ? 'bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-bold text-slate-200 block space-y-1'
+    : 'bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5';
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
+    <div className={compact ? 'space-y-2' : 'space-y-4'}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${compact ? 'gap-2' : 'gap-3'}`}>
+        <label className={sliderBoxCls}>
           <div className="flex items-center justify-between">
             <span>{t('cpa.geometry.base')} ({cfg.unidad})</span>
             <span className="font-mono tabular-nums text-amber-300 font-black">
@@ -1093,7 +1393,7 @@ const GeometriaGeoplanoVisualizer: React.FC<{ cfg: GeometriaCfg; missionId: stri
           />
         </label>
 
-        <label className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs font-bold text-slate-200 block space-y-1.5">
+        <label className={sliderBoxCls}>
           <div className="flex items-center justify-between">
             <span>{t('cpa.geometry.height')} ({cfg.unidad})</span>
             <span className="font-mono tabular-nums text-cyan-300 font-black">
@@ -1111,11 +1411,15 @@ const GeometriaGeoplanoVisualizer: React.FC<{ cfg: GeometriaCfg; missionId: stri
         </label>
       </div>
 
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div
+        className={`bg-slate-950 border border-slate-800 ${
+          compact ? 'rounded-xl p-2.5 space-y-2' : 'rounded-2xl p-4 space-y-3'
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold text-slate-300">
             {pick({ es: 'Figura:', eu: 'Irudia:', ca: 'Figura:', gl: 'Figura:' })}{' '}
-            <strong className="text-white">{nombreFigura}</strong> ({base} {cfg.unidad} × {altura} {cfg.unidad})
+            <strong className="text-white">{nombreFigura}</strong> ({base} {cfg.unidad} · {altura} {cfg.unidad})
           </span>
           {!cfg.enfocarPerimetroSolo && (
             <div className="inline-flex bg-slate-900 p-1 rounded-xl border border-slate-800 gap-1">
@@ -1141,11 +1445,13 @@ const GeometriaGeoplanoVisualizer: React.FC<{ cfg: GeometriaCfg; missionId: stri
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <div className={`grid grid-cols-1 md:grid-cols-12 ${compact ? 'gap-3' : 'gap-4'} items-center`}>
           <div className="md:col-span-7 flex justify-center">
             <svg
               viewBox={`0 0 ${svgW} ${svgH}`}
-              className="w-full max-w-sm h-auto bg-slate-900/70 rounded-xl border border-slate-800"
+              className={`w-full ${
+                compact ? 'max-w-[260px] max-h-[165px]' : 'max-w-sm h-auto'
+              } bg-slate-900/70 rounded-xl border border-slate-800`}
               role="img"
               aria-label={`Geoplano con ${nombreFigura} de base ${base} y altura ${altura}`}
             >
@@ -1192,6 +1498,42 @@ const GeometriaGeoplanoVisualizer: React.FC<{ cfg: GeometriaCfg; missionId: stri
                 strokeWidth={resaltar === 'area' ? 1.5 : 3.5}
               />
 
+              {/* Pivotes activos del contorno para visualizar cada unidad de borde */}
+              {resaltar !== 'area' &&
+                Array.from({ length: base + 1 }).map((_, idx) => (
+                  <g key={`edge-x-${idx}`}>
+                    <circle
+                      cx={pad + cellSize + idx * cellSize}
+                      cy={pad + cellSize}
+                      r={2.5}
+                      fill="#bae6fd"
+                    />
+                    <circle
+                      cx={pad + cellSize + idx * cellSize}
+                      cy={pad + cellSize + altura * cellSize}
+                      r={2.5}
+                      fill="#bae6fd"
+                    />
+                  </g>
+                ))}
+              {resaltar !== 'area' &&
+                Array.from({ length: Math.max(0, altura - 1) }).map((_, idx) => (
+                  <g key={`edge-y-${idx}`}>
+                    <circle
+                      cx={pad + cellSize}
+                      cy={pad + cellSize + (idx + 1) * cellSize}
+                      r={2.5}
+                      fill="#bae6fd"
+                    />
+                    <circle
+                      cx={pad + cellSize + base * cellSize}
+                      cy={pad + cellSize + (idx + 1) * cellSize}
+                      r={2.5}
+                      fill="#bae6fd"
+                    />
+                  </g>
+                ))}
+
               {/* Etiquetas de lados */}
               <text
                 x={pad + cellSize + (base * cellSize) / 2}
@@ -1216,29 +1558,39 @@ const GeometriaGeoplanoVisualizer: React.FC<{ cfg: GeometriaCfg; missionId: stri
             </svg>
           </div>
 
-          <div className="md:col-span-5 space-y-2.5 font-mono tabular-nums">
-            <div className="bg-slate-900 border border-slate-700 rounded-xl p-3">
-              <span className="text-[11px] font-sans font-bold text-cyan-300 block">
-                {t('cpa.geometry.perimeter')}
-              </span>
-              <div className="text-xs text-slate-400 mt-0.5">
-                {base} + {altura} + {base} + {altura}
+          <div className={`md:col-span-5 ${compact ? 'space-y-2' : 'space-y-2.5'}`}>
+            <div className={`bg-slate-900 border border-cyan-500/35 rounded-xl ${compact ? 'p-2.5' : 'p-3'}`}>
+              <div className="flex items-center gap-2">
+                <span className="w-3.5 h-1 rounded-full bg-sky-400 shrink-0" aria-hidden="true" />
+                <span className="text-xs font-black text-cyan-300">
+                  {t('cpa.geometry.perimeter')}
+                </span>
               </div>
-              <div className="text-lg font-black text-white">
-                {perimetro} {cfg.unidad}
-              </div>
+              <p className="text-[11px] sm:text-xs text-slate-300 mt-1 leading-snug">
+                {pick({
+                  es: `Línea azul exterior: observa los 4 lados y calcula cuántos ${cfg.unidad} mide el contorno.`,
+                  eu: `Kanpoko marra urdina: begiratu 4 aldeak eta kalkulatu zenbat ${cfg.unidad} dituen inguruak.`,
+                  ca: `Línia blava exterior: observa els 4 costats i calcula quants ${cfg.unidad} mesura el contorn.`,
+                  gl: `Liña azul exterior: observa os 4 lados e calcula cantos ${cfg.unidad} mide o contorno.`,
+                })}
+              </p>
             </div>
             {!cfg.enfocarPerimetroSolo && (
-              <div className="bg-slate-900 border border-slate-700 rounded-xl p-3">
-                <span className="text-[11px] font-sans font-bold text-emerald-300 block">
-                  {t('cpa.geometry.area')}
-                </span>
-                <div className="text-xs text-slate-400 mt-0.5">
-                  {base} × {altura}
+              <div className={`bg-slate-900 border border-emerald-500/35 rounded-xl ${compact ? 'p-2.5' : 'p-3'}`}>
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-xs bg-emerald-400 border border-emerald-200 shrink-0" aria-hidden="true" />
+                  <span className="text-xs font-black text-emerald-300">
+                    {t('cpa.geometry.area')}
+                  </span>
                 </div>
-                <div className="text-lg font-black text-white">
-                  {area} {cfg.unidad}²
-                </div>
+                <p className="text-[11px] sm:text-xs text-slate-300 mt-1 leading-snug">
+                  {pick({
+                    es: `Interior verde: cada cuadrito mide 1 ${cfg.unidad}². ¡Piensa cuántos caben dentro!`,
+                    eu: `Barruko berdea: laukitxo bakoitzak ${cfg.unidad}² 1 neurtzen du. Pentsatu zenbat sartzen diren!`,
+                    ca: `Interior verd: cada quadret mesura 1 ${cfg.unidad}². Pensa quants n’hi caben dins!`,
+                    gl: `Interior verde: cada cadriño mide 1 ${cfg.unidad}². Pensa cantos caben dentro!`,
+                  })}
+                </p>
               </div>
             )}
           </div>
@@ -1251,30 +1603,64 @@ const GeometriaGeoplanoVisualizer: React.FC<{ cfg: GeometriaCfg; missionId: stri
 // ============================================================================
 // CONTENEDOR PRINCIPAL DE LA CÁPSULA CPA (ENRUTADOR ESTRICTO POR TOPIC)
 // ============================================================================
-export const CpaInteractiveCapsule: React.FC<{ mision: MaestroNumeroMision }> = ({ mision }) => {
+export const CpaInteractiveCapsule: React.FC<{
+  mision: MaestroNumeroMision;
+  compact?: boolean;
+  challengeKey?: string | number;
+  startEmptyNumeracion?: boolean;
+  onNumeracionValueChange?: (
+    total: number,
+    parts: { um: number; c: number; d: number; u: number }
+  ) => void;
+  numeracionFeedback?: NumeracionFeedbackState | null;
+  numeracionRequirePrompt?: boolean;
+}> = ({
+  mision,
+  compact = false,
+  challengeKey,
+  startEmptyNumeracion = false,
+  onNumeracionValueChange,
+  numeracionFeedback = null,
+  numeracionRequirePrompt = false,
+}) => {
   const { locale, pick } = useTranslation();
   const [resetKey, setResetKey] = useState(0);
   const { capsulaCpa } = mision;
+  const isNumeracionLocked = Boolean(
+    capsulaCpa.topic === 'numeracion' && numeracionFeedback?.submitted
+  );
 
   return (
-    <div className="bg-slate-900 border border-amber-500/35 rounded-3xl p-4 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1 max-w-2xl">
-          <div className="text-xs font-bold text-amber-300">
-            {mision.bloqueCurricular} · {formatCursoLabel(mision.curso, locale)}
-          </div>
-          <h4 className="text-lg font-black text-white">{capsulaCpa.titulo}</h4>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            {capsulaCpa.ideaClave}
-          </p>
+    <div
+      className={
+        compact
+          ? 'bg-slate-900 border border-slate-700/90 rounded-2xl p-2.5 sm:p-3 space-y-2 text-white'
+          : 'bg-slate-900 border border-amber-500/35 rounded-3xl p-4 sm:p-6 space-y-4 text-white'
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-0.5 min-w-0">
+          {!compact && (
+            <div className="text-xs font-bold text-amber-300">
+              {mision.bloqueCurricular} · {formatCursoLabel(mision.curso, locale)}
+            </div>
+          )}
+          <h4 className={compact ? 'text-xs sm:text-sm font-black text-white truncate' : 'text-base sm:text-lg font-black text-white'}>
+            {capsulaCpa.titulo}
+          </h4>
         </div>
 
         <button
           type="button"
+          disabled={isNumeracionLocked}
           onClick={() => setResetKey((k) => k + 1)}
-          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          className={
+            compact
+              ? 'min-h-[28px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-default border border-slate-700 text-[11px] font-bold text-slate-200 inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap'
+              : 'min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-default border border-slate-700 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap'
+          }
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-3 h-3" />
           <span>
             {pick({
               es: 'Reiniciar modelo',
@@ -1287,27 +1673,49 @@ export const CpaInteractiveCapsule: React.FC<{ mision: MaestroNumeroMision }> = 
       </div>
 
       {capsulaCpa.topic === 'numeracion' && (
-        <NumeracionBase10Visualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} />
+        <NumeracionBase10Visualizer
+          cfg={capsulaCpa}
+          missionId={`${mision.id}_${resetKey}`}
+          challengeKey={challengeKey}
+          startEmpty={startEmptyNumeracion}
+          onValueChange={onNumeracionValueChange}
+          feedback={numeracionFeedback}
+          requirePrompt={numeracionRequirePrompt}
+          compact={compact}
+        />
       )}
       {capsulaCpa.topic === 'calculo' && (
-        <CalculoRectaVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} />
+        <CalculoRectaVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} compact={compact} />
       )}
       {capsulaCpa.topic === 'fracciones' && (
-        <FraccionesVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} />
+        <FraccionesVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} compact={compact} />
       )}
       {capsulaCpa.topic === 'tiempo' && (
-        <TiempoRelojVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} />
+        <TiempoRelojVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} compact={compact} />
       )}
       {capsulaCpa.topic === 'longitud_masa_capacidad' && (
-        <MedidaMagnitudVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} />
+        <MedidaMagnitudVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} compact={compact} />
       )}
       {capsulaCpa.topic === 'geometria' && (
-        <GeometriaGeoplanoVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} />
+        <GeometriaGeoplanoVisualizer cfg={capsulaCpa} missionId={`${mision.id}_${resetKey}`} compact={compact} />
       )}
 
-      <div className="flex items-center gap-2 text-xs font-bold text-amber-200 pt-1">
+      <div
+        className={`flex items-center gap-1.5 font-bold text-amber-200/90 ${
+          compact ? 'text-[11px] leading-tight pt-0' : 'text-xs pt-1'
+        }`}
+      >
         <Sliders className="w-3.5 h-3.5 shrink-0" />
-        <span>{capsulaCpa.consignaExploracion}</span>
+        <span>
+          {numeracionRequirePrompt
+            ? pick({
+                es: 'Construye el número en las placas, barras y cubos y elige la opción correcta.',
+                eu: 'Eraiki zenbakia xafla, barra eta kuboekin eta aukeratu erantzun zuzena.',
+                ca: 'Construeix el nombre amb les plaques, barres i cubs i tria l’opció correcta.',
+                gl: 'Constrúe o número coas placas, barras e cubos e elixe a opción correcta.',
+              })
+            : capsulaCpa.consignaExploracion}
+        </span>
       </div>
     </div>
   );

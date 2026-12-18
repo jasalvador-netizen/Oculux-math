@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Search,
   Lock,
+  Dumbbell,
 } from 'lucide-react';
 import { MainTabType } from './Header';
 import { ModuloAlumnoId, Usuario } from '../types/assessment';
@@ -84,8 +85,7 @@ export const MiniNavIcons: React.FC<MiniNavIconsProps> = ({
       {/* Contenedor scrolleable */}
       <div
         ref={scrollRef}
-        className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto px-1 sm:px-2 scroll-smooth py-1 w-full justify-center sm:justify-start"
-        style={{ scrollbarWidth: 'none' }}
+        className="flex items-center flex-nowrap justify-start gap-1 sm:gap-1.5 overflow-x-auto touch-pan-x no-scrollbar px-1 sm:px-2 scroll-smooth py-1 w-full"
       >
         {/* BOTÓN IR AL MENÚ PRINCIPAL (PÁGINA PRINCIPAL / HOME) */}
         {showHomeButton && (
@@ -113,6 +113,22 @@ export const MiniNavIcons: React.FC<MiniNavIconsProps> = ({
             }`}
           />
         )}
+
+        {/* 0. Misión 0: Gimnasio */}
+        <button
+          type="button"
+          onClick={() => onTabChange('gimnasio')}
+          title={pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })}
+          className={`relative flex items-center justify-center p-2 rounded-xl transition-all shrink-0 border ${
+            currentTab === 'gimnasio'
+              ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs scale-102 ring-2 ring-amber-300 cursor-pointer'
+              : isDark
+              ? 'bg-slate-800/80 hover:bg-slate-700 text-amber-300 border-slate-700 cursor-pointer'
+              : 'bg-white hover:bg-amber-50 text-amber-600 border-slate-200 shadow-2xs cursor-pointer'
+          }`}
+        >
+          <Dumbbell className="w-4 h-4" />
+        </button>
 
         {/* 1. Salón de Juegos */}
         {showModule('eleva') && (
@@ -147,13 +163,13 @@ export const MiniNavIcons: React.FC<MiniNavIconsProps> = ({
               isLockedMod('taquitoscopio')
                 ? 'opacity-45 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
                 : currentTab === 'taquitoscopio'
-                ? 'bg-cyan-500 text-slate-950 border-cyan-600 shadow-md scale-102 ring-2 ring-cyan-300 font-extrabold cursor-pointer'
+                ? 'bg-blue-600 text-white border-blue-700 shadow-md scale-102 ring-2 ring-blue-300 font-extrabold cursor-pointer'
                 : isDark
-                ? 'bg-slate-800/80 hover:bg-slate-700 text-amber-300 border-slate-700 cursor-pointer'
+                ? 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700 cursor-pointer'
                 : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs cursor-pointer'
             }`}
           >
-            <Zap className={`w-4 h-4 stroke-[2.5] ${currentTab === 'taquitoscopio' ? 'text-slate-950 fill-slate-950' : 'text-amber-500'}`} />
+            <Zap className={`w-4 h-4 stroke-[2.5] ${currentTab === 'taquitoscopio' ? 'text-white fill-white' : 'text-blue-500'}`} />
             {isLockedMod('taquitoscopio') && <Lock className="w-2.5 h-2.5 text-amber-600 absolute -top-1 -right-1" />}
           </button>
         )}
@@ -169,13 +185,13 @@ export const MiniNavIcons: React.FC<MiniNavIconsProps> = ({
               isLockedMod('estrategias')
                 ? 'opacity-45 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
                 : currentTab === 'estrategias'
-                ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs scale-102 ring-2 ring-indigo-400 cursor-pointer'
+                ? 'bg-purple-600 text-white border-purple-700 shadow-xs scale-102 ring-2 ring-purple-400 cursor-pointer'
                 : isDark
                 ? 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700 cursor-pointer'
                 : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs cursor-pointer'
             }`}
           >
-            <Compass className={`w-4 h-4 ${currentTab === 'estrategias' ? 'text-white' : 'text-indigo-500'}`} />
+            <Compass className={`w-4 h-4 ${currentTab === 'estrategias' ? 'text-white' : 'text-purple-500'}`} />
             {isLockedMod('estrategias') && <Lock className="w-2.5 h-2.5 text-amber-600 absolute -top-1 -right-1" />}
           </button>
         )}
@@ -191,13 +207,13 @@ export const MiniNavIcons: React.FC<MiniNavIconsProps> = ({
               isLockedMod('oido_maestro')
                 ? 'opacity-45 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
                 : currentTab === 'oido_maestro'
-                ? 'bg-violet-600 text-white border-violet-700 shadow-xs scale-102 ring-2 ring-violet-400 cursor-pointer'
+                ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs scale-102 ring-2 ring-indigo-400 cursor-pointer'
                 : isDark
                 ? 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700 cursor-pointer'
                 : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs cursor-pointer'
             }`}
           >
-            <Headphones className={`w-4 h-4 ${currentTab === 'oido_maestro' ? 'text-white' : 'text-violet-500'}`} />
+            <Headphones className={`w-4 h-4 ${currentTab === 'oido_maestro' ? 'text-white' : 'text-indigo-500'}`} />
             {isLockedMod('oido_maestro') && <Lock className="w-2.5 h-2.5 text-amber-600 absolute -top-1 -right-1" />}
           </button>
         )}

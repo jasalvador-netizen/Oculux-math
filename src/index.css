@@ -138,6 +138,15 @@
   background-size: 20px 20px;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* ==========================================================================
    NAIPES FÍSICOS 3D Y TAPETE DE SALÓN DE JUEGOS
    ========================================================================== */
@@ -274,6 +283,74 @@
 
 .oculux-error-shake {
   animation: oculuxErrorShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes oculuxShiftLeft {
+  0% {
+    opacity: 0.45;
+    transform: translate3d(26px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.oculux-shift-left {
+  animation: oculuxShiftLeft 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes oculuxJumpFromRight {
+  0% {
+    opacity: 0.2;
+    transform: translate3d(56px, -16px, 0) scale(0.78);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(-3px, -5px, 0) scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.oculux-jump-from-right {
+  animation: oculuxJumpFromRight 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes oculuxJumpFromLeft {
+  0% {
+    opacity: 0.2;
+    transform: translate3d(-56px, -16px, 0) scale(0.78);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(3px, -4px, 0) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.oculux-jump-from-left {
+  animation: oculuxJumpFromLeft 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes oculuxRegroupPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    transform: scale(1.025);
+    box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.14);
+  }
+}
+
+.oculux-regroup-pulse {
+  animation: oculuxRegroupPulse 1.8s ease-in-out infinite;
 }
 
 /* ==========================================================================

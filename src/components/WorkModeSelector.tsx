@@ -627,10 +627,10 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
                   })}
                 </span>
 
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-nowrap overflow-x-auto touch-pan-x no-scrollbar max-w-full pb-0.5">
                   {isTurnTimerActive && (
-                    <div className="oculux-stage-subcard inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-mono tabular-nums font-bold">
-                      <Clock className="w-3.5 h-3.5 text-amber-500" />
+                    <div className="oculux-stage-subcard inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-mono tabular-nums font-bold shrink-0 whitespace-nowrap">
+                      <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       <span>{formatTimer(turnSecondsElapsed)}</span>
                     </div>
                   )}
@@ -638,9 +638,9 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
                   <button
                     type="button"
                     onClick={handleRotateRoles}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-4 active:translate-y-0.5 text-slate-950 font-black text-xs transition-all cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-4 active:translate-y-0.5 text-slate-950 font-black text-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <RefreshCw className="w-3.5 h-3.5" />
+                    <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                     <span>{pick({ es: 'Rotar Roles', eu: 'Rolak Txandakatu', ca: 'Rotar Rols', gl: 'Rotar Roles' })}</span>
                   </button>
 
@@ -650,9 +650,9 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
                       setModalTargetModo(currentModeConfig.modo);
                       setShowTeamSetupModal(true);
                     }}
-                    className="oculux-stage-option inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl font-bold text-xs cursor-pointer whitespace-nowrap"
+                    className="oculux-stage-option inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <Users className="w-3.5 h-3.5 text-sky-500" />
+                    <Users className="w-3.5 h-3.5 text-sky-500 shrink-0" />
                     <span>{pick({ es: 'Editar Equipo', eu: 'Taldea Editatu', ca: 'Editar Equip', gl: 'Editar Equipo' })}</span>
                   </button>
 
@@ -660,9 +660,9 @@ export const WorkModeSelector: React.FC<WorkModeSelectorProps> = ({
                     <button
                       type="button"
                       onClick={onOpenCoEvaluation}
-                      className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-800 border-b-4 active:translate-y-0.5 text-white font-black text-xs transition-all shadow-sm cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-800 border-b-4 active:translate-y-0.5 text-white font-black text-xs transition-all shadow-sm cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      <Award className="w-3.5 h-3.5" />
+                      <Award className="w-3.5 h-3.5 shrink-0" />
                       <span>{pick({ es: 'Co-evaluar', eu: 'Koebaluatu', ca: 'Coavaluar', gl: 'Coavaliar' })}</span>
                     </button>
                   )}

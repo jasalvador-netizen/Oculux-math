@@ -489,14 +489,14 @@ export const MODULE_TEXTS: Record<
     flash_numerico: {
       titulo: 'Flash Numérico',
       shortLabel: 'Flash Núm.',
-      subtitulo: 'Taquitoscopio de subitización, patrones y cálculo relámpago',
-      enfoque: 'Subitización y agilidad',
+      subtitulo: 'Retos rápidos de observación, patrones y cálculo mental',
+      enfoque: 'Agilidad visual',
       badge: '12 Misiones',
     },
     laboratorio_ideal: {
       titulo: 'Laboratorio IDEAL',
       shortLabel: 'Lab. IDEAL',
-      subtitulo: 'Resolución de problemas paso a paso en 5 fases metacognitivas',
+      subtitulo: 'Resolución de problemas paso a paso con esquemas visuales',
       enfoque: 'Método IDEAL',
       badge: '12 Misiones',
     },
@@ -510,8 +510,8 @@ export const MODULE_TEXTS: Record<
     maestro_numero: {
       titulo: 'Maestro del Número',
       shortLabel: 'Maestro Núm.',
-      subtitulo: 'Cápsulas visuales CPA (Concreto-Pictórico-Abstracto) sin memorización mecánica',
-      enfoque: 'Visualizador CPA',
+      subtitulo: 'Bloques, recta numérica, relojes y geometría interactiva',
+      enfoque: 'Taller visual',
       badge: '12 Misiones',
     },
     detective_imposibles: {
@@ -533,14 +533,14 @@ export const MODULE_TEXTS: Record<
     flash_numerico: {
       titulo: 'Zenbaki Flasha',
       shortLabel: 'Zenb. Flasha',
-      subtitulo: 'Subitizazio, eredu eta tximista-kalkulurako takitoskopioa',
-      enfoque: 'Subitizazioa eta arintasuna',
+      subtitulo: 'Behaketa, ereduak eta kalkulu azkarreko erronkak',
+      enfoque: 'Arintasun bisuala',
       badge: '12 Misio',
     },
     laboratorio_ideal: {
       titulo: 'IDEAL Laborategia',
       shortLabel: 'IDEAL Lab.',
-      subtitulo: 'Problemak urratsez urrats ebazteko 5 fase metakognitiboak',
+      subtitulo: 'Problemak urratsez urrats ebazteko gida bisuala',
       enfoque: 'IDEAL metodoa',
       badge: '12 Misio',
     },
@@ -554,8 +554,8 @@ export const MODULE_TEXTS: Record<
     maestro_numero: {
       titulo: 'Zenbakiaren Maisua',
       shortLabel: 'Zenb. Maisua',
-      subtitulo: 'CPA kapsula bisualak (Zehatza-Piktorikoa-Abstraktua) buruz ikasi gabe',
-      enfoque: 'CPA bisorea',
+      subtitulo: 'Blokeak, zenbaki-zuzena, erlojuak eta geometria interaktiboa',
+      enfoque: 'Tailer bisuala',
       badge: '12 Misio',
     },
     detective_imposibles: {
@@ -577,14 +577,14 @@ export const MODULE_TEXTS: Record<
     flash_numerico: {
       titulo: 'Flaix Numèric',
       shortLabel: 'Flaix Núm.',
-      subtitulo: 'Taquistoscopi de subitització, patrons i càlcul llampec',
-      enfoque: 'Subitització i agilitat',
+      subtitulo: 'Reptes ràpids d’observació, patrons i càlcul mental',
+      enfoque: 'Agilitat visual',
       badge: '12 Missions',
     },
     laboratorio_ideal: {
       titulo: 'Laboratori IDEAL',
       shortLabel: 'Lab. IDEAL',
-      subtitulo: 'Resolució de problemes pas a pas en 5 fases metacognitives',
+      subtitulo: 'Resolució de problemes pas a pas amb esquemes visuals',
       enfoque: 'Mètode IDEAL',
       badge: '12 Missions',
     },
@@ -598,8 +598,8 @@ export const MODULE_TEXTS: Record<
     maestro_numero: {
       titulo: 'Mestre del Nombre',
       shortLabel: 'Mestre Núm.',
-      subtitulo: 'Càpsules visuals CPA (Concret-Pictòric-Abstracte) amb comprensió real',
-      enfoque: 'Visualitzador CPA',
+      subtitulo: 'Blocs, recta numèrica, rellotges i geometria interactiva',
+      enfoque: 'Taller visual',
       badge: '12 Missions',
     },
     detective_imposibles: {
@@ -621,14 +621,14 @@ export const MODULE_TEXTS: Record<
     flash_numerico: {
       titulo: 'Flash Numérico',
       shortLabel: 'Flash Núm.',
-      subtitulo: 'Taquistoscopio de subitización, patróns e cálculo lóstrego',
-      enfoque: 'Subitización e axilidade',
+      subtitulo: 'Retos rápidos de observación, patróns e cálculo mental',
+      enfoque: 'Axilidade visual',
       badge: '12 Misións',
     },
     laboratorio_ideal: {
       titulo: 'Laboratorio IDEAL',
       shortLabel: 'Lab. IDEAL',
-      subtitulo: 'Resolución de problemas paso a paso en 5 fases metacognitivas',
+      subtitulo: 'Resolución de problemas paso a paso con esquemas visuais',
       enfoque: 'Método IDEAL',
       badge: '12 Misións',
     },
@@ -642,8 +642,8 @@ export const MODULE_TEXTS: Record<
     maestro_numero: {
       titulo: 'Mestre do Número',
       shortLabel: 'Mestre Núm.',
-      subtitulo: 'Cápsulas visuais CPA (Concreto-Pictórico-Abstracto) sen memorización mecánica',
-      enfoque: 'Visualizador CPA',
+      subtitulo: 'Bloques, recta numérica, reloxos e xeometría interactiva',
+      enfoque: 'Obradoiro visual',
       badge: '12 Misións',
     },
     detective_imposibles: {
@@ -665,7 +665,7 @@ export const HEURISTIC_BADGES_BY_LOCALE: Record<
     ojo_lince: { nombre: 'Ojo de Lince', desc: 'Subitiza grupos al instante sin contar uno a uno' },
     detective_pro: { nombre: 'Detective Crítico', desc: 'Detecta trampas y absurdos matemáticos' },
     oido_oro: { nombre: 'Oído de Oro', desc: 'Extrae datos de audios sin apoyo visual' },
-    arquitecto_cpa: { nombre: 'Arquitecto CPA', desc: 'Visualiza fracciones, áreas y medidas' },
+    arquitecto_cpa: { nombre: 'Arquitecto Visual', desc: 'Visualiza fracciones, áreas y medidas' },
     estratega_ideal: { nombre: 'Estratega IDEAL', desc: 'Planifica y comprueba antes de responder' },
   },
   eu: {
@@ -673,7 +673,7 @@ export const HEURISTIC_BADGES_BY_LOCALE: Record<
     ojo_lince: { nombre: 'Katamotz Begi', desc: 'Taldeak berehala subitizatzen ditu banaka zenbatu gabe' },
     detective_pro: { nombre: 'Detektibe Kritikoa', desc: 'Tranpa eta zentzugabekeria matematikoak antzematen ditu' },
     oido_oro: { nombre: 'Urrezko Belarria', desc: 'Audioetatik datuak ateratzen ditu laguntza bisualik gabe' },
-    arquitecto_cpa: { nombre: 'CPA Arkitektoa', desc: 'Zatikiak, azalerak eta neurriak ikusarazten ditu' },
+    arquitecto_cpa: { nombre: 'Ikus-Arkitektoa', desc: 'Zatikiak, azalerak eta neurriak ikusarazten ditu' },
     estratega_ideal: { nombre: 'IDEAL Estratega', desc: 'Erantzun aurretik planifikatu eta egiaztatzen du' },
   },
   ca: {
@@ -681,7 +681,7 @@ export const HEURISTIC_BADGES_BY_LOCALE: Record<
     ojo_lince: { nombre: 'Ull de Linx', desc: 'Subititza grups a l’instant sense comptar d’un en un' },
     detective_pro: { nombre: 'Detectiu Crític', desc: 'Detecta trampes i absurds matemàtics' },
     oido_oro: { nombre: 'Oïda d’Or', desc: 'Extreu dades d’àudios sense suport visual' },
-    arquitecto_cpa: { nombre: 'Arquitecte CPA', desc: 'Visualitza fraccions, àrees i mesures' },
+    arquitecto_cpa: { nombre: 'Arquitecte Visual', desc: 'Visualitza fraccions, àrees i mesures' },
     estratega_ideal: { nombre: 'Estrateg IDEAL', desc: 'Planifica i comprova abans de respondre' },
   },
   gl: {
@@ -689,7 +689,7 @@ export const HEURISTIC_BADGES_BY_LOCALE: Record<
     ojo_lince: { nombre: 'Ollo de Lince', desc: 'Subitiza grupos ao instante sen contar un a un' },
     detective_pro: { nombre: 'Detective Crítico', desc: 'Detecta trampas e absurdos matemáticos' },
     oido_oro: { nombre: 'Oído de Ouro', desc: 'Extrae datos de audios sen apoio visual' },
-    arquitecto_cpa: { nombre: 'Arquitecto CPA', desc: 'Visualiza fraccións, áreas e medidas' },
+    arquitecto_cpa: { nombre: 'Arquitecto Visual', desc: 'Visualiza fraccións, áreas e medidas' },
     estratega_ideal: { nombre: 'Estratega IDEAL', desc: 'Planifica e comproba antes de responder' },
   },
 };

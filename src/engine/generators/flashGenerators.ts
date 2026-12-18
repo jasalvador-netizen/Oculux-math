@@ -123,7 +123,7 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
         m.exposicionDefaultMs,
         'valor_posicional',
         exp,
-        { kind: 'fraccion', numerador: Math.max(1, Math.round(n / 10)), denominador: 10 }
+        { kind: 'cuadricula_100', cantidad: n, modo: 'decimal', etiqueta: '10 × 10 = 100' }
       );
     },
     (m, s) => {
@@ -176,7 +176,7 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
         m.exposicionDefaultMs,
         'estimacion',
         exp,
-        { kind: 'flash_patron', resumen }
+        { kind: 'cuadricula_100', cantidad: n, modo: 'porcentaje', etiqueta: '10 × 10 = 100 (%)' }
       );
     },
   ],
@@ -301,6 +301,15 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
             loc === 'eu'
               ? `${formatEsNumber(base)}ren ${g.calculo.mitad.toLowerCase()} → ${formatEsNumber(half)}`
               : `${g.calculo.mitad} de ${formatEsNumber(base)} → ${formatEsNumber(half)}`,
+          pista: pickL(
+            {
+              es: `Divide entre 2 por partes: centenas, decenas y unidades de ${formatEsNumber(base)}.`,
+              eu: `Zatitu 2z zatika: ${formatEsNumber(base)}ren ehunekoak, hamarrekoak eta batekoak.`,
+              ca: `Divideix entre 2 per parts: centenes, desenes i unitats de ${formatEsNumber(base)}.`,
+              gl: `Divide entre 2 por partes: centenas, decenas e unidades de ${formatEsNumber(base)}.`,
+            },
+            loc
+          ),
         }
       );
     },
@@ -422,7 +431,11 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
         m.exposicionDefaultMs,
         'estimacion',
         exp,
-        { kind: 'flash_patron', resumen: `${factorA} ≈ ${redondeado} → ${redondeado} × ${factorB} = ${formatEsNumber(exactEstim)}` }
+        {
+          kind: 'flash_patron',
+          resumen: `${factorA} ≈ ${redondeado} → ${redondeado} × ${factorB} = ${formatEsNumber(exactEstim)}`,
+          pista: `${factorA} ≈ ${redondeado} → ${redondeado} × ${factorB} = ?`,
+        }
       );
     },
   ],
@@ -474,7 +487,16 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
         m.exposicionDefaultMs,
         'canjes',
         exp,
-        { kind: 'recta_salto', inicio: safePart, salto: comp, op: 'suma' }
+        {
+          kind: 'recta_salto',
+          inicio: safePart,
+          salto: comp,
+          op: 'suma',
+          ocultar: 'salto',
+          etiquetaInicio: formatEsDecimal(safePart / 100, 2),
+          etiquetaSalto: '+ ?',
+          etiquetaFin: '1,00',
+        }
       );
     },
     (m, s) => {
@@ -511,7 +533,7 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
         m.exposicionDefaultMs,
         'canjes',
         exp,
-        { kind: 'recta_salto', inicio: safePart, salto: comp, op: 'suma' }
+        { kind: 'recta_salto', inicio: safePart, salto: comp, op: 'suma', ocultar: 'salto' }
       );
     },
   ],
@@ -590,7 +612,16 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
         m.exposicionDefaultMs,
         'valor_posicional',
         exp,
-        { kind: 'flash_patron', resumen: `${a} × ${mult} = ${formatEsNumber(ans)}` }
+        {
+          kind: 'flash_patron',
+          resumen: `${a} × ${mult} = ${formatEsNumber(ans)}`,
+          pista:
+            mult === 5
+              ? `${a} × 10 ÷ 2 = ?`
+              : mult === 4
+              ? `${a} × 2 × 2 = ?`
+              : `${a} × ${mult} = ?`,
+        }
       );
     },
   ],
@@ -662,7 +693,11 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
         m.exposicionDefaultMs,
         'canjes',
         exp,
-        { kind: 'flash_patron', resumen: `[${d1}, ${d2}, ${d3}] → ${exp}` }
+        {
+          kind: 'flash_patron',
+          resumen: `[${d1}, ${d2}, ${d3}] → ${exp}`,
+          pista: modoProducto ? `${d1} × ${d2} × ${d3} = ?` : `(${d1} × ${d2}) + ${d3} = ?`,
+        }
       );
     },
   ],
@@ -784,7 +819,20 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
         m.exposicionDefaultMs,
         'canjes',
         exp,
-        { kind: 'flash_patron', resumen: `1,00 − ${formatEsDecimal(n / 100, 2)} = ${formatEsDecimal(falta / 100, 2)}` }
+        {
+          kind: 'cuadricula_100',
+          cantidad: n,
+          modo: 'complemento',
+          etiqueta: pickL(
+            {
+              es: 'Cuenta los cuadros SIN colorear hasta 100',
+              eu: 'Zenbatu margotu GABEKO laukiak 100 arte',
+              ca: 'Compta els quadres SENSE pintar fins a 100',
+              gl: 'Conta os cadros SEN colorear ata 100',
+            },
+            loc
+          ),
+        }
       );
     },
   ],
@@ -841,7 +889,19 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
         m.exposicionDefaultMs,
         'estimacion',
         exp,
-        { kind: 'flash_patron', resumen: `${dividendo} ≈ ${divisor * cociente} → ${divisor * cociente} ÷ ${divisor} = ${cociente}` }
+        {
+          kind: 'flash_patron',
+          resumen: `${dividendo} ≈ ${divisor * cociente} → ${divisor * cociente} ÷ ${divisor} = ${cociente}`,
+          pista: pickL(
+            {
+              es: `Busca ${divisor} × ? cerca de ${dividendo}.`,
+              eu: `Bilatu ${divisor} × ? ${dividendo}tik hurbil.`,
+              ca: `Busca ${divisor} × ? a prop de ${dividendo}.`,
+              gl: `Busca ${divisor} × ? preto de ${dividendo}.`,
+            },
+            loc
+          ),
+        }
       );
     },
   ],
@@ -898,10 +958,10 @@ const grade4Recipes: Record<number, FlashRecipeFn[]> = {
           numero: val,
           label: pickL(
             {
-              es: `Número visto (${val}) → ${target}`,
-              eu: `Ikusitako zenbakia (${val}) → ${target}`,
-              ca: `Nombre vist (${val}) → ${target}`,
-              gl: `Número visto (${val}) → ${target}`,
+              es: `Bloques Base 10 · aplica ${opLabel}`,
+              eu: `10 oinarriko blokeak · aplikatu ${opLabel}`,
+              ca: `Blocs Base 10 · aplica ${opLabel}`,
+              gl: `Bloques Base 10 · aplica ${opLabel}`,
             },
             loc
           ),
@@ -984,6 +1044,15 @@ function buildGenericGradeFlashChallenge(
               },
               loc
             ),
+            pista: pickL(
+              {
+                es: 'Cuenta filas completas de 5 y añade los puntos restantes.',
+                eu: 'Zenbatu 5eko errenkada osoak eta gehitu gainerako puntuak.',
+                ca: 'Compta files completes de 5 i afegeix els punts restants.',
+                gl: 'Conta filas completas de 5 e engade os puntos restantes.',
+              },
+              loc
+            ),
           }
         );
       } else if (mode === 1) {
@@ -1024,7 +1093,7 @@ function buildGenericGradeFlashChallenge(
           mision.exposicionDefaultMs,
           'canjes',
           exp,
-          { kind: 'recta_salto', inicio: cant, salto: faltan, op: 'suma' }
+          { kind: 'recta_salto', inicio: cant, salto: faltan, op: 'suma', ocultar: 'salto' }
         );
       } else {
         const cant = randInt(11, 19);
@@ -1063,7 +1132,19 @@ function buildGenericGradeFlashChallenge(
           mision.exposicionDefaultMs,
           'valor_posicional',
           exp,
-          { kind: 'flash_patron', resumen: `10 + ${cant - 10} = ${cant}` }
+          {
+            kind: 'flash_patron',
+            resumen: `10 + ${cant - 10} = ${cant}`,
+            pista: pickL(
+              {
+                es: '1 marco lleno son 10; cuenta los puntos del segundo marco.',
+                eu: 'Marko bete bat 10 da; zenbatu bigarren markoko puntuak.',
+                ca: '1 marc ple són 10; compta els punts del segon marc.',
+                gl: '1 marco cheo son 10; conta os puntos do segundo marco.',
+              },
+              loc
+            ),
+          }
         );
       }
     }
@@ -1107,7 +1188,7 @@ function buildGenericGradeFlashChallenge(
         mision.exposicionDefaultMs,
         'canjes',
         exp,
-        { kind: 'flash_patron', resumen: `${vals.join(' + ')} = ${suma}` }
+        { kind: 'flash_patron', resumen: `${vals.join(' + ')} = ${suma}`, pista: `${vals.join(' + ')} = ?` }
       );
     }
 
@@ -1217,7 +1298,12 @@ function buildGenericGradeFlashChallenge(
         mision.exposicionDefaultMs,
         'valor_posicional',
         exp,
-        { kind: 'flash_patron', resumen: `${n}/100 = ${ansText}` }
+        {
+          kind: 'cuadricula_100',
+          cantidad: n,
+          modo: asDecimal ? 'decimal' : 'entero',
+          etiqueta: asDecimal ? '10 × 10 = 100 (0,__)' : '10 × 10 = 100',
+        }
       );
     }
 
@@ -1276,7 +1362,13 @@ function buildGenericGradeFlashChallenge(
         mision.exposicionDefaultMs,
         'canjes',
         exp,
-        { kind: 'recta_salto', inicio: isResta ? target : a, salto: isResta ? a : ans, op: isResta ? 'resta' : 'suma' }
+        {
+          kind: 'recta_salto',
+          inicio: isResta ? target : a,
+          salto: isResta ? a : ans,
+          op: isResta ? 'resta' : 'suma',
+          ocultar: isResta ? 'fin' : 'salto',
+        }
       );
     }
 
@@ -1346,7 +1438,35 @@ function buildGenericGradeFlashChallenge(
       mision.exposicionDefaultMs,
       'canjes',
       exp,
-      { kind: 'recta_salto', inicio: base, salto: base, op: 'suma' }
+      isMitad
+        ? {
+            kind: 'flash_patron',
+            resumen:
+              grade >= 3 || (grade === 2 && mision.numero >= 10)
+                ? `${totalPar} ÷ 2 = ${base}`
+                : `${base} + ${base} = ${totalPar}`,
+            pista:
+              grade >= 3 || (grade === 2 && mision.numero >= 10)
+                ? pickL(
+                    {
+                      es: `Divide ${totalPar} en 2 partes iguales.`,
+                      eu: `Banatu ${totalPar} 2 zati berdinetan.`,
+                      ca: `Divideix ${totalPar} en 2 parts iguals.`,
+                      gl: `Divide ${totalPar} en 2 partes iguais.`,
+                    },
+                    loc
+                  )
+                : pickL(
+                    {
+                      es: `Dos partes iguales suman ${totalPar}.`,
+                      eu: `Bi zati berdinek ${totalPar} batzen dute.`,
+                      ca: `Dues parts iguals sumen ${totalPar}.`,
+                      gl: `Dúas partes iguais suman ${totalPar}.`,
+                    },
+                    loc
+                  ),
+          }
+        : { kind: 'recta_salto', inicio: base, salto: base, op: 'suma' }
     );
   }
 
@@ -1451,16 +1571,10 @@ function buildAdaptiveLevel1Flash(
         'valor_posicional',
         exp,
         {
-          kind: 'flash_patron',
-          resumen: pickL(
-            {
-              es: `${rows} filas de 10 = ${ans}`,
-              eu: `10eko ${formatBasqueNoun(rows, 'errenkada')} = ${ans}`,
-              ca: `${rows} files de 10 = ${ans}`,
-              gl: `${rows} filas de 10 = ${ans}`,
-            },
-            loc
-          ),
+          kind: 'cuadricula_100',
+          cantidad: decena,
+          modo: grade >= 4 ? 'decimal' : 'entero',
+          etiqueta: grade >= 4 ? 'Filas de 10 sobre 100 (0,_0)' : 'Cuenta las filas completas de 10',
         },
         1
       );
@@ -1620,7 +1734,7 @@ function buildAdaptiveLevel1Flash(
       mision.exposicionDefaultMs,
       'canjes',
       exp,
-      { kind: 'recta_salto', inicio: part, salto: comp, op: 'suma' },
+      { kind: 'recta_salto', inicio: part, salto: comp, op: 'suma', ocultar: 'salto' },
       1
     );
   }
@@ -1643,6 +1757,7 @@ function buildAdaptiveLevel3Flash(
   const loc = getActiveLocale();
   const g = getMathGlossary(loc);
   const grade = getGradeNumericScale(mision.curso);
+  const allowMult = grade >= 3 || (grade === 2 && mision.numero >= 10);
   const mode = (salt + randInt(0, 3)) % 4;
 
   for (let attempt = 0; attempt < 30; attempt += 1) {
@@ -1656,15 +1771,25 @@ function buildAdaptiveLevel3Flash(
         [doble * 2, orig + 10, Math.max(2, orig - 10), orig + 5],
         (v) => formatEsNumber(v)
       );
-      const exp = pickL(
-        {
-          es: `Pregunta inversa: si el doble es ${formatEsNumber(doble)}, el número original es ${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)}.`,
-          eu: `Alderantzizko galdera: bikoitza ${formatEsNumber(doble)} bada, jatorrizko zenbakia ${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)} da.`,
-          ca: `Pregunta inversa: si el doble és ${formatEsNumber(doble)}, el nombre original és ${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)}.`,
-          gl: `Pregunta inversa: se o dobre é ${formatEsNumber(doble)}, o número orixinal é ${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)}.`,
-        },
-        loc
-      );
+      const exp = allowMult
+        ? pickL(
+            {
+              es: `Pregunta inversa: si el doble es ${formatEsNumber(doble)}, el número original es ${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)}.`,
+              eu: `Alderantzizko galdera: bikoitza ${formatEsNumber(doble)} bada, jatorrizko zenbakia ${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)} da.`,
+              ca: `Pregunta inversa: si el doble és ${formatEsNumber(doble)}, el nombre original és ${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)}.`,
+              gl: `Pregunta inversa: se o dobre é ${formatEsNumber(doble)}, o número orixinal é ${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)}.`,
+            },
+            loc
+          )
+        : pickL(
+            {
+              es: `Pregunta inversa: si dos sumandos iguales suman ${formatEsNumber(doble)}, cada uno vale ${formatEsNumber(orig)} (${formatEsNumber(orig)} + ${formatEsNumber(orig)} = ${formatEsNumber(doble)}).`,
+              eu: `Alderantzizko galdera: bi batugai berdinek ${formatEsNumber(doble)} batzen badute, bakoitzak ${formatEsNumber(orig)} balio du (${formatEsNumber(orig)} + ${formatEsNumber(orig)} = ${formatEsNumber(doble)}).`,
+              ca: `Pregunta inversa: si dos sumands iguals sumen ${formatEsNumber(doble)}, cadascun val ${formatEsNumber(orig)} (${formatEsNumber(orig)} + ${formatEsNumber(orig)} = ${formatEsNumber(doble)}).`,
+              gl: `Pregunta inversa: se dous sumandos iguais suman ${formatEsNumber(doble)}, cada un vale ${formatEsNumber(orig)} (${formatEsNumber(orig)} + ${formatEsNumber(orig)} = ${formatEsNumber(doble)}).`,
+            },
+            loc
+          );
       return buildFlashChallenge(
         'l3_inv_doble',
         used.has(sig) ? `${sig}_v${attempt}` : sig,
@@ -1680,16 +1805,26 @@ function buildAdaptiveLevel3Flash(
             },
             loc
           ),
-          expresionFlash: `? × 2 = ${formatEsNumber(doble)}`,
-          subtextoFlash: pickL(
-            {
-              es: 'El doble ya está calculado: halla el inicio',
-              eu: 'Bikoitza kalkulatuta dago: aurkitu hasierako zenbakia',
-              ca: 'El doble ja està calculat: troba l’inici',
-              gl: 'O dobre xa está calculado: acha o inicio',
-            },
-            loc
-          ),
+          expresionFlash: allowMult ? `? × 2 = ${formatEsNumber(doble)}` : `? + ? = ${formatEsNumber(doble)}`,
+          subtextoFlash: allowMult
+            ? pickL(
+                {
+                  es: 'El doble ya está calculado: halla el inicio',
+                  eu: 'Bikoitza kalkulatuta dago: aurkitu hasierako zenbakia',
+                  ca: 'El doble ja està calculat: troba l’inici',
+                  gl: 'O dobre xa está calculado: acha o inicio',
+                },
+                loc
+              )
+            : pickL(
+                {
+                  es: 'Dos sumandos iguales forman el total: halla uno',
+                  eu: 'Bi batugai berdinek guztizkoa osatzen dute: aurkitu bat',
+                  ca: 'Dos sumands iguals formen el total: troba’n un',
+                  gl: 'Dous sumandos iguais forman o total: acha un',
+                },
+                loc
+              ),
           opciones,
           correctaIndex,
           explicacion: exp,
@@ -1697,7 +1832,17 @@ function buildAdaptiveLevel3Flash(
         mision.exposicionDefaultMs,
         'canjes',
         exp,
-        { kind: 'flash_patron', resumen: `${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)}` },
+        allowMult
+          ? {
+              kind: 'flash_patron',
+              resumen: `${formatEsNumber(doble)} ÷ 2 = ${formatEsNumber(orig)}`,
+              pista: `${formatEsNumber(doble)} ÷ 2 = ?`,
+            }
+          : {
+              kind: 'flash_patron',
+              resumen: `${formatEsNumber(orig)} + ${formatEsNumber(orig)} = ${formatEsNumber(doble)}`,
+              pista: `? + ? = ${formatEsNumber(doble)}`,
+            },
         3
       );
     }
@@ -1754,7 +1899,7 @@ function buildAdaptiveLevel3Flash(
         mision.exposicionDefaultMs,
         'canjes',
         exp,
-        { kind: 'recta_salto', inicio: shown, salto: missing, op: 'suma' },
+        { kind: 'recta_salto', inicio: shown, salto: missing, op: 'suma', ocultar: 'salto' },
         3
       );
     }
@@ -1819,6 +1964,65 @@ function buildAdaptiveLevel3Flash(
       );
     }
 
+    if (!allowMult) {
+      const times = pickOne([3, 4]);
+      const each = grade === 1 ? randInt(2, 5) : randInt(3, 9);
+      const prod = times * each;
+      const sig = `l3_inv_rep_${mision.id}_${times}_${each}`;
+      if (used.has(sig) && attempt < 25) continue;
+      const { opciones, correctaIndex } = buildUniqueNumericOptions(
+        each,
+        [each + 1, Math.max(1, each - 1), each + 2],
+        (v) => formatEsNumber(v)
+      );
+      const sumExpr = Array.from({ length: times }, () => String(each)).join(' + ');
+      const qExpr = Array.from({ length: times }, () => '?').join(' + ');
+      const exp = pickL(
+        {
+          es: `Suma de sumandos iguales: ${sumExpr} = ${prod}.`,
+          eu: `Batugai berdinen batuketa: ${sumExpr} = ${prod}.`,
+          ca: `Suma de sumands iguals: ${sumExpr} = ${prod}.`,
+          gl: `Suma de sumandos iguais: ${sumExpr} = ${prod}.`,
+        },
+        loc
+      );
+      return buildFlashChallenge(
+        'l3_inv_rep',
+        used.has(sig) ? `${sig}_v${attempt}` : sig,
+        {
+          id: nextInstanceId('fi'),
+          tipo: 'amigos_10_100',
+          consigna: pickL(
+            {
+              es: 'Encuentra el sumando igual que se repite:',
+              eu: 'Aurkitu errepikatzen den batugai berdina:',
+              ca: 'Troba el sumand igual que es repeteix:',
+              gl: 'Atopa o sumando igual que se repite:',
+            },
+            loc
+          ),
+          expresionFlash: `${qExpr} = ${prod}`,
+          subtextoFlash: pickL(
+            {
+              es: `Son ${times} sumandos iguales`,
+              eu: `${times} batugai berdin dira`,
+              ca: `Són ${times} sumands iguals`,
+              gl: `Son ${times} sumandos iguais`,
+            },
+            loc
+          ),
+          opciones,
+          correctaIndex,
+          explicacion: exp,
+        },
+        mision.exposicionDefaultMs,
+        'canjes',
+        exp,
+        { kind: 'flash_patron', resumen: `${sumExpr} = ${prod}`, pista: `${qExpr} = ${prod}` },
+        3
+      );
+    }
+
     const b = randInt(4, 9);
     const coc = randInt(3, 9) * (grade >= 4 ? 10 : 1);
     const prod = b * coc;
@@ -1870,7 +2074,7 @@ function buildAdaptiveLevel3Flash(
       mision.exposicionDefaultMs,
       'estimacion',
       exp,
-      { kind: 'flash_patron', resumen: `${formatEsNumber(prod)} ÷ ${b} = ${coc}` },
+      { kind: 'flash_patron', resumen: `${formatEsNumber(prod)} ÷ ${b} = ${coc}`, pista: `${formatEsNumber(prod)} ÷ ${b} = ?` },
       3
     );
   }

@@ -19,9 +19,10 @@ import {
   euErg,
   euGen,
   euRako,
-  formatIntrusosText,
+  formatIntrusosVaried,
   objCountLabel,
   pickNames,
+  pickPlaceIntro,
   resolveMissionTheme,
   type IdealChallengePayload,
 } from './idealThemeUtils';
@@ -60,10 +61,10 @@ export function makeGrade4IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} debemos guardar ${objCountLabel(total, c, locale)} en ${c.contPlural} donde caben ${cap} en cada uno. ${formatIntrusosText(c)} ¿Cuántos ${c.contPlural} necesitamos como mínimo para que no quede ninguno fuera?`,
-            eu: `${capFirst(c.lugar)} ${objCountLabel(total, c, locale)} gorde behar ditugu ${cap} sartzen diren ${c.contEuStem}etan. ${formatIntrusosText(c)} Gutxienez zenbat ${c.contEuStem} behar ditugu bat bera ere kanpoan ez geratzeko?`,
-            ca: `${capFirst(c.lugar)} hem de desar ${objCountLabel(total, c, locale)} en ${c.contPlural} on en caben ${cap} a cadascun. ${formatIntrusosText(c)} Quants ${c.contPlural} necessitem com a mínim perquè no en quedi cap fora?`,
-            gl: `${capFirst(c.lugar)} debemos gardar ${objCountLabel(total, c, locale)} en ${c.contPlural} onde caben ${cap} en cada un. ${formatIntrusosText(c)} Cantos ${c.contPlural} necesitamos como mínimo para que non quede ningún fóra?`,
+            es: `${pickPlaceIntro(c, slot, locale)} debemos guardar ${objCountLabel(total, c, locale)} en ${c.contPlural} donde caben ${cap} en cada uno. ${formatIntrusosVaried(c, slot)} ¿Cuántos ${c.contPlural} necesitamos como mínimo para que no quede ninguno fuera?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${objCountLabel(total, c, locale)} gorde behar ditugu ${cap} sartzen diren ${c.contEuStem}etan. ${formatIntrusosVaried(c, slot)} Gutxienez zenbat ${c.contEuStem} behar ditugu bat bera ere kanpoan ez geratzeko?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} hem de desar ${objCountLabel(total, c, locale)} en ${c.contPlural} on en caben ${cap} a cadascun. ${formatIntrusosVaried(c, slot)} Quants ${c.contPlural} necessitem com a mínim perquè no en quedi cap fora?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} debemos gardar ${objCountLabel(total, c, locale)} en ${c.contPlural} onde caben ${cap} en cada un. ${formatIntrusosVaried(c, slot)} Cantos ${c.contPlural} necesitamos como mínimo para que non quede ningún fóra?`,
           },
           locale
         ),
@@ -115,7 +116,16 @@ export function makeGrade4IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g4_div_resto', `g4_m${mision.numero}_s${slot}_dr_${total}_${cap}`, p, { kind: 'ideal_diagram', esquema: 'barras_grupos_iguales', etiquetas: p.esquemaEtiquetas }, 2, locale);
+      return buildIdealChallenge('g4_div_resto', `g4_m${mision.numero}_s${slot}_dr_${total}_${cap}`, p, {
+        kind: 'ideal_diagram',
+        esquema: 'barras_grupos_iguales',
+        etiquetas: {
+          total: `${total}`,
+          parteA: `? ${c.contPlural}`,
+          parteB: `${cap} max`,
+          gruposCount: Math.min(8, Math.max(2, completos)),
+        },
+      }, 2, locale);
     }
 
     case 1: {
@@ -130,10 +140,10 @@ export function makeGrade4IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} compra ${unidades} unidades de ${c.itemA} a ${formatEsDecimal(precioUnit, 2)} € cada una y paga con ${billete} €. ${formatIntrusosText(c)} ¿Cuánto dinero le devuelven?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${c.itemA} egiteko ${unidades} ale erosi ditu, bakoitza ${formatEsDecimal(precioUnit, 2)} €-an, eta ${billete} €-rekin ordaindu du. ${formatIntrusosText(c)} Zenbat diru itzuli diote?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} compra ${unidades} unitats de ${c.itemA} a ${formatEsDecimal(precioUnit, 2)} € cadascuna i paga amb ${billete} €. ${formatIntrusosText(c)} Quants diners li tornen?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} compra ${unidades} unidades de ${c.itemA} a ${formatEsDecimal(precioUnit, 2)} € cada unha e paga con ${billete} €. ${formatIntrusosText(c)} Cantos cartos lle devolven?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${unidades} unidades de ${c.itemA} a ${formatEsDecimal(precioUnit, 2)} € cada una y paga con ${billete} €. ${formatIntrusosVaried(c, slot)} ¿Cuánto dinero le devuelven?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${c.itemA} egiteko ${unidades} ale erosi ditu, bakoitza ${formatEsDecimal(precioUnit, 2)} €-an, eta ${billete} €-rekin ordaindu du. ${formatIntrusosVaried(c, slot)} Zenbat diru itzuli diote?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${unidades} unitats de ${c.itemA} a ${formatEsDecimal(precioUnit, 2)} € cadascuna i paga amb ${billete} €. ${formatIntrusosVaried(c, slot)} Quants diners li tornen?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${unidades} unidades de ${c.itemA} a ${formatEsDecimal(precioUnit, 2)} € cada unha e paga con ${billete} €. ${formatIntrusosVaried(c, slot)} Cantos cartos lle devolven?`,
           },
           locale
         ),
@@ -198,10 +208,10 @@ export function makeGrade4IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} reúne ${objCountLabel(baseQty, c, locale)} y ${nombre2} logra exactamente ${factor} veces esa cantidad. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} más tiene ${nombre2} que ${nombre}?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${objCountLabel(baseQty, c, locale)} bildu ditu eta ${euErg(nombre2)} kopuru hori halako ${factor} lortu du. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} gehiago ditu ${euErg(nombre2)} ${euErg(nombre)} baino?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} reuneix ${objCountLabel(baseQty, c, locale)} i ${nombre2} aconsegueix exactament ${factor} vegades aquesta quantitat. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} més té ${nombre2} que ${nombre}?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} reúne ${objCountLabel(baseQty, c, locale)} e ${nombre2} logra exactamente ${factor} veces esa cantidade. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} máis ten ${nombre2} ca ${nombre}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} reúne ${objCountLabel(baseQty, c, locale)} y ${nombre2} logra exactamente ${factor} veces esa cantidad. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} más tiene ${nombre2} que ${nombre}?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${objCountLabel(baseQty, c, locale)} bildu ditu eta ${euErg(nombre2)} kopuru hori halako ${factor} lortu du. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} gehiago ditu ${euErg(nombre2)} ${euErg(nombre)} baino?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} reuneix ${objCountLabel(baseQty, c, locale)} i ${nombre2} aconsegueix exactament ${factor} vegades aquesta quantitat. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} més té ${nombre2} que ${nombre}?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} reúne ${objCountLabel(baseQty, c, locale)} e ${nombre2} logra exactamente ${factor} veces esa cantidade. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} máis ten ${nombre2} ca ${nombre}?`,
           },
           locale
         ),
@@ -255,10 +265,10 @@ export function makeGrade4IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} la sesión sobre ${c.medidaCtx} empezó a las ${startStr} y terminó a las ${endStr}. ${formatIntrusosText(c, true)} ¿Cuántos minutos duró en total?`,
-            eu: `${capFirst(c.lugar)} ${c.medidaCtx} aztertzeko saioa ${startStr}ean hasi eta ${endStr}ean amaitu zen. ${formatIntrusosText(c, true)} Zenbat minutu iraun zuen guztira?`,
-            ca: `${capFirst(c.lugar)} la sessió sobre ${c.medidaCtx} va començar a les ${startStr} i va acabar a les ${endStr}. ${formatIntrusosText(c, true)} Quants minuts va durar en total?`,
-            gl: `${capFirst(c.lugar)} a sesión sobre ${c.medidaCtx} empezou ás ${startStr} e rematou ás ${endStr}. ${formatIntrusosText(c, true)} Cantos minutos durou en total?`,
+            es: `${pickPlaceIntro(c, slot, locale)} la sesión sobre ${c.medidaCtx} empezó a las ${startStr} y terminó a las ${endStr}. ${formatIntrusosVaried(c, slot, true)} ¿Cuántos minutos duró en total?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.medidaCtx} aztertzeko saioa ${startStr}ean hasi eta ${endStr}ean amaitu zen. ${formatIntrusosVaried(c, slot, true)} Zenbat minutu iraun zuen guztira?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} la sessió sobre ${c.medidaCtx} va començar a les ${startStr} i va acabar a les ${endStr}. ${formatIntrusosVaried(c, slot, true)} Quants minuts va durar en total?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} a sesión sobre ${c.medidaCtx} empezou ás ${startStr} e rematou ás ${endStr}. ${formatIntrusosVaried(c, slot, true)} Cantos minutos durou en total?`,
           },
           locale
         ),
@@ -300,7 +310,13 @@ export function makeGrade4IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g4_tiempo_dur', `g4_m${mision.numero}_s${slot}_dur_${startTot}_${dur}`, p, { kind: 'reloj', hora: Math.floor(endTot / 60) % 12 || 12, minuto: endTot % 60, textoHora: endStr }, 2, locale);
+      return buildIdealChallenge('g4_tiempo_dur', `g4_m${mision.numero}_s${slot}_dur_${startTot}_${dur}`, p, {
+        kind: 'reloj',
+        hora: Math.floor(startTot / 60) % 12 || 12,
+        minuto: startTot % 60,
+        textoHora: `${dur} min (${startStr} → ${endStr})`,
+        etiquetaPista: `${startStr} → ${endStr} (1 h = 60 min)`,
+      }, 2, locale);
     }
 
     case 4: {
@@ -316,17 +332,17 @@ export function makeGrade4IdealCase(
         enunciado: pickL(
           {
             es: askArea
-              ? `${capFirst(c.lugar)} medimos ${c.medidaCtx}, que es un rectángulo de ${largo} m de largo por ${ancho} m de ancho. ${formatIntrusosText(c)} ¿Cuántos metros cuadrados de área ocupa en total?`
-              : `${capFirst(c.lugar)} queremos cercar ${c.medidaCtx}, un rectángulo de ${largo} m de largo por ${ancho} m de ancho. ${formatIntrusosText(c)} ¿Cuántos metros de perímetro mide su contorno?`,
+              ? `${pickPlaceIntro(c, slot, locale)} medimos ${c.medidaCtx}, que es un rectángulo de ${largo} m de largo por ${ancho} m de ancho. ${formatIntrusosVaried(c, slot)} ¿Cuántos metros cuadrados de área ocupa en total?`
+              : `${pickPlaceIntro(c, slot, locale)} queremos cercar ${c.medidaCtx}, un rectángulo de ${largo} m de largo por ${ancho} m de ancho. ${formatIntrusosVaried(c, slot)} ¿Cuántos metros de perímetro mide su contorno?`,
             eu: askArea
-              ? `${capFirst(c.lugar)} ${c.medidaCtx} neurtu dugu, ${largo} m luze eta ${ancho} m zabal duen laukizuzena. ${formatIntrusosText(c)} Zenbat metro karratuko azalera hartzen du?`
-              : `${capFirst(c.lugar)} ${c.medidaCtx} inguratu nahi dugu, ${largo} m luze eta ${ancho} m zabal duena. ${formatIntrusosText(c)} Zenbat metro ditu perimetroak?`,
+              ? `${pickPlaceIntro(c, slot, locale)} ${c.medidaCtx} neurtu dugu, ${largo} m luze eta ${ancho} m zabal duen laukizuzena. ${formatIntrusosVaried(c, slot)} Zenbat metro karratuko azalera hartzen du?`
+              : `${pickPlaceIntro(c, slot, locale)} ${c.medidaCtx} inguratu nahi dugu, ${largo} m luze eta ${ancho} m zabal duena. ${formatIntrusosVaried(c, slot)} Zenbat metro ditu perimetroak?`,
             ca: askArea
-              ? `${capFirst(c.lugar)} mesurem ${c.medidaCtx}, un rectangle de ${largo} m de llarg per ${ancho} m d’ample. ${formatIntrusosText(c)} Quants metres quadrats d’àrea ocupa en total?`
-              : `${capFirst(c.lugar)} volem envoltar ${c.medidaCtx}, un rectangle de ${largo} m de llarg per ${ancho} m d’ample. ${formatIntrusosText(c)} Quants metres mesura el seu perímetre?`,
+              ? `${pickPlaceIntro(c, slot, locale)} mesurem ${c.medidaCtx}, un rectangle de ${largo} m de llarg per ${ancho} m d’ample. ${formatIntrusosVaried(c, slot)} Quants metres quadrats d’àrea ocupa en total?`
+              : `${pickPlaceIntro(c, slot, locale)} volem envoltar ${c.medidaCtx}, un rectangle de ${largo} m de llarg per ${ancho} m d’ample. ${formatIntrusosVaried(c, slot)} Quants metres mesura el seu perímetre?`,
             gl: askArea
-              ? `${capFirst(c.lugar)} medimos ${c.medidaCtx}, un rectángulo de ${largo} m de longo por ${ancho} m de ancho. ${formatIntrusosText(c)} Cantos metros cadrados de área ocupa en total?`
-              : `${capFirst(c.lugar)} queremos cercar ${c.medidaCtx}, un rectángulo de ${largo} m de longo por ${ancho} m de ancho. ${formatIntrusosText(c)} Cantos metros mide o seu perímetro?`,
+              ? `${pickPlaceIntro(c, slot, locale)} medimos ${c.medidaCtx}, un rectángulo de ${largo} m de longo por ${ancho} m de ancho. ${formatIntrusosVaried(c, slot)} Cantos metros cadrados de área ocupa en total?`
+              : `${pickPlaceIntro(c, slot, locale)} queremos cercar ${c.medidaCtx}, un rectángulo de ${largo} m de longo por ${ancho} m de ancho. ${formatIntrusosVaried(c, slot)} Cantos metros mide o seu perímetro?`,
           },
           locale
         ),
@@ -384,7 +400,7 @@ export function makeGrade4IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g4_geometria', `g4_m${mision.numero}_s${slot}_geo_${askArea ? 'a' : 'p'}_${largo}_${ancho}`, p, { kind: 'geometria_grid', base: largo, altura: ancho, unidad: 'm' }, 2, locale);
+      return buildIdealChallenge('g4_geometria', `g4_m${mision.numero}_s${slot}_geo_${askArea ? 'a' : 'p'}_${largo}_${ancho}`, p, { kind: 'geometria_grid', base: largo, altura: ancho, unidad: 'm', esPerimetro: !askArea }, 2, locale);
     }
 
     case 5: {
@@ -399,10 +415,10 @@ export function makeGrade4IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} disponemos de ${objCountLabel(total, c, locale)}. Exactamente ${num}/${den} del total ya están preparados. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} están preparados?`,
-            eu: `${capFirst(c.lugar)} ${objCountLabel(total, c, locale)} ditugu. Guztizkoaren ${num}/${den} prest daude dagoeneko. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} daude prest?`,
-            ca: `${capFirst(c.lugar)} disposem de ${objCountLabel(total, c, locale)}. Exactament ${num}/${den} del total ja estan preparats. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} estan preparats?`,
-            gl: `${capFirst(c.lugar)} dispoñemos de ${objCountLabel(total, c, locale)}. Exactamente ${num}/${den} do total xa están preparados. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} están preparados?`,
+            es: `${pickPlaceIntro(c, slot, locale)} disponemos de ${objCountLabel(total, c, locale)}. Exactamente ${num}/${den} del total ya están preparados. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} están preparados?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${objCountLabel(total, c, locale)} ditugu. Guztizkoaren ${num}/${den} prest daude dagoeneko. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} daude prest?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} disposem de ${objCountLabel(total, c, locale)}. Exactament ${num}/${den} del total ja estan preparats. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} estan preparats?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} dispoñemos de ${objCountLabel(total, c, locale)}. Exactamente ${num}/${den} do total xa están preparados. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} están preparados?`,
           },
           locale
         ),
@@ -454,7 +470,7 @@ export function makeGrade4IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'estimacion',
       };
-      return buildIdealChallenge('g4_fraccion', `g4_m${mision.numero}_s${slot}_fr_${total}_${num}_${den}`, p, { kind: 'fraccion', numerador: num, denominador: den }, 2, locale);
+      return buildIdealChallenge('g4_fraccion', `g4_m${mision.numero}_s${slot}_fr_${total}_${num}_${den}`, p, { kind: 'fraccion', numerador: num, denominador: den, etiqueta: `${num}/${den} de ${total} → ?` }, 2, locale);
     }
 
     case 6: {
@@ -469,10 +485,10 @@ export function makeGrade4IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} comprobamos ${c.medidaCtx}: llevamos ${formatEsNumber(finalHechos)} metros y queremos completar exactamente ${meta === 1000 ? '1 kilómetro' : '2 kilómetros'}. ${formatIntrusosText(c)} ¿Cuántos metros nos faltan?`,
-            eu: `${capFirst(c.lugar)} ${c.medidaCtx} egiaztatzen ari gara: ${formatEsNumber(finalHechos)} metro egin ditugu eta zehazki ${meta === 1000 ? 'kilometro 1' : '2 kilometro'} osatu nahi dugu. ${formatIntrusosText(c)} Zenbat metro falta zaizkigu?`,
-            ca: `${capFirst(c.lugar)} comprovem ${c.medidaCtx}: portem ${formatEsNumber(finalHechos)} metres i volem completar exactament ${meta === 1000 ? '1 quilòmetre' : '2 quilòmetres'}. ${formatIntrusosText(c)} Quants metres ens falten?`,
-            gl: `${capFirst(c.lugar)} comprobamos ${c.medidaCtx}: levamos ${formatEsNumber(finalHechos)} metros e queremos completar exactamente ${meta === 1000 ? '1 quilómetro' : '2 quilómetros'}. ${formatIntrusosText(c)} Cantos metros nos faltan?`,
+            es: `${pickPlaceIntro(c, slot, locale)} comprobamos ${c.medidaCtx}: llevamos ${formatEsNumber(finalHechos)} metros y queremos completar exactamente ${meta === 1000 ? '1 kilómetro' : '2 kilómetros'}. ${formatIntrusosVaried(c, slot)} ¿Cuántos metros nos faltan?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.medidaCtx} egiaztatzen ari gara: ${formatEsNumber(finalHechos)} metro egin ditugu eta zehazki ${meta === 1000 ? 'kilometro 1' : '2 kilometro'} osatu nahi dugu. ${formatIntrusosVaried(c, slot)} Zenbat metro falta zaizkigu?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} comprovem ${c.medidaCtx}: portem ${formatEsNumber(finalHechos)} metres i volem completar exactament ${meta === 1000 ? '1 quilòmetre' : '2 quilòmetres'}. ${formatIntrusosVaried(c, slot)} Quants metres ens falten?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} comprobamos ${c.medidaCtx}: levamos ${formatEsNumber(finalHechos)} metros e queremos completar exactamente ${meta === 1000 ? '1 quilómetro' : '2 quilómetros'}. ${formatIntrusosVaried(c, slot)} Cantos metros nos faltan?`,
           },
           locale
         ),
@@ -511,7 +527,7 @@ export function makeGrade4IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g4_medida_km', `g4_m${mision.numero}_s${slot}_km_${finalHechos}_${meta}`, p, { kind: 'medida_equivalencia', valIzq: meta === 1000 ? '1 km' : '2 km', valDer: `${formatEsNumber(meta)} m`, etiqueta: 'km → m' }, 2, locale);
+      return buildIdealChallenge('g4_medida_km', `g4_m${mision.numero}_s${slot}_km_${finalHechos}_${meta}`, p, { kind: 'medida_equivalencia', valIzq: `${meta === 1000 ? '1 km' : '2 km'} − ${formatEsNumber(finalHechos)} m`, valDer: `${falta} m`, etiqueta: '1 km = 1.000 m' }, 2, locale);
     }
 
     default: {
@@ -524,10 +540,10 @@ export function makeGrade4IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, el grupo de ${nombre} tiene ${objCountLabel(hay, c, locale)}, que son algunos menos que el grupo de ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} tiene ${nombre2}?`,
-            eu: `${capFirst(c.lugar)}, ${euGen(nombre)} taldeak ${objCountLabel(hay, c, locale)} ditu, ${euGen(nombre2)} taldeak baino gutxiago. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ditu ${euErg(nombre2)}?`,
-            ca: `${capFirst(c.lugar)}, el grup ${formatCatalanDe(nombre)} té ${objCountLabel(hay, c, locale)}, que són alguns menys que el grup ${formatCatalanDe(nombre2)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} té ${nombre2}?`,
-            gl: `${capFirst(c.lugar)}, o grupo de ${nombre} ten ${objCountLabel(hay, c, locale)}, que son algúns menos ca o grupo de ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ten ${nombre2}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} el grupo de ${nombre} tiene ${objCountLabel(hay, c, locale)}, que son algunos menos que el grupo de ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} tiene ${nombre2}?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euGen(nombre)} taldeak ${objCountLabel(hay, c, locale)} ditu, ${euGen(nombre2)} taldeak baino gutxiago. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ditu ${euErg(nombre2)}?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} el grup ${formatCatalanDe(nombre)} té ${objCountLabel(hay, c, locale)}, que són alguns menys que el grup ${formatCatalanDe(nombre2)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} té ${nombre2}?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} o grupo de ${nombre} ten ${objCountLabel(hay, c, locale)}, que son algúns menos ca o grupo de ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ten ${nombre2}?`,
           },
           locale
         ),
@@ -618,10 +634,10 @@ export function makeGrade5IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} compra ${cant} lotes de ${c.itemA} a ${formatEsDecimal(precio, 2)} € cada uno y también ${c.itemB} por ${formatEsDecimal(extra, 2)} €. Paga con ${billete} €. ${formatIntrusosText(c)} ¿Cuánto dinero le devuelven?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${c.itemA} egiteko ${cant} sorta erosi ditu, bakoitza ${formatEsDecimal(precio, 2)} €-an, eta ${c.itemB} ere bai ${formatEsDecimal(extra, 2)} €-an. ${billete} €-rekin ordaindu du. ${formatIntrusosText(c)} Zenbat itzuli diote?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} compra ${cant} lots de ${c.itemA} a ${formatEsDecimal(precio, 2)} € cadascun i també ${c.itemB} per ${formatEsDecimal(extra, 2)} €. Paga amb ${billete} €. ${formatIntrusosText(c)} Quants diners li tornen?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} compra ${cant} lotes de ${c.itemA} a ${formatEsDecimal(precio, 2)} € cada un e tamén ${c.itemB} por ${formatEsDecimal(extra, 2)} €. Paga con ${billete} €. ${formatIntrusosText(c)} Cantos cartos lle devolven?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${cant} lotes de ${c.itemA} a ${formatEsDecimal(precio, 2)} € cada uno y también ${c.itemB} por ${formatEsDecimal(extra, 2)} €. Paga con ${billete} €. ${formatIntrusosVaried(c, slot)} ¿Cuánto dinero le devuelven?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${c.itemA} egiteko ${cant} sorta erosi ditu, bakoitza ${formatEsDecimal(precio, 2)} €-an, eta ${c.itemB} ere bai ${formatEsDecimal(extra, 2)} €-an. ${billete} €-rekin ordaindu du. ${formatIntrusosVaried(c, slot)} Zenbat itzuli diote?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${cant} lots de ${c.itemA} a ${formatEsDecimal(precio, 2)} € cadascun i també ${c.itemB} per ${formatEsDecimal(extra, 2)} €. Paga amb ${billete} €. ${formatIntrusosVaried(c, slot)} Quants diners li tornen?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${cant} lotes de ${c.itemA} a ${formatEsDecimal(precio, 2)} € cada un e tamén ${c.itemB} por ${formatEsDecimal(extra, 2)} €. Paga con ${billete} €. ${formatIntrusosVaried(c, slot)} Cantos cartos lle devolven?`,
           },
           locale
         ),
@@ -686,10 +702,10 @@ export function makeGrade5IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, el equipamiento de ${c.itemA} cuesta ${basePrecio} €, pero hoy tiene un descuento del ${pct}%. ${formatIntrusosText(c, true)} ¿Cuál es el precio final tras aplicar el descuento?`,
-            eu: `${capFirst(c.lugar)}, ${c.itemA} prestatzeko materialak ${basePrecio} € balio du, baina gaur %${pct}eko deskontua du. ${formatIntrusosText(c, true)} Zein da azken prezioa deskontua aplikatu ondoren?`,
-            ca: `${capFirst(c.lugar)}, l’equipament de ${c.itemA} costa ${basePrecio} €, però avui té un descompte del ${pct}%. ${formatIntrusosText(c, true)} Quin és el preu final després d’aplicar el descompte?`,
-            gl: `${capFirst(c.lugar)}, o equipamento de ${c.itemA} custa ${basePrecio} €, pero hoxe ten un desconto do ${pct}%. ${formatIntrusosText(c, true)} Cal é o prezo final tras aplicar o desconto?`,
+            es: `${pickPlaceIntro(c, slot, locale)} el equipamiento de ${c.itemA} cuesta ${basePrecio} €, pero hoy tiene un descuento del ${pct}%. ${formatIntrusosVaried(c, slot, true)} ¿Cuál es el precio final tras aplicar el descuento?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.itemA} prestatzeko materialak ${basePrecio} € balio du, baina gaur %${pct}eko deskontua du. ${formatIntrusosVaried(c, slot, true)} Zein da azken prezioa deskontua aplikatu ondoren?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} l’equipament de ${c.itemA} costa ${basePrecio} €, però avui té un descompte del ${pct}%. ${formatIntrusosVaried(c, slot, true)} Quin és el preu final després d’aplicar el descompte?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} o equipamento de ${c.itemA} custa ${basePrecio} €, pero hoxe ten un desconto do ${pct}%. ${formatIntrusosVaried(c, slot, true)} Cal é o prezo final tras aplicar o desconto?`,
           },
           locale
         ),
@@ -744,10 +760,10 @@ export function makeGrade5IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} tenemos ${objCountLabel(total, c, locale)} y ya hemos utilizado ${num}/${den} del total. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} quedan todavía disponibles?`,
-            eu: `${capFirst(c.lugar)} ${objCountLabel(total, c, locale)} ditugu eta guztizkoaren ${num}/${den} erabili dugu dagoeneko. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} geratzen dira oraindik libre?`,
-            ca: `${capFirst(c.lugar)} tenim ${objCountLabel(total, c, locale)} i ja n’hem utilitzat ${num}/${den} del total. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} queden encara disponibles?`,
-            gl: `${capFirst(c.lugar)} temos ${objCountLabel(total, c, locale)} e xa utilizamos ${num}/${den} do total. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} quedan aínda dispoñibles?`,
+            es: `${pickPlaceIntro(c, slot, locale)} tenemos ${objCountLabel(total, c, locale)} y ya hemos utilizado ${num}/${den} del total. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} quedan todavía disponibles?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${objCountLabel(total, c, locale)} ditugu eta guztizkoaren ${num}/${den} erabili dugu dagoeneko. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} geratzen dira oraindik libre?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} tenim ${objCountLabel(total, c, locale)} i ja n’hem utilitzat ${num}/${den} del total. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} queden encara disponibles?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} temos ${objCountLabel(total, c, locale)} e xa utilizamos ${num}/${den} do total. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} quedan aínda dispoñibles?`,
           },
           locale
         ),
@@ -786,7 +802,7 @@ export function makeGrade5IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'palabra_clave',
       };
-      return buildIdealChallenge('g5_frac_comp', `g5_m${mision.numero}_s${slot}_fc_${total}_${num}_${den}`, p, { kind: 'fraccion', numerador: den - num, denominador: den }, 2, locale);
+      return buildIdealChallenge('g5_frac_comp', `g5_m${mision.numero}_s${slot}_fc_${total}_${num}_${den}`, p, { kind: 'fraccion', numerador: num, denominador: den, etiqueta: `${num}/${den} · ?/${den}` }, 2, locale);
     }
 
     case 3: {
@@ -801,10 +817,10 @@ export function makeGrade5IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${contCountLabel(cant1, c, locale)} completos contienen exactamente ${objCountLabel(coste1, c, locale)}. ${formatIntrusosText(c)} Si todos son iguales, ${howManyPlural(c, locale)} habrá en ${contCountLabel(cant2, c, locale)}?`,
-            eu: `${capFirst(c.lugar)}, ${contCountLabel(cant1, c, locale)} osotan ${objCountLabel(coste1, c, locale)} daude zehazki. ${formatIntrusosText(c)} Denak berdinak badira, ${howManyPlural(c, locale)} egongo dira ${contCountLabel(cant2, c, locale)}tan?`,
-            ca: `${capFirst(c.lugar)}, ${contCountLabel(cant1, c, locale)} complets contenen exactament ${objCountLabel(coste1, c, locale)}. ${formatIntrusosText(c)} Si tots són iguals, ${howManyPlural(c, locale)} hi haurà en ${contCountLabel(cant2, c, locale)}?`,
-            gl: `${capFirst(c.lugar)}, ${contCountLabel(cant1, c, locale)} completos conteñen exactamente ${objCountLabel(coste1, c, locale)}. ${formatIntrusosText(c)} Se todos son iguais, ${howManyPlural(c, locale)} haberá en ${contCountLabel(cant2, c, locale)}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${contCountLabel(cant1, c, locale)} completos contienen exactamente ${objCountLabel(coste1, c, locale)}. ${formatIntrusosVaried(c, slot)} Si todos son iguales, ${howManyPlural(c, locale)} habrá en ${contCountLabel(cant2, c, locale)}?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${contCountLabel(cant1, c, locale)} osotan ${objCountLabel(coste1, c, locale)} daude zehazki. ${formatIntrusosVaried(c, slot)} Denak berdinak badira, ${howManyPlural(c, locale)} egongo dira ${contCountLabel(cant2, c, locale)}tan?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${contCountLabel(cant1, c, locale)} complets contenen exactament ${objCountLabel(coste1, c, locale)}. ${formatIntrusosVaried(c, slot)} Si tots són iguals, ${howManyPlural(c, locale)} hi haurà en ${contCountLabel(cant2, c, locale)}?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${contCountLabel(cant1, c, locale)} completos conteñen exactamente ${objCountLabel(coste1, c, locale)}. ${formatIntrusosVaried(c, slot)} Se todos son iguais, ${howManyPlural(c, locale)} haberá en ${contCountLabel(cant2, c, locale)}?`,
           },
           locale
         ),
@@ -861,10 +877,10 @@ export function makeGrade5IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} diseñamos un panel triangular para ${c.medidaCtx} con ${baseM} cm de base y ${alturaM} cm de altura. ${formatIntrusosText(c)} ¿Cuántos cm² de área tiene el triángulo?`,
-            eu: `${capFirst(c.lugar)} ${euRako(c.medidaCtx)} panel triangeluar bat diseinatu dugu: oinarria ${baseM} cm eta altuera ${alturaM} cm. ${formatIntrusosText(c)} Zenbat cm²-ko azalera du triangeluak?`,
-            ca: `${capFirst(c.lugar)} dissenyem un panell triangular ${caPerA(c.medidaCtx)} amb ${baseM} cm de base i ${alturaM} cm d’altura. ${formatIntrusosText(c)} Quants cm² d’àrea té el triangle?`,
-            gl: `${capFirst(c.lugar)} deseñamos un panel triangular para ${c.medidaCtx} con ${baseM} cm de base e ${alturaM} cm de altura. ${formatIntrusosText(c)} Cantos cm² de área ten o triángulo?`,
+            es: `${pickPlaceIntro(c, slot, locale)} diseñamos un panel triangular para ${c.medidaCtx} con ${baseM} cm de base y ${alturaM} cm de altura. ${formatIntrusosVaried(c, slot)} ¿Cuántos cm² de área tiene el triángulo?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euRako(c.medidaCtx)} panel triangeluar bat diseinatu dugu: oinarria ${baseM} cm eta altuera ${alturaM} cm. ${formatIntrusosVaried(c, slot)} Zenbat cm²-ko azalera du triangeluak?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} dissenyem un panell triangular ${caPerA(c.medidaCtx)} amb ${baseM} cm de base i ${alturaM} cm d’altura. ${formatIntrusosVaried(c, slot)} Quants cm² d’àrea té el triangle?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} deseñamos un panel triangular para ${c.medidaCtx} con ${baseM} cm de base e ${alturaM} cm de altura. ${formatIntrusosVaried(c, slot)} Cantos cm² de área ten o triángulo?`,
           },
           locale
         ),
@@ -903,7 +919,7 @@ export function makeGrade5IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g5_area_triangulo', `g5_m${mision.numero}_s${slot}_tri_${baseM}_${alturaM}`, p, { kind: 'geometria_grid', base: baseM, altura: alturaM, unidad: 'cm' }, 2, locale);
+      return buildIdealChallenge('g5_area_triangulo', `g5_m${mision.numero}_s${slot}_tri_${baseM}_${alturaM}`, p, { kind: 'geometria_grid', base: baseM, altura: alturaM, unidad: 'cm', figura: 'triangulo' }, 2, locale);
     }
 
     case 5: {
@@ -917,10 +933,10 @@ export function makeGrade5IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} medimos ${c.medidaCtx}: tenemos un recipiente con ${formatEsDecimal(litros, 1)} litros y llenamos botellas de ${envaseMl} mL. ${formatIntrusosText(c)} ¿Cuántas botellas completas podemos llenar?`,
-            eu: `${capFirst(c.lugar)} ${c.medidaCtx} neurtzen dugu: ${formatEsDecimal(litros, 1)} litroko ontzi bat dugu eta ${envaseMl} mL-ko botilak betetzen ditugu. ${formatIntrusosText(c)} Zenbat botila oso bete ditzakegu?`,
-            ca: `${capFirst(c.lugar)} mesurem ${c.medidaCtx}: tenim un recipient amb ${formatEsDecimal(litros, 1)} litres i omplim ampolles de ${envaseMl} mL. ${formatIntrusosText(c)} Quantes ampolles completes podem omplir?`,
-            gl: `${capFirst(c.lugar)} medimos ${c.medidaCtx}: temos un recipiente con ${formatEsDecimal(litros, 1)} litros e enchemos botellas de ${envaseMl} mL. ${formatIntrusosText(c)} Cantas botellas completas podemos encher?`,
+            es: `${pickPlaceIntro(c, slot, locale)} medimos ${c.medidaCtx}: tenemos un recipiente con ${formatEsDecimal(litros, 1)} litros y llenamos botellas de ${envaseMl} mL. ${formatIntrusosVaried(c, slot)} ¿Cuántas botellas completas podemos llenar?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.medidaCtx} neurtzen dugu: ${formatEsDecimal(litros, 1)} litroko ontzi bat dugu eta ${envaseMl} mL-ko botilak betetzen ditugu. ${formatIntrusosVaried(c, slot)} Zenbat botila oso bete ditzakegu?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} mesurem ${c.medidaCtx}: tenim un recipient amb ${formatEsDecimal(litros, 1)} litres i omplim ampolles de ${envaseMl} mL. ${formatIntrusosVaried(c, slot)} Quantes ampolles completes podem omplir?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} medimos ${c.medidaCtx}: temos un recipiente con ${formatEsDecimal(litros, 1)} litros e enchemos botellas de ${envaseMl} mL. ${formatIntrusosVaried(c, slot)} Cantas botellas completas podemos encher?`,
           },
           locale
         ),
@@ -987,10 +1003,10 @@ export function makeGrade5IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, la meta de ${c.medidaCtx} es ${meta} km. En la primera parte cubrimos ${formatEsDecimal(e1, 2)} km y en la segunda ${formatEsDecimal(e2, 2)} km. ${formatIntrusosText(c)} ¿Cuántos kilómetros faltan para llegar a la meta?`,
-            eu: `${capFirst(c.lugar)}, ${c.medidaCtx} helburua ${meta} km da. Lehen zatian ${formatEsDecimal(e1, 2)} km eta bigarrenean ${formatEsDecimal(e2, 2)} km egin ditugu. ${formatIntrusosText(c)} Zenbat kilometro falta dira helburura iristeko?`,
-            ca: `${capFirst(c.lugar)}, la meta de ${c.medidaCtx} és ${meta} km. En la primera part cobrim ${formatEsDecimal(e1, 2)} km i en la segona ${formatEsDecimal(e2, 2)} km. ${formatIntrusosText(c)} Quants quilòmetres falten per arribar a la meta?`,
-            gl: `${capFirst(c.lugar)}, a meta de ${c.medidaCtx} é ${meta} km. Na primeira parte cubrimos ${formatEsDecimal(e1, 2)} km e na segunda ${formatEsDecimal(e2, 2)} km. ${formatIntrusosText(c)} Cantos quilómetros faltan para chegar á meta?`,
+            es: `${pickPlaceIntro(c, slot, locale)} la meta de ${c.medidaCtx} es ${meta} km. En la primera parte cubrimos ${formatEsDecimal(e1, 2)} km y en la segunda ${formatEsDecimal(e2, 2)} km. ${formatIntrusosVaried(c, slot)} ¿Cuántos kilómetros faltan para llegar a la meta?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.medidaCtx} helburua ${meta} km da. Lehen zatian ${formatEsDecimal(e1, 2)} km eta bigarrenean ${formatEsDecimal(e2, 2)} km egin ditugu. ${formatIntrusosVaried(c, slot)} Zenbat kilometro falta dira helburura iristeko?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} la meta de ${c.medidaCtx} és ${meta} km. En la primera part cobrim ${formatEsDecimal(e1, 2)} km i en la segona ${formatEsDecimal(e2, 2)} km. ${formatIntrusosVaried(c, slot)} Quants quilòmetres falten per arribar a la meta?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} a meta de ${c.medidaCtx} é ${meta} km. Na primeira parte cubrimos ${formatEsDecimal(e1, 2)} km e na segunda ${formatEsDecimal(e2, 2)} km. ${formatIntrusosVaried(c, slot)} Cantos quilómetros faltan para chegar á meta?`,
           },
           locale
         ),
@@ -1037,7 +1053,16 @@ export function makeGrade5IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'canjes',
       };
-      return buildIdealChallenge('g5_recta_dec', `g5_m${mision.numero}_s${slot}_rd_${hecho}_${meta}`, p, { kind: 'recta_salto', inicio: Math.round(hecho), salto: Math.round(falta), op: 'suma' }, 2, locale);
+      return buildIdealChallenge('g5_recta_dec', `g5_m${mision.numero}_s${slot}_rd_${hecho}_${meta}`, p, {
+        kind: 'recta_salto',
+        inicio: hecho,
+        salto: falta,
+        op: 'suma',
+        ocultar: 'salto',
+        etiquetaInicio: `${formatEsDecimal(hecho, 2)} km`,
+        etiquetaSalto: '+ ? km',
+        etiquetaFin: `${meta},00 km`,
+      }, 2, locale);
     }
 
     default: {
@@ -1050,10 +1075,10 @@ export function makeGrade5IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${c.itemA} costaba ${basePrecio} €, pero hoy aplicaron un descuento especial de temporada. ${formatIntrusosText(c)} ¿Cuánto cuesta ahora con el descuento?`,
-            eu: `${capFirst(c.lugar)}, ${c.itemA} lehen ${basePrecio} € balio zuen, baina gaur denboraldiko deskontu berezia jarri diote. ${formatIntrusosText(c)} Zenbat balio du orain deskontuarekin?`,
-            ca: `${capFirst(c.lugar)}, ${c.itemA} costava ${basePrecio} €, però avui hi han aplicat un descompte especial de temporada. ${formatIntrusosText(c)} Quant costa ara amb el descompte?`,
-            gl: `${capFirst(c.lugar)}, ${c.itemA} custaba ${basePrecio} €, pero hoxe aplicaron un desconto especial de tempada. ${formatIntrusosText(c)} Canto custa agora co desconto?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${c.itemA} costaba ${basePrecio} €, pero hoy aplicaron un descuento especial de temporada. ${formatIntrusosVaried(c, slot)} ¿Cuánto cuesta ahora con el descuento?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.itemA} lehen ${basePrecio} € balio zuen, baina gaur denboraldiko deskontu berezia jarri diote. ${formatIntrusosVaried(c, slot)} Zenbat balio du orain deskontuarekin?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${c.itemA} costava ${basePrecio} €, però avui hi han aplicat un descompte especial de temporada. ${formatIntrusosVaried(c, slot)} Quant costa ara amb el descompte?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${c.itemA} custaba ${basePrecio} €, pero hoxe aplicaron un desconto especial de tempada. ${formatIntrusosVaried(c, slot)} Canto custa agora co desconto?`,
           },
           locale
         ),
@@ -1154,10 +1179,10 @@ export function makeGrade6IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, el lote de ${c.itemA} marca ${basePrecio} €. Primero aplican un ${descPct}% de descuento y al importe resultante le suman un ${ivaPct}% de tasa. ${formatIntrusosText(c, true)} ¿Cuál es el precio final?`,
-            eu: `${capFirst(c.lugar)}, ${c.itemA} sortak ${basePrecio} € markatzen du. Lehenik %${descPct}eko deskontua aplikatzen diote eta ondoriozko kopuruari %${ivaPct}eko tasa gehitzen zaio. ${formatIntrusosText(c, true)} Zein da azken prezioa?`,
-            ca: `${capFirst(c.lugar)}, el lot de ${c.itemA} marca ${basePrecio} €. Primer hi apliquen un ${descPct}% de descompte i a l’import resultant li sumen un ${ivaPct}% de taxa. ${formatIntrusosText(c, true)} Quin és el preu final?`,
-            gl: `${capFirst(c.lugar)}, o lote de ${c.itemA} marca ${basePrecio} €. Primeiro aplican un ${descPct}% de desconto e ao importe resultante súmanlle un ${ivaPct}% de taxa. ${formatIntrusosText(c, true)} Cal é o prezo final?`,
+            es: `${pickPlaceIntro(c, slot, locale)} el lote de ${c.itemA} marca ${basePrecio} €. Primero aplican un ${descPct}% de descuento y al importe resultante le suman un ${ivaPct}% de tasa. ${formatIntrusosVaried(c, slot, true)} ¿Cuál es el precio final?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.itemA} sortak ${basePrecio} € markatzen du. Lehenik %${descPct}eko deskontua aplikatzen diote eta ondoriozko kopuruari %${ivaPct}eko tasa gehitzen zaio. ${formatIntrusosVaried(c, slot, true)} Zein da azken prezioa?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} el lot de ${c.itemA} marca ${basePrecio} €. Primer hi apliquen un ${descPct}% de descompte i a l’import resultant li sumen un ${ivaPct}% de taxa. ${formatIntrusosVaried(c, slot, true)} Quin és el preu final?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} o lote de ${c.itemA} marca ${basePrecio} €. Primeiro aplican un ${descPct}% de desconto e ao importe resultante súmanlle un ${ivaPct}% de taxa. ${formatIntrusosVaried(c, slot, true)} Cal é o prezo final?`,
           },
           locale
         ),
@@ -1224,10 +1249,10 @@ export function makeGrade6IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} disponemos de ${objCountLabel(total, c, locale)}. Dedicamos 1/3 a ${c.itemA} y 1/4 a ${c.itemB}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} quedan libres sin asignar?`,
-            eu: `${capFirst(c.lugar)} ${objCountLabel(total, c, locale)} ditugu. 1/3 ${euRako(c.itemA)} eta 1/4 ${euRako(c.itemB)} erabili ditugu. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} geratzen dira esleitu gabe?`,
-            ca: `${capFirst(c.lugar)} disposem de ${objCountLabel(total, c, locale)}. Dediquem 1/3 a ${c.itemA} i 1/4 a ${c.itemB}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} queden lliures sense assignar?`,
-            gl: `${capFirst(c.lugar)} dispoñemos de ${objCountLabel(total, c, locale)}. Dedicamos 1/3 a ${c.itemA} e 1/4 a ${c.itemB}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} quedan libres sen asignar?`,
+            es: `${pickPlaceIntro(c, slot, locale)} disponemos de ${objCountLabel(total, c, locale)}. Dedicamos 1/3 a ${c.itemA} y 1/4 a ${c.itemB}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} quedan libres sin asignar?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${objCountLabel(total, c, locale)} ditugu. 1/3 ${euRako(c.itemA)} eta 1/4 ${euRako(c.itemB)} erabili ditugu. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} geratzen dira esleitu gabe?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} disposem de ${objCountLabel(total, c, locale)}. Dediquem 1/3 a ${c.itemA} i 1/4 a ${c.itemB}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} queden lliures sense assignar?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} dispoñemos de ${objCountLabel(total, c, locale)}. Dedicamos 1/3 a ${c.itemA} e 1/4 a ${c.itemB}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} quedan libres sen asignar?`,
           },
           locale
         ),
@@ -1266,7 +1291,13 @@ export function makeGrade6IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'estimacion',
       };
-      return buildIdealChallenge('g6_frac_resto', `g6_m${mision.numero}_s${slot}_fr_${total}`, p, { kind: 'fraccion', numerador: 5, denominador: 12 }, 2, locale);
+      return buildIdealChallenge('g6_frac_resto', `g6_m${mision.numero}_s${slot}_fr_${total}`, p, {
+        kind: 'fraccion',
+        numerador: 7,
+        denominador: 12,
+        ocultarEtiquetas: true,
+        etiqueta: '1/3 + 1/4 → ?/12',
+      }, 2, locale);
     }
 
     case 2: {
@@ -1279,10 +1310,10 @@ export function makeGrade6IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} revisamos el plano de ${c.medidaCtx} a escala 1:${escala}. Un tramo mide ${planoCm} cm en el papel. ${formatIntrusosText(c)} ¿Cuántos metros mide en la realidad?`,
-            eu: `${capFirst(c.lugar)} ${c.medidaCtx} planoan 1:${escala} eskalan begiratzen dugu. Zati batek ${planoCm} cm neurtzen du paperean. ${formatIntrusosText(c)} Zenbat metro neurtzen du errealitatean?`,
-            ca: `${capFirst(c.lugar)} revisem el plànol de ${c.medidaCtx} a escala 1:${escala}. Un tram mesura ${planoCm} cm al paper. ${formatIntrusosText(c)} Quants metres mesura a la realitat?`,
-            gl: `${capFirst(c.lugar)} revisamos o plano de ${c.medidaCtx} a escala 1:${escala}. Un tramo mide ${planoCm} cm no papel. ${formatIntrusosText(c)} Cantos metros mide na realidade?`,
+            es: `${pickPlaceIntro(c, slot, locale)} revisamos el plano de ${c.medidaCtx} a escala 1:${escala}. Un tramo mide ${planoCm} cm en el papel. ${formatIntrusosVaried(c, slot)} ¿Cuántos metros mide en la realidad?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.medidaCtx} planoan 1:${escala} eskalan begiratzen dugu. Zati batek ${planoCm} cm neurtzen du paperean. ${formatIntrusosVaried(c, slot)} Zenbat metro neurtzen du errealitatean?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} revisem el plànol de ${c.medidaCtx} a escala 1:${escala}. Un tram mesura ${planoCm} cm al paper. ${formatIntrusosVaried(c, slot)} Quants metres mesura a la realitat?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} revisamos o plano de ${c.medidaCtx} a escala 1:${escala}. Un tramo mide ${planoCm} cm no papel. ${formatIntrusosVaried(c, slot)} Cantos metros mide na realidade?`,
           },
           locale
         ),
@@ -1329,7 +1360,7 @@ export function makeGrade6IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g6_escala', `g6_m${mision.numero}_s${slot}_esc_${planoCm}_${escala}`, p, { kind: 'medida_equivalencia', valIzq: `${planoCm * escala} cm`, valDer: `${realM} m`, etiqueta: `1:${escala}` }, 2, locale);
+      return buildIdealChallenge('g6_escala', `g6_m${mision.numero}_s${slot}_esc_${planoCm}_${escala}`, p, { kind: 'medida_equivalencia', valIzq: `${planoCm} cm × ${escala}`, valDer: `${realM} m`, etiqueta: `1:${escala} (÷ 100)` }, 2, locale);
     }
 
     case 3: {
@@ -1351,10 +1382,10 @@ export function makeGrade6IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, a las ${startStr} salen a la vez el turno A con salidas cada ${intA} minutos y el turno B con salidas cada ${intB} minutos. ${formatIntrusosText(c)} ¿Dentro de cuántos minutos volverán a coincidir exactamente juntos?`,
-            eu: `${capFirst(c.lugar)}, ${startStr}ean aldi berean abiatzen dira ${intA} minuturo ateratzen den A txanda eta ${intB} minuturo ateratzen den B txanda. ${formatIntrusosText(c)} Zenbat minutu barru elkartuko dira berriro?`,
-            ca: `${capFirst(c.lugar)}, a les ${startStr} surten alhora el torn A que passa cada ${intA} minuts i el torn B que passa cada ${intB} minuts. ${formatIntrusosText(c)} D’aquí a quants minuts tornaran a coincidir exactament junts?`,
-            gl: `${capFirst(c.lugar)}, ás ${startStr} saen á vez a quenda A que sae cada ${intA} minutos e a quenda B que sae cada ${intB} minutos. ${formatIntrusosText(c)} Dentro de cantos minutos volverán coincidir exactamente xuntos?`,
+            es: `${pickPlaceIntro(c, slot, locale)} a las ${startStr} salen a la vez el turno A con salidas cada ${intA} minutos y el turno B con salidas cada ${intB} minutos. ${formatIntrusosVaried(c, slot)} ¿Dentro de cuántos minutos volverán a coincidir exactamente juntos?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${startStr}ean aldi berean abiatzen dira ${intA} minuturo ateratzen den A txanda eta ${intB} minuturo ateratzen den B txanda. ${formatIntrusosVaried(c, slot)} Zenbat minutu barru elkartuko dira berriro?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} a les ${startStr} surten alhora el torn A que passa cada ${intA} minuts i el torn B que passa cada ${intB} minuts. ${formatIntrusosVaried(c, slot)} D’aquí a quants minuts tornaran a coincidir exactament junts?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ás ${startStr} saen á vez a quenda A que sae cada ${intA} minutos e a quenda B que sae cada ${intB} minutos. ${formatIntrusosVaried(c, slot)} Dentro de cantos minutos volverán coincidir exactamente xuntos?`,
           },
           locale
         ),
@@ -1397,7 +1428,13 @@ export function makeGrade6IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g6_mcm_horario', `g6_m${mision.numero}_s${slot}_mcm_${intA}_${intB}`, p, { kind: 'reloj', hora: Math.floor(endTot / 60) % 12 || 12, minuto: endTot % 60, textoHora: endStr }, 2, locale);
+      return buildIdealChallenge('g6_mcm_horario', `g6_m${mision.numero}_s${slot}_mcm_${intA}_${intB}`, p, {
+        kind: 'reloj',
+        hora: Math.floor(startTot / 60) % 12 || 12,
+        minuto: startTot % 60,
+        textoHora: `${mcm} min (${endStr})`,
+        etiquetaPista: `${startStr} + m.c.m.(${intA}, ${intB})`,
+      }, 2, locale);
     }
 
     case 4: {
@@ -1411,10 +1448,10 @@ export function makeGrade6IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} tenemos un módulo prismático para ${c.medidaCtx} que mide ${largo} dm de largo, ${ancho} dm de ancho y ${alto} dm de alto. ${formatIntrusosText(c)} ¿Cuál es su volumen en decímetros cúbicos, es decir, en litros?`,
-            eu: `${capFirst(c.lugar)} ${euRako(c.medidaCtx)} modulu prismatiko bat dugu: ${largo} dm luze, ${ancho} dm zabal eta ${alto} dm altu. ${formatIntrusosText(c)} Zein da bere bolumena dezimetro kubikotan, hau da, litrotan?`,
-            ca: `${capFirst(c.lugar)} tenim un mòdul prismàtic ${caPerA(c.medidaCtx)} que mesura ${largo} dm de llarg, ${ancho} dm d’ample i ${alto} dm d’alt. ${formatIntrusosText(c)} Quin és el seu volum en decímetres cúbics, és a dir, en litres?`,
-            gl: `${capFirst(c.lugar)} temos un módulo prismático para ${c.medidaCtx} que mide ${largo} dm de longo, ${ancho} dm de ancho e ${alto} dm de alto. ${formatIntrusosText(c)} Cal é o seu volume en decímetros cúbicos, é dicir, en litros?`,
+            es: `${pickPlaceIntro(c, slot, locale)} tenemos un módulo prismático para ${c.medidaCtx} que mide ${largo} dm de largo, ${ancho} dm de ancho y ${alto} dm de alto. ${formatIntrusosVaried(c, slot)} ¿Cuál es su volumen en decímetros cúbicos, es decir, en litros?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euRako(c.medidaCtx)} modulu prismatiko bat dugu: ${largo} dm luze, ${ancho} dm zabal eta ${alto} dm altu. ${formatIntrusosVaried(c, slot)} Zein da bere bolumena dezimetro kubikotan, hau da, litrotan?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} tenim un mòdul prismàtic ${caPerA(c.medidaCtx)} que mesura ${largo} dm de llarg, ${ancho} dm d’ample i ${alto} dm d’alt. ${formatIntrusosVaried(c, slot)} Quin és el seu volum en decímetres cúbics, és a dir, en litres?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} temos un módulo prismático para ${c.medidaCtx} que mide ${largo} dm de longo, ${ancho} dm de ancho e ${alto} dm de alto. ${formatIntrusosVaried(c, slot)} Cal é o seu volume en decímetros cúbicos, é dicir, en litros?`,
           },
           locale
         ),
@@ -1458,7 +1495,7 @@ export function makeGrade6IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g6_volumen', `g6_m${mision.numero}_s${slot}_vol_${largo}_${ancho}_${alto}`, p, { kind: 'geometria_grid', base: largo, altura: ancho, unidad: 'dm' }, 2, locale);
+      return buildIdealChallenge('g6_volumen', `g6_m${mision.numero}_s${slot}_vol_${largo}_${ancho}_${alto}`, p, { kind: 'geometria_grid', base: largo, altura: ancho, fondo: alto, figura: 'prisma', unidad: 'dm' }, 2, locale);
     }
 
     case 5: {
@@ -1475,10 +1512,10 @@ export function makeGrade6IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, en las tres primeras rondas de ${c.itemA} logramos ${r1}, ${r2} y ${r3} ${c.objPlural}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} debemos conseguir en la 4.ª ronda para alcanzar una media exacta de ${mediaObj}?`,
-            eu: `${capFirst(c.lugar)}, ${c.itemA} egiteko lehen hiru txandetan ${r1}, ${r2} eta ${r3} ${c.objEuStem} lortu ditugu. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} lortu behar ditugu 4. txandan batez besteko zehatza ${mediaObj} izateko?`,
-            ca: `${capFirst(c.lugar)}, en les tres primeres rondes de ${c.itemA} vam aconseguir ${r1}, ${r2} i ${r3} ${c.objPlural}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} hem d’aconseguir a la 4a ronda per assolir una mitjana exacta de ${mediaObj}?`,
-            gl: `${capFirst(c.lugar)}, nas tres primeiras roldas de ${c.itemA} logramos ${r1}, ${r2} e ${r3} ${c.objPlural}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} debemos conseguir na 4.ª rolda para acadar unha media exacta de ${mediaObj}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} en las tres primeras rondas de ${c.itemA} logramos ${r1}, ${r2} y ${r3} ${c.objPlural}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} debemos conseguir en la 4.ª ronda para alcanzar una media exacta de ${mediaObj}?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.itemA} egiteko lehen hiru txandetan ${r1}, ${r2} eta ${r3} ${c.objEuStem} lortu ditugu. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} lortu behar ditugu 4. txandan batez besteko zehatza ${mediaObj} izateko?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} en les tres primeres rondes de ${c.itemA} vam aconseguir ${r1}, ${r2} i ${r3} ${c.objPlural}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} hem d’aconseguir a la 4a ronda per assolir una mitjana exacta de ${mediaObj}?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} nas tres primeiras roldas de ${c.itemA} logramos ${r1}, ${r2} e ${r3} ${c.objPlural}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} debemos conseguir na 4.ª rolda para acadar unha media exacta de ${mediaObj}?`,
           },
           locale
         ),
@@ -1540,10 +1577,10 @@ export function makeGrade6IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, cargamos ${contCountLabel(cajas, c, locale)} de ${formatEsDecimal(pesoUnidad, 2)} kg cada uno y ${c.itemB} de ${formatEsDecimal(extra, 2)} kg en un soporte que resiste ${safeCap} kg. ${formatIntrusosText(c)} ¿Cuántos kilogramos quedan de margen antes del límite?`,
-            eu: `${capFirst(c.lugar)}, ${contCountLabel(cajas, c, locale)}, bakoitza ${formatEsDecimal(pesoUnidad, 2)} kg-koa, eta ${formatEsDecimal(extra, 2)} kg-ko ${c.itemB} kargatu ditugu ${safeCap} kg jasaten dituen euskarrian. ${formatIntrusosText(c)} Zenbat kilogramoko tartea geratzen da mugara iritsi arte?`,
-            ca: `${capFirst(c.lugar)}, carreguem ${contCountLabel(cajas, c, locale)} de ${formatEsDecimal(pesoUnidad, 2)} kg cadascun i ${c.itemB} de ${formatEsDecimal(extra, 2)} kg en un suport que resisteix ${safeCap} kg. ${formatIntrusosText(c)} Quants quilograms queden de marge abans del límit?`,
-            gl: `${capFirst(c.lugar)}, cargamos ${contCountLabel(cajas, c, locale)} de ${formatEsDecimal(pesoUnidad, 2)} kg cada un e ${c.itemB} de ${formatEsDecimal(extra, 2)} kg nun soporte que resiste ${safeCap} kg. ${formatIntrusosText(c)} Cantos quilogramos quedan de marxe antes do límite?`,
+            es: `${pickPlaceIntro(c, slot, locale)} cargamos ${contCountLabel(cajas, c, locale)} de ${formatEsDecimal(pesoUnidad, 2)} kg cada uno y ${c.itemB} de ${formatEsDecimal(extra, 2)} kg en un soporte que resiste ${safeCap} kg. ${formatIntrusosVaried(c, slot)} ¿Cuántos kilogramos quedan de margen antes del límite?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${contCountLabel(cajas, c, locale)}, bakoitza ${formatEsDecimal(pesoUnidad, 2)} kg-koa, eta ${formatEsDecimal(extra, 2)} kg-ko ${c.itemB} kargatu ditugu ${safeCap} kg jasaten dituen euskarrian. ${formatIntrusosVaried(c, slot)} Zenbat kilogramoko tartea geratzen da mugara iritsi arte?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} carreguem ${contCountLabel(cajas, c, locale)} de ${formatEsDecimal(pesoUnidad, 2)} kg cadascun i ${c.itemB} de ${formatEsDecimal(extra, 2)} kg en un suport que resisteix ${safeCap} kg. ${formatIntrusosVaried(c, slot)} Quants quilograms queden de marge abans del límit?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} cargamos ${contCountLabel(cajas, c, locale)} de ${formatEsDecimal(pesoUnidad, 2)} kg cada un e ${c.itemB} de ${formatEsDecimal(extra, 2)} kg nun soporte que resiste ${safeCap} kg. ${formatIntrusosVaried(c, slot)} Cantos quilogramos quedan de marxe antes do límite?`,
           },
           locale
         ),
@@ -1594,7 +1631,16 @@ export function makeGrade6IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'canjes',
       };
-      return buildIdealChallenge('g6_recta_carga', `g6_m${mision.numero}_s${slot}_kg_${totalCarga}_${safeCap}`, p, { kind: 'recta_salto', inicio: Math.round(totalCarga), salto: Math.round(finalMargen), op: 'suma' }, 2, locale);
+      return buildIdealChallenge('g6_recta_carga', `g6_m${mision.numero}_s${slot}_kg_${totalCarga}_${safeCap}`, p, {
+        kind: 'recta_salto',
+        inicio: totalCarga,
+        salto: finalMargen,
+        op: 'suma',
+        ocultar: 'salto',
+        etiquetaInicio: `${formatEsDecimal(totalCarga, 2)} kg`,
+        etiquetaSalto: '+ ? kg',
+        etiquetaFin: `${safeCap},00 kg`,
+      }, 2, locale);
     }
 
     default: {
@@ -1607,10 +1653,10 @@ export function makeGrade6IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} encarga varios lotes iguales de ${c.itemA} por ${costeUnit} € cada lote. ${formatIntrusosText(c)} ¿Cuánto deberá pagar en total por todo el encargo?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${c.itemA} egiteko hainbat sorta berdin eskatu ditu, sorta bakoitza ${costeUnit} €-an. ${formatIntrusosText(c)} Zenbat ordaindu beharko du guztira eskari osoagatik?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} encarrega diversos lots iguals de ${c.itemA} per ${costeUnit} € cada lot. ${formatIntrusosText(c)} Quant haurà de pagar en total per tot l’encàrrec?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} encarga varios lotes iguais de ${c.itemA} por ${costeUnit} € cada lote. ${formatIntrusosText(c)} Canto deberá pagar en total por todo o encargo?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} encarga varios lotes iguales de ${c.itemA} por ${costeUnit} € cada lote. ${formatIntrusosVaried(c, slot)} ¿Cuánto deberá pagar en total por todo el encargo?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${c.itemA} egiteko hainbat sorta berdin eskatu ditu, sorta bakoitza ${costeUnit} €-an. ${formatIntrusosVaried(c, slot)} Zenbat ordaindu beharko du guztira eskari osoagatik?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} encarrega diversos lots iguals de ${c.itemA} per ${costeUnit} € cada lot. ${formatIntrusosVaried(c, slot)} Quant haurà de pagar en total per tot l’encàrrec?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} encarga varios lotes iguais de ${c.itemA} por ${costeUnit} € cada lote. ${formatIntrusosVaried(c, slot)} Canto deberá pagar en total por todo o encargo?`,
           },
           locale
         ),

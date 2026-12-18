@@ -223,8 +223,8 @@ export const VennDiagramCanvas: React.FC<VennDiagramCanvasProps> = ({
       : null;
 
   return (
-    <div className="space-y-1.5 sm:space-y-3">
-      <div className="relative w-full max-w-[min(680px,calc(32dvh*1.666))] sm:max-w-[680px] aspect-[5/3] mx-auto select-none">
+    <div className="w-full space-y-1.5 sm:space-y-2.5">
+      <div className="relative w-full max-w-[min(640px,calc(38dvh*1.666))] lg:max-w-[min(680px,calc((100dvh-250px)*1.666))] min-w-[240px] aspect-[5/3] mx-auto select-none">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}

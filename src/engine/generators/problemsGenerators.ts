@@ -259,7 +259,9 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
         {
           kind: 'ideal_diagram',
           esquema: 'barras_parte_todo',
-          etiquetas: { total: '50,00 €', parteA: `${formatEsDecimal(suma, 2)} €`, parteB: `${formatEsDecimal(vuelta, 2)} €` },
+          etiquetas: askVuelta
+            ? { total: '50,00 €', parteA: `${formatEsDecimal(p1, 2)} + ${formatEsDecimal(p2, 2)} €`, parteB: '? €' }
+            : { total: '? €', parteA: `${formatEsDecimal(p1, 2)} €`, parteB: `${formatEsDecimal(p2, 2)} €` },
         }
       );
     }
@@ -320,7 +322,7 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
               errorSiFalla: 'canjes',
             },
           },
-          { kind: 'ideal_diagram', esquema: 'barras_grupos_iguales', etiquetas: { total: `${butacas}`, parteA: `${porFila} / fila` } }
+          { kind: 'ideal_diagram', esquema: 'barras_grupos_iguales', etiquetas: { total: `${butacas}`, parteA: `${filas} filas`, parteB: '? / fila', gruposCount: filas } }
         );
       }
       const ans = formatTimeHHMM(endTotal);
@@ -366,7 +368,13 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
             errorSiFalla: 'unidades',
           },
         },
-        { kind: 'reloj', hora: ((Math.floor(endTotal / 60) - 1 + 12) % 12) + 1, minuto: endTotal % 60, textoHora: ans }
+        {
+          kind: 'reloj',
+          hora: ((Math.floor(startTotal / 60) - 1 + 12) % 12) + 1,
+          minuto: startTotal % 60,
+          textoHora: ans,
+          etiquetaPista: `${formatTimeHHMM(startTotal)} + ${dur} min → ?`,
+        }
       );
     }
 
@@ -424,7 +432,7 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
             errorSiFalla: 'unidades',
           },
         },
-        { kind: 'medida_equivalencia', valIzq: `${formatEsNumber(totalG)} g`, valDer: `${formatEsDecimal(totalG / 1000, 2)} kg`, etiqueta: 'g → kg' }
+        { kind: 'medida_equivalencia', valIzq: `${harinaG} g + ${azucarG} g`, valDer: `${formatEsDecimal(totalG / 1000, 2)} kg`, etiqueta: '1 kg = 1.000 g' }
       );
     }
 
@@ -481,7 +489,7 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
             errorSiFalla: 'unidades',
           },
         },
-        { kind: 'medida_equivalencia', valIzq: `${formatEsNumber(totM)} m`, valDer: `${formatEsDecimal(totM / 1000, 1)} km`, etiqueta: 'm → km' }
+        { kind: 'medida_equivalencia', valIzq: `${formatEsNumber(idaM)} m × 2`, valDer: `${formatEsDecimal(totM / 1000, 1)} km`, etiqueta: '1 km = 1.000 m' }
       );
     }
 
@@ -532,7 +540,7 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
             errorSiFalla: 'unidades',
           },
         },
-        { kind: 'geometria_grid', base: largo, altura: ancho, unidad: 'm' }
+        { kind: 'geometria_grid', base: largo, altura: ancho, unidad: 'm', esPerimetro: true }
       );
     }
 
@@ -586,7 +594,7 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
             errorSiFalla: 'estimacion',
           },
         },
-        { kind: 'fraccion', numerador: num, denominador: den }
+        { kind: 'fraccion', numerador: num, denominador: den, etiqueta: `${num}/${den} de ${total} → ?` }
       );
     }
 
@@ -640,7 +648,7 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
             errorSiFalla: 'canjes',
           },
         },
-        { kind: 'ideal_diagram', esquema: 'barras_grupos_iguales', etiquetas: { total: `${total}`, parteA: `${cajas} × ${porCaja} (+${sobran})` } }
+        { kind: 'ideal_diagram', esquema: 'barras_grupos_iguales', etiquetas: { total: `${total}`, parteA: `${porCaja} / u.`, parteB: 'Sueltos: ?' } }
       );
     }
 
@@ -775,7 +783,7 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
             errorSiFalla: 'palabra_clave',
           },
         },
-        { kind: 'ideal_diagram', esquema: 'barras_comparacion', etiquetas: { parteA: `${manzanos}`, parteB: `${mitad}`, total: '÷ 2' } }
+        { kind: 'ideal_diagram', esquema: 'barras_comparacion', etiquetas: { parteA: `${manzanos}`, parteB: '?', total: '÷ 2' } }
       );
     }
 
@@ -827,7 +835,7 @@ function makeGrade4OidoCase(mision: OidoMatematicoMision, salt: number): Generat
             errorSiFalla: 'unidades',
           },
         },
-        { kind: 'medida_equivalencia', valIzq: `${litros} L (${litros * 1000} mL)`, valDer: `${vasos} × 250 mL`, etiqueta: '1/4 L' }
+        { kind: 'medida_equivalencia', valIzq: `${litros} L (${litros * 1000} mL) ÷ 250 mL`, valDer: `${vasos}`, etiqueta: '1/4 L = 250 mL' }
       );
     }
   }
@@ -897,13 +905,87 @@ function makeOidoLevelVariant(
   }
 
   // Nivel 3: 2 pasos + dato distractor auditivo + cálculo inverso
+  const allowMultDiv = mision.curso !== '1º Primaria' && !(mision.curso === '2º Primaria' && mision.numero < 10);
+  const fmtBotes = (v: number) =>
+    pickL({ es: `${v} botes`, eu: `${formatBasqueNoun(v, 'pote')}`, ca: `${v} pots`, gl: `${v} botes` }, locale);
+
+  if (!allowMultDiv) {
+    const isGrade1 = mision.curso === '1º Primaria';
+    const cajaA = isGrade1 ? randInt(4, 9) : randInt(12, 34);
+    const cajaB = isGrade1 ? randInt(3, 8) : randInt(11, 29);
+    const sueltos = isGrade1 ? randInt(2, 6) : randInt(6, 18);
+    const total = cajaA + cajaB + sueltos;
+    const sala = randInt(2, 8);
+    const { opciones, correctaIndex } = buildUniqueNumericOptions(
+      sueltos,
+      [sueltos + 3, Math.max(1, sueltos - 2), cajaA + cajaB],
+      fmtBotes
+    );
+    return buildOidoChallenge(
+      'l3_oido_inverso_sum',
+      `l3_oido_sum_${mision.id}_${cajaA}_${cajaB}_${sueltos}`,
+      {
+        tematica: pickL(
+          { es: 'Comprensión Inversa de 2 Pasos', eu: '2 Urratseko Alderantzizko Ulermena', ca: 'Comprensió Inversa de 2 Passos', gl: 'Comprensión Inversa de 2 Pasos' },
+          locale
+        ),
+        tituloCaso: pickL(
+          { es: `Inventario en Sala ${sala}`, eu: `Inbentarioa ${sala}. gelan`, ca: `Inventari a la Sala ${sala}`, gl: `Inventario na Sala ${sala}` },
+          locale
+        ),
+        guionAudio: pickL(
+          {
+            es: `En el almacén de la sala ${sala} hay ${total} botes en total: ${cajaA} en la caja roja, ${cajaB} en la caja azul y el resto sueltos encima de la mesa.`,
+            eu: `${sala}. gelako biltegian ${formatBasqueNoun(total, 'pote')} daude guztira: ${cajaA} kaxa gorrian, ${cajaB} kaxa urdinean eta gainerakoak solte mahai gainean.`,
+            ca: `Al magatzem de la sala ${sala} hi ha ${total} pots en total: ${cajaA} a la capsa vermella, ${cajaB} a la capsa blava i la resta solts damunt la taula.`,
+            gl: `No almacén da sala ${sala} hai ${total} botes en total: ${cajaA} na caixa vermella, ${cajaB} na caixa azul e o resto soltos enriba da mesa.`,
+          },
+          locale
+        ),
+        pistasBlocNotas: pickL(
+          {
+            es: [`Total: ${total} botes`, `Caja roja: ${cajaA}`, `Caja azul: ${cajaB}`, `Sala ${sala} (distractor)`],
+            eu: [`Guztira: ${formatBasqueNoun(total, 'pote')}`, `Kaxa gorria: ${cajaA}`, `Kaxa urdina: ${cajaB}`, `${sala}. gela (distraktorea)`],
+            ca: [`Total: ${total} pots`, `Capsa vermella: ${cajaA}`, `Capsa blava: ${cajaB}`, `Sala ${sala} (distractor)`],
+            gl: [`Total: ${total} botes`, `Caixa vermella: ${cajaA}`, `Caixa azul: ${cajaB}`, `Sala ${sala} (distractor)`],
+          },
+          locale
+        ),
+        pregunta: {
+          id: nextInstanceId('oq'),
+          enunciado: pickL(
+            {
+              es: '¿Cuántos botes quedan sueltos encima de la mesa?',
+              eu: 'Zenbat pote daude solte mahai gainean?',
+              ca: 'Quants pots queden solts damunt la taula?',
+              gl: 'Cantos botes quedan soltos enriba da mesa?',
+            },
+            locale
+          ),
+          opciones,
+          correctaIndex,
+          explicacion: `${total} − (${cajaA} + ${cajaB}) = ${total} − ${cajaA + cajaB} = ${fmtBotes(sueltos)}.`,
+          errorSiFalla: 'datos_intrusos',
+        },
+      },
+      {
+        kind: 'ideal_diagram',
+        esquema: 'barras_parte_todo',
+        etiquetas: {
+          total: `${total}`,
+          parteA: `${cajaA + cajaB}`,
+          parteB: '?',
+        },
+      },
+      3
+    );
+  }
+
   const cajas = randInt(4, 7);
   const porCaja = randInt(6, 12);
   const sueltos = randInt(3, 9);
   const total = cajas * porCaja + sueltos;
   const sala = randInt(2, 8);
-  const fmtBotes = (v: number) =>
-    pickL({ es: `${v} botes`, eu: `${formatBasqueNoun(v, 'pote')}`, ca: `${v} pots`, gl: `${v} botes` }, locale);
   const { opciones, correctaIndex } = buildUniqueNumericOptions(
     porCaja,
     [porCaja + 2, Math.max(2, porCaja - 2), cajas],
@@ -956,7 +1038,16 @@ function makeOidoLevelVariant(
         errorSiFalla: 'datos_intrusos',
       },
     },
-    { kind: 'ideal_diagram', esquema: 'barras_grupos_iguales', etiquetas: { total: `${total} (${cajas * porCaja} + ${sueltos})`, parteA: `${porCaja} / box` } },
+    {
+      kind: 'ideal_diagram',
+      esquema: 'barras_grupos_iguales',
+      etiquetas: {
+        total: `${total} (− ${sueltos})`,
+        parteA: `${cajas} u.`,
+        parteB: '? / u.',
+        gruposCount: cajas,
+      },
+    },
     3
   );
 }
@@ -990,7 +1081,11 @@ export function createOidoChallengeGenerator(
               pistasBlocNotas: mision.pistasBlocNotas,
               pregunta: qBase,
             },
-            { kind: 'flash_patron', resumen: qBase.explicacion },
+            {
+              kind: 'flash_patron',
+              resumen: qBase.explicacion,
+              pista: mision.pistasBlocNotas.slice(0, 2).join(' · ') || undefined,
+            },
             2
           );
         }
@@ -1048,10 +1143,14 @@ function buildDetectiveChallenge(
   };
 }
 
-function makeGrade4DetectiveCase(mision: DetectiveImposiblesMision, salt: number): GeneratedChallenge<DetectiveChallengePayload> {
+function makeGrade4DetectiveCase(
+  mision: DetectiveImposiblesMision,
+  salt: number,
+  forcePosible?: boolean
+): GeneratedChallenge<DetectiveChallengePayload> {
   const locale = getActiveLocale();
-  const esPosible = (salt + mision.numero) % 2 === 0;
-  const archetype = (salt + mision.numero) % 6;
+  const esPosible = typeof forcePosible === 'boolean' ? forcePosible : (salt + mision.numero) % 2 === 0;
+  const archetype = Math.abs(salt + mision.numero) % 6;
 
   switch (archetype) {
     case 0: {
@@ -1167,9 +1266,9 @@ function makeGrade4DetectiveCase(mision: DetectiveImposiblesMision, salt: number
       };
       return buildDetectiveChallenge('det_ticket', `det_t_${cant}_${pUnit}_${claimed}`, caso, {
         kind: 'medida_equivalencia',
-        valIzq: `${formatEsDecimal(realTotal, 2)} €`,
-        valDer: `${formatEsDecimal(claimed, 2)} €`,
-        etiqueta: pickL({ es: 'Auditoría de Ticket', eu: 'Tiket-ikuskapena', ca: 'Auditoria de Tiquet', gl: 'Auditoría de Tícket' }, locale),
+        valIzq: `${cant} × ${formatEsDecimal(pUnit, 2)} € + ${extra} €`,
+        valDer: `${formatEsDecimal(realTotal, 2)} €`,
+        etiqueta: `${pickL({ es: 'Ticket', eu: 'Tiketa', ca: 'Tiquet', gl: 'Tícket' }, locale)}: ${formatEsDecimal(claimed, 2)} €`,
       });
     }
 
@@ -1269,6 +1368,7 @@ function makeGrade4DetectiveCase(mision: DetectiveImposiblesMision, salt: number
         base: lado,
         altura: lado,
         unidad: 'cm',
+        esPerimetro: true,
       });
     }
 
@@ -1370,7 +1470,7 @@ function makeGrade4DetectiveCase(mision: DetectiveImposiblesMision, salt: number
         kind: 'medida_equivalencia',
         valIzq: `${val} ${origUnit}`,
         valDer: `${formatEsNumber(realConv)} ${destUnit}`,
-        etiqueta: `${formatEsNumber(claimedConv)} ${destUnit}`,
+        etiqueta: `${formatEsNumber(claimedConv)} ${destUnit} ? (× 1.000)`,
       });
     }
 
@@ -1489,8 +1589,65 @@ function makeGrade4DetectiveCase(mision: DetectiveImposiblesMision, salt: number
             locale
           ),
         },
+        {
+          key: 'jarra',
+          ok: true,
+          val: 2,
+          u: 'L',
+          titulo: pickL(
+            { es: 'Jarra del Comedor', eu: 'Jantokiko pitxerra', ca: 'Gerra del Menjador', gl: 'Xerra do Comedor' },
+            locale
+          ),
+          texto: pickL(
+            {
+              es: 'La etiqueta indica que la jarra grande de agua de la mesa tiene capacidad para 2 litros.',
+              eu: 'Etiketak dio mahaiko ur-pitxer handiak 2 litroko edukiera duela.',
+              ca: 'L’etiqueta indica que la gerra gran d’aigua de la taula té capacitat per a 2 litres.',
+              gl: 'A etiqueta indica que a xerra grande de auga da mesa ten capacidade para 2 litros.',
+            },
+            locale
+          ),
+          ref: pickL(
+            {
+              es: 'Una jarra familiar de comedor suele contener entre 1,5 y 2 litros.',
+              eu: 'Jantokiko pitxer handi batek 1,5 eta 2 litro artean izaten ditu.',
+              ca: 'Una gerra familiar de menjador acostuma a contenir entre 1,5 i 2 litres.',
+              gl: 'Unha xerra familiar de comedor adoita conter entre 1,5 e 2 litros.',
+            },
+            locale
+          ),
+        },
+        {
+          key: 'estuche',
+          ok: false,
+          val: 40,
+          u: 'kg',
+          titulo: pickL(
+            { es: 'Estuche de Plomo', eu: 'Berunezko estutxea', ca: 'Estoig de Plom', gl: 'Estoxo de Chumbo' },
+            locale
+          ),
+          texto: pickL(
+            {
+              es: 'Una ficha afirma que un estuche normal con diez rotuladores pesa 40 kg.',
+              eu: 'Fitxa batek dio hamar errotuladore dituen estutxe arrunt batek 40 kg pisatzen duela.',
+              ca: 'Una fitxa afirma que un estoig normal amb deu retoladors pesa 40 kg.',
+              gl: 'Unha ficha afirma que un estoxo normal con dez rotuladores pesa 40 kg.',
+            },
+            locale
+          ),
+          ref: pickL(
+            {
+              es: 'Un estuche escolar pesa unos 300 gramos; ¡40 kg pesa un alumno entero!',
+              eu: 'Eskolako estutxe batek 300 gramo inguru pisatzen du; 40 kg ikasle batek pisatzen du!',
+              ca: 'Un estoig escolar pesa uns 300 grams; 40 kg pesa un alumne sencer!',
+              gl: 'Un estoxo escolar pesa uns 300 gramos; 40 kg pesa un alumno enteiro!',
+            },
+            locale
+          ),
+        },
       ];
-      const sc = scenarios[(salt + mision.numero) % scenarios.length];
+      const matchingPool = scenarios.filter((s) => s.ok === esPosible);
+      const sc = matchingPool[Math.abs(salt + mision.numero) % matchingPool.length] || scenarios[0];
       const posPrefix = pickL({ es: 'Es POSIBLE', eu: 'POSIBLE DA', ca: 'És POSSIBLE', gl: 'É POSIBLE' }, locale);
       const impPrefix = pickL({ es: 'Es IMPOSIBLE', eu: 'EZINEZKOA DA', ca: 'És IMPOSSIBLE', gl: 'É IMPOSIBLE' }, locale);
       const { opciones, correctaIndex } = buildUniqueStringOptions(
@@ -1626,6 +1783,8 @@ function makeGrade4DetectiveCase(mision: DetectiveImposiblesMision, salt: number
         kind: 'fraccion',
         numerador: Math.min(porcionesTotal, a),
         denominador: porcionesTotal,
+        ocultarEtiquetas: true,
+        etiqueta: `${a}/${porcionesTotal} + ${b}/${porcionesTotal} ≤ 1 ?`,
       });
     }
 
@@ -1723,9 +1882,674 @@ function makeGrade4DetectiveCase(mision: DetectiveImposiblesMision, salt: number
       };
       return buildDetectiveChallenge('det_reloj', `det_rel_${startMin}_${dur}_${claimedEnd}`, caso, {
         kind: 'reloj',
-        hora: ((Math.floor(realEnd / 60) - 1 + 12) % 12) + 1,
-        minuto: realEnd % 60,
+        hora: ((Math.floor(startMin / 60) - 1 + 12) % 12) + 1,
+        minuto: startMin % 60,
         textoHora: formatTimeHHMM(realEnd),
+        etiquetaPista: `${formatTimeHHMM(startMin)} + ${dur} min → ${formatTimeHHMM(claimedEnd)} ?`,
+      });
+    }
+  }
+}
+
+function getDetectiveGradeNumber(curso?: string): number {
+  const n = Number(String(curso || '').charAt(0));
+  return Number.isFinite(n) && n >= 1 && n <= 6 ? n : 4;
+}
+
+function makeLowerDetectiveCase(
+  mision: DetectiveImposiblesMision,
+  salt: number,
+  forcePosible?: boolean
+): GeneratedChallenge<DetectiveChallengePayload> {
+  const locale = getActiveLocale();
+  const esPosible = typeof forcePosible === 'boolean' ? forcePosible : (salt + mision.numero) % 2 === 0;
+  const archetype = Math.abs(salt + mision.numero) % 4;
+
+  switch (archetype) {
+    case 0: {
+      // Ticket sencillo de euros enteros (<= 20 €)
+      const p1 = randInt(2, 7);
+      const p2 = randInt(3, 8);
+      const realSum = p1 + p2;
+      const claimed = esPosible ? realSum : realSum + pickOne([4, 5, 6]);
+      const { opciones, correctaIndex } = buildUniqueStringOptions(
+        esPosible
+          ? pickL(
+              {
+                es: `Es POSIBLE: ${p1} € + ${p2} € = ${realSum} € exactos.`,
+                eu: `POSIBLE DA: ${p1} € + ${p2} € = ${realSum} € zehatz.`,
+                ca: `És POSSIBLE: ${p1} € + ${p2} € = ${realSum} € exactes.`,
+                gl: `É POSIBLE: ${p1} € + ${p2} € = ${realSum} € exactos.`,
+              },
+              locale
+            )
+          : pickL(
+              {
+                es: `Es IMPOSIBLE: ${p1} € + ${p2} € son ${realSum} €, nunca ${claimed} €.`,
+                eu: `EZINEZKOA DA: ${p1} € + ${p2} € = ${realSum} € dira, ez ${claimed} €.`,
+                ca: `És IMPOSSIBLE: ${p1} € + ${p2} € són ${realSum} €, mai ${claimed} €.`,
+                gl: `É IMPOSIBLE: ${p1} € + ${p2} € son ${realSum} €, nunca ${claimed} €.`,
+              },
+              locale
+            ),
+        [
+          esPosible
+            ? pickL({ es: 'Es IMPOSIBLE porque falta una moneda.', eu: 'EZINEZKOA DA txanpon bat falta delako.', ca: 'És IMPOSSIBLE perquè falta una moneda.', gl: 'É IMPOSIBLE porque falta unha moeda.' }, locale)
+            : pickL({ es: 'Es POSIBLE si cobran dos estuches.', eu: 'POSIBLE DA bi estutxe kobratzen badira.', ca: 'És POSSIBLE si cobren dos estoigs.', gl: 'É POSIBLE se cobren dous estoxos.' }, locale),
+          pickL({ es: 'No se pueden sumar euros enteros.', eu: 'Ezin dira euro osoak batu.', ca: 'No es poden sumar euros sencers.', gl: 'Non se poden sumar euros enteiros.' }, locale),
+        ],
+        3
+      );
+      const caso: DetectiveImposiblesMision = {
+        ...mision,
+        titulo: pickL({ es: 'Cuenta de la Tienda', eu: 'Dendako kontua', ca: 'Compte de la Botiga', gl: 'Conta da Tenda' }, locale),
+        tipoCaso: 'factura_ticket',
+        textoCaso: pickL(
+          {
+            es: `En la tienda del barrio, un cuaderno cuesta ${p1} € y un estuche cuesta ${p2} €. El ticket marca un total de ${claimed} €.`,
+            eu: `Auzoko dendan koaderno batek ${p1} € balio du eta estutxe batek ${p2} €. Tiketak ${claimed} € markatzen du guztira.`,
+            ca: `A la botiga del barri, un quadern costa ${p1} € i un estoig costa ${p2} €. El tiquet marca un total de ${claimed} €.`,
+            gl: `Na tenda do barrio, un caderno custa ${p1} € e un estoxo custa ${p2} €. O tícket marca un total de ${claimed} €.`,
+          },
+          locale
+        ),
+        herramientaRecomendada: 'balanza_logica',
+        datosParaHerramienta: { ladoIzq: realSum, ladoIzqLabel: `${p1} + ${p2} €`, ladoDer: claimed, ladoDerLabel: `${claimed} €` },
+        esPosible,
+        justificacionOpciones: opciones,
+        justificacionCorrectaIndex: correctaIndex,
+        explicacionExperta: `${p1} € + ${p2} € = ${realSum} €.`,
+        errorAsociado: 'estimacion',
+      };
+      return buildDetectiveChallenge('det_c1_ticket', `det_c1_t_${p1}_${p2}_${claimed}`, caso, {
+        kind: 'medida_equivalencia',
+        valIzq: `${p1} € + ${p2} €`,
+        valDer: `${realSum} €`,
+        etiqueta: `${pickL({ es: 'Ticket', eu: 'Tiketa', ca: 'Tiquet', gl: 'Tícket' }, locale)}: ${claimed} €`,
+      });
+    }
+
+    case 1: {
+      // Reparto de cromos / porciones entero (mitades y conteo sencillo <= 14)
+      const total = pickOne([6, 8, 10, 12]);
+      const a = randInt(2, total / 2);
+      const b = esPosible ? randInt(1, total - a) : total - a + randInt(2, 4);
+      const suma = a + b;
+      const { opciones, correctaIndex } = buildUniqueStringOptions(
+        esPosible
+          ? pickL(
+              {
+                es: `Es POSIBLE: ${a} + ${b} = ${suma}, que no pasa de los ${total} que había.`,
+                eu: `POSIBLE DA: ${a} + ${b} = ${suma}, zeuden ${total} baino gehiago ez da.`,
+                ca: `És POSSIBLE: ${a} + ${b} = ${suma}, que no passa dels ${total} que hi havia.`,
+                gl: `É POSIBLE: ${a} + ${b} = ${suma}, que non pasa dos ${total} que había.`,
+              },
+              locale
+            )
+          : pickL(
+              {
+                es: `Es IMPOSIBLE: ${a} + ${b} = ${suma}, ¡son más de las ${total} onzas que tenía la tableta!`,
+                eu: `EZINEZKOA DA: ${a} + ${b} = ${suma}, tabletak zituen ${total} baino gehiago dira!`,
+                ca: `És IMPOSSIBLE: ${a} + ${b} = ${suma}, són més de les ${total} preses que tenia la rajola!`,
+                gl: `É IMPOSIBLE: ${a} + ${b} = ${suma}, son máis das ${total} onzas que tiña a tableta!`,
+              },
+              locale
+            ),
+        [
+          esPosible
+            ? pickL({ es: 'Es IMPOSIBLE porque sobran piezas.', eu: 'EZINEZKOA DA piezak sobratzen direlako.', ca: 'És IMPOSSIBLE perquè sobren peces.', gl: 'É IMPOSIBLE porque sobran pezas.' }, locale)
+            : pickL({ es: 'Es POSIBLE si no contamos la última.', eu: 'POSIBLE DA azkena kontatzen ez badugu.', ca: 'És POSSIBLE si no comptem l’última.', gl: 'É POSIBLE se non contamos a última.' }, locale),
+          pickL({ es: 'Falta saber el sabor del chocolate.', eu: 'Txokolatearen zaporea jakitea falta da.', ca: 'Falta saber el gust de la xocolata.', gl: 'Falta saber o sabor do chocolate.' }, locale),
+        ],
+        3
+      );
+      const caso: DetectiveImposiblesMision = {
+        ...mision,
+        titulo: pickL({ es: 'Tableta de Chocolate', eu: 'Txokolate-tableta', ca: 'Rajola de Xocolata', gl: 'Tableta de Chocolate' }, locale),
+        tipoCaso: 'noticia_datos',
+        textoCaso: pickL(
+          {
+            es: `Una sola tableta tiene ${total} onzas. Lucía dice: «Yo comí ${a} onzas y Mateo comió ${b} onzas de esa misma tableta».`,
+            eu: `Tableta bakar batek ${total} ontza ditu. Anek dio: «Nik ${a} ontza jan ditut eta Unaik ${b} ontza jan ditu tableta beretik».`,
+            ca: `Una sola rajola té ${total} preses. La Laia diu: «Jo en vaig menjar ${a} i en Marc en va menjar ${b} d’aquesta mateixa rajola».`,
+            gl: `Unha soa tableta ten ${total} onzas. Uxía di: «Eu comín ${a} onzas e Mateo comiu ${b} onzas desa mesma tableta».`,
+          },
+          locale
+        ),
+        herramientaRecomendada: 'balanza_logica',
+        datosParaHerramienta: { ladoIzq: suma, ladoIzqLabel: `${a} + ${b}`, ladoDer: total, ladoDerLabel: `${total}` },
+        esPosible,
+        justificacionOpciones: opciones,
+        justificacionCorrectaIndex: correctaIndex,
+        explicacionExperta: `${a} + ${b} = ${suma} frente a ${total} disponibles.`,
+        errorAsociado: 'estimacion',
+      };
+      return buildDetectiveChallenge('det_c1_reparto', `det_c1_rep_${total}_${a}_${b}`, caso, {
+        kind: 'fraccion',
+        numerador: Math.min(total, a),
+        denominador: total,
+        ocultarEtiquetas: true,
+        etiqueta: `${a} + ${b} ≤ ${total} ?`,
+      });
+    }
+
+    case 2: {
+      // Reloj sencillo en horas en punto / y media
+      const startH = randInt(9, 12);
+      const startM = pickOne([0, 30]);
+      const startMin = startH * 60 + startM;
+      const dur = pickOne([30, 60]);
+      const realEnd = startMin + dur;
+      const claimedEnd = esPosible ? realEnd : startMin - 30;
+      const { opciones, correctaIndex } = buildUniqueStringOptions(
+        esPosible
+          ? pickL(
+              {
+                es: `Es POSIBLE: de las ${formatTimeHHMM(startMin)} pasan ${dur} minutos hasta las ${formatTimeHHMM(realEnd)}.`,
+                eu: `POSIBLE DA: ${formatTimeHHMM(startMin)}etatik ${dur} minutu pasatzen dira ${formatTimeHHMM(realEnd)} arte.`,
+                ca: `És POSSIBLE: de les ${formatTimeHHMM(startMin)} passen ${dur} minuts fins a les ${formatTimeHHMM(realEnd)}.`,
+                gl: `É POSIBLE: das ${formatTimeHHMM(startMin)} pasan ${dur} minutos ata as ${formatTimeHHMM(realEnd)}.`,
+              },
+              locale
+            )
+          : pickL(
+              {
+                es: `Es IMPOSIBLE: la clase no puede acabar a las ${formatTimeHHMM(claimedEnd)}, antes de empezar (${formatTimeHHMM(startMin)}).`,
+                eu: `EZINEZKOA DA: klasea ezin da ${formatTimeHHMM(claimedEnd)}etan amaitu, hasi (${formatTimeHHMM(startMin)}) baino lehen.`,
+                ca: `És IMPOSSIBLE: la classe no pot acabar a les ${formatTimeHHMM(claimedEnd)}, abans de començar (${formatTimeHHMM(startMin)}).`,
+                gl: `É IMPOSIBLE: a clase non pode rematar ás ${formatTimeHHMM(claimedEnd)}, antes de empezar (${formatTimeHHMM(startMin)}).`,
+              },
+              locale
+            ),
+        [
+          esPosible
+            ? pickL({ es: 'Es IMPOSIBLE porque una hora tiene 100 minutos.', eu: 'EZINEZKOA DA ordu batek 100 minutu dituelako.', ca: 'És IMPOSSIBLE perquè una hora té 100 minuts.', gl: 'É IMPOSIBLE porque unha hora ten 100 minutos.' }, locale)
+            : pickL({ es: 'Es POSIBLE si el reloj cuenta hacia atrás.', eu: 'POSIBLE DA erlojuak atzeraka kontatzen badu.', ca: 'És POSSIBLE si el rellotge compta enrere.', gl: 'É POSIBLE se o reloxo conta cara atrás.' }, locale),
+          pickL({ es: 'No podemos mirar las agujas.', eu: 'Ezin ditugu orratzak begiratu.', ca: 'No podem mirar les agulles.', gl: 'Non podemos mirar as agullas.' }, locale),
+        ],
+        3
+      );
+      const caso: DetectiveImposiblesMision = {
+        ...mision,
+        titulo: pickL({ es: 'Horario del Recreo', eu: 'Jolas-orduko ordutegia', ca: 'Horari del Pati', gl: 'Horario do Recreo' }, locale),
+        tipoCaso: 'noticia_datos',
+        textoCaso: pickL(
+          {
+            es: `El reloj del aula marca: «El taller empieza a las ${formatTimeHHMM(startMin)}, dura ${dur} minutos y termina a las ${formatTimeHHMM(claimedEnd)}».`,
+            eu: `Gelako erlojuak dio: «Tailerra ${formatTimeHHMM(startMin)}etan hasten da, ${dur} minutu irauten du eta ${formatTimeHHMM(claimedEnd)}etan amaitzen da».`,
+            ca: `El rellotge de l’aula marca: «El taller comença a les ${formatTimeHHMM(startMin)}, dura ${dur} minuts i acaba a les ${formatTimeHHMM(claimedEnd)}».`,
+            gl: `O reloxo da aula marca: «O obradoiro comeza ás ${formatTimeHHMM(startMin)}, dura ${dur} minutos e remata ás ${formatTimeHHMM(claimedEnd)}».`,
+          },
+          locale
+        ),
+        herramientaRecomendada: 'balanza_logica',
+        datosParaHerramienta: { ladoIzq: realEnd, ladoIzqLabel: formatTimeHHMM(realEnd), ladoDer: claimedEnd, ladoDerLabel: formatTimeHHMM(claimedEnd) },
+        esPosible,
+        justificacionOpciones: opciones,
+        justificacionCorrectaIndex: correctaIndex,
+        explicacionExperta: `${formatTimeHHMM(startMin)} + ${dur} min = ${formatTimeHHMM(realEnd)}.`,
+        errorAsociado: 'unidades',
+      };
+      return buildDetectiveChallenge('det_c1_reloj', `det_c1_rel_${startMin}_${dur}_${claimedEnd}`, caso, {
+        kind: 'reloj',
+        hora: ((Math.floor(startMin / 60) - 1 + 12) % 12) + 1,
+        minuto: startMin % 60,
+        textoHora: formatTimeHHMM(realEnd),
+        etiquetaPista: `${formatTimeHHMM(startMin)} + ${dur} min → ${formatTimeHHMM(claimedEnd)} ?`,
+      });
+    }
+
+    default: {
+      // Escala cotidiana sencilla (cm / m / kg sin decimales)
+      const scenarios = [
+        {
+          key: 'goma',
+          ok: false,
+          val: 4,
+          u: 'm',
+          titulo: pickL({ es: 'Goma de Borrar Gigante', eu: 'Borragoma erraldoia', ca: 'Goma d’Esborrar Gegant', gl: 'Goma de Borrar Xigante' }, locale),
+          texto: pickL(
+            {
+              es: 'Un cartel dice que una goma de borrar pequeña del estuche mide 4 metros de largo.',
+              eu: 'Kartel batek dio estutxeko borragoma txiki batek 4 metro luze dituela.',
+              ca: 'Un cartell diu que una goma d’esborrar petita de l’estoig mesura 4 metres de llarg.',
+              gl: 'Un cartel di que unha goma de borrar pequena do estoxo mide 4 metros de longo.',
+            },
+            locale
+          ),
+          ref: pickL(
+            {
+              es: 'Una goma mide unos 4 centímetros (cm), nunca 4 metros (más larga que un coche).',
+              eu: 'Borragoma batek 4 zentimetro (cm) inguru neurtzen du, inoiz ez 4 metro.',
+              ca: 'Una goma mesura uns 4 centímetres (cm), mai 4 metres (més llarga que un cotxe).',
+              gl: 'Unha goma mide uns 4 centímetros (cm), nunca 4 metros (máis longa ca un coche).',
+            },
+            locale
+          ),
+        },
+        {
+          key: 'regla',
+          ok: true,
+          val: 20,
+          u: 'cm',
+          titulo: pickL({ es: 'Regla del Estuche', eu: 'Estutxeko erregela', ca: 'Regle de l’Estoig', gl: 'Regra do Estoxo' }, locale),
+          texto: pickL(
+            {
+              es: 'Una etiqueta indica que la regla escolar del estuche mide 20 cm de longitud.',
+              eu: 'Etiketa batek dio estutxeko eskolako erregelak 20 cm-ko luzera duela.',
+              ca: 'Una etiqueta indica que el regle escolar de l’estoig mesura 20 cm de longitud.',
+              gl: 'Unha etiqueta indica que a regra escolar do estoxo mide 20 cm de lonxitude.',
+            },
+            locale
+          ),
+          ref: pickL(
+            {
+              es: 'Las reglas escolares pequeñas suelen medir exactamente 15 cm o 20 cm.',
+              eu: 'Eskolako erregela txikiek 15 cm edo 20 cm neurtzen dute normalean.',
+              ca: 'Els regles escolars petits acostumen a mesurar 15 cm o 20 cm.',
+              gl: 'As regras escolares pequenas adoitan medir 15 cm ou 20 cm.',
+            },
+            locale
+          ),
+        },
+        {
+          key: 'manzana',
+          ok: false,
+          val: 50,
+          u: 'kg',
+          titulo: pickL({ es: 'Manzana Pesadísima', eu: 'Sagar astuna', ca: 'Poma Pesadíssima', gl: 'Mazá Pesadísima' }, locale),
+          texto: pickL(
+            {
+              es: 'En el mercado aseguran que 1 manzana de merienda pesa 50 kg.',
+              eu: 'Azokan ziurtatzen dute askariko sagar bakar batek 50 kg pisatzen duela.',
+              ca: 'Al mercat asseguren que 1 poma de berenar pesa 50 kg.',
+              gl: 'No mercado aseguran que 1 mazá de merenda pesa 50 kg.',
+            },
+            locale
+          ),
+          ref: pickL(
+            {
+              es: '¡50 kg pesa una persona adulta o un saco grande, no 1 sola manzana!',
+              eu: '50 kg pertsona heldu batek pisatzen du, ez sagar bakar batek!',
+              ca: '50 kg pesa una persona adulta o un sac gran, no 1 sola poma!',
+              gl: '50 kg pesa unha persoa adulta ou un saco grande, non 1 soa mazá!',
+            },
+            locale
+          ),
+        },
+        {
+          key: 'mochila_c1',
+          ok: true,
+          val: 3,
+          u: 'kg',
+          titulo: pickL({ es: 'Mochila de Clase', eu: 'Klaseko motxila', ca: 'Motxilla de Classe', gl: 'Mochila de Clase' }, locale),
+          texto: pickL(
+            {
+              es: 'La báscula de clase indica que una mochila con dos libros y estuche pesa 3 kg.',
+              eu: 'Gelako baskulak dio bi libururekin betetako motxilak 3 kg pisatzen duela.',
+              ca: 'La bàscula de classe indica que una motxilla amb dos llibres i estoig pesa 3 kg.',
+              gl: 'A báscula de clase indica que unha mochila con dous libros e estoxo pesa 3 kg.',
+            },
+            locale
+          ),
+          ref: pickL(
+            {
+              es: 'Una mochila ligera de Primaria pesa alrededor de 2 o 3 kg.',
+              eu: 'Lehen Hezkuntzako motxila arin batek 2 edo 3 kg inguru pisatzen du.',
+              ca: 'Una motxilla lleugera de Primària pesa al voltant de 2 o 3 kg.',
+              gl: 'Unha mochila lixeira de Primaria pesa arredor de 2 ou 3 kg.',
+            },
+            locale
+          ),
+        },
+        {
+          key: 'botella_c1',
+          ok: true,
+          val: 1,
+          u: 'L',
+          titulo: pickL({ es: 'Botella de Agua', eu: 'Ur-botila', ca: 'Ampolla d’Aigua', gl: 'Botella de Auga' }, locale),
+          texto: pickL(
+            {
+              es: 'La botella reutilizable para la excursión del cole tiene capacidad para 1 litro de agua.',
+              eu: 'Eskolako txangorako botilak litro 1eko edukiera du.',
+              ca: 'L’ampolla reutilitzable per a l’excursió de l’escola té capacitat per a 1 litre d’aigua.',
+              gl: 'A botella reutilizable para a excursión do colexio ten capacidade para 1 litro de auga.',
+            },
+            locale
+          ),
+          ref: pickL(
+            {
+              es: 'Una botella grande de excursión suele ser de 1 litro exacto.',
+              eu: 'Txangorako botila handi bat litro 1ekoa izan ohi da.',
+              ca: 'Una ampolla gran d’excursió acostuma a ser d’1 litre exacte.',
+              gl: 'Unha botella grande de excursión adoita ser de 1 litro exacto.',
+            },
+            locale
+          ),
+        },
+        {
+          key: 'lapiz_c1',
+          ok: false,
+          val: 9,
+          u: 'm',
+          titulo: pickL({ es: 'Lápiz Gigante', eu: 'Arkatz erraldoia', ca: 'Llapis Gegant', gl: 'Lapis Xigante' }, locale),
+          texto: pickL(
+            {
+              es: 'Un letrero asegura que el lápiz rojo del estuche mide 9 metros de largo.',
+              eu: 'Kartel batek dio estutxeko arkatz gorriak 9 metro luze dituela.',
+              ca: 'Un rètol assegura que el llapis vermell de l’estoig mesura 9 metres de llarg.',
+              gl: 'Un letreiro asegura que o lapis vermello do estoxo mide 9 metros de longo.',
+            },
+            locale
+          ),
+          ref: pickL(
+            {
+              es: 'Un lápiz cabe en la mano (unos 15 cm), ¡9 metros es más largo que un autobús!',
+              eu: 'Arkatz bat eskuan sartzen da (15 cm inguru), 9 metro autobus bat baino luzeagoa da!',
+              ca: 'Un llapis cap a la mà (uns 15 cm), 9 metres és més llarg que un autobús!',
+              gl: 'Un lapis cabe na man (uns 15 cm), 9 metros é máis longo ca un autobús!',
+            },
+            locale
+          ),
+        },
+      ];
+      const matchingPool = scenarios.filter((s) => s.ok === esPosible);
+      const sc = matchingPool[Math.abs(salt + mision.numero) % matchingPool.length] || scenarios[0];
+      const posPrefix = pickL({ es: 'Es POSIBLE', eu: 'POSIBLE DA', ca: 'És POSSIBLE', gl: 'É POSIBLE' }, locale);
+      const impPrefix = pickL({ es: 'Es IMPOSIBLE', eu: 'EZINEZKOA DA', ca: 'És IMPOSSIBLE', gl: 'É IMPOSIBLE' }, locale);
+      const { opciones, correctaIndex } = buildUniqueStringOptions(
+        sc.ok ? `${posPrefix}: ${sc.ref}` : `${impPrefix}: ${sc.ref}`,
+        [
+          sc.ok
+            ? pickL({ es: 'Es IMPOSIBLE por el tamaño.', eu: 'EZINEZKOA DA tamainagatik.', ca: 'És IMPOSSIBLE per la mida.', gl: 'É IMPOSIBLE polo tamaño.' }, locale)
+            : pickL({ es: 'Es POSIBLE si cabe en la mano.', eu: 'POSIBLE DA eskuan sartzen bada.', ca: 'És POSSIBLE si cap a la mà.', gl: 'É POSIBLE se cabe na man.' }, locale),
+          pickL({ es: 'Falta saber de qué color es.', eu: 'Zein koloretakoa den jakitea falta da.', ca: 'Falta saber de quin color és.', gl: 'Falta saber de que cor é.' }, locale),
+        ],
+        3
+      );
+      const caso: DetectiveImposiblesMision = {
+        ...mision,
+        titulo: sc.titulo,
+        tipoCaso: 'noticia_datos',
+        textoCaso: sc.texto,
+        herramientaRecomendada: 'comprobador_magnitudes',
+        datosParaHerramienta: { valorOriginal: sc.val, unidadOriginal: sc.u, referenciaReal: sc.ref },
+        esPosible: sc.ok,
+        justificacionOpciones: opciones,
+        justificacionCorrectaIndex: correctaIndex,
+        explicacionExperta: sc.ref,
+        errorAsociado: 'estimacion',
+      };
+      return buildDetectiveChallenge('det_c1_mag', `det_c1_mag_${sc.key}_${salt % 4}`, caso, {
+        kind: 'medida_equivalencia',
+        valIzq: `${sc.val} ${sc.u}`,
+        valDer: sc.ok ? 'Coherente' : 'Absurdo',
+        etiqueta: sc.titulo,
+      });
+    }
+  }
+}
+
+function makeUpperDetectiveCase(
+  mision: DetectiveImposiblesMision,
+  salt: number,
+  forcePosible?: boolean
+): GeneratedChallenge<DetectiveChallengePayload> {
+  const locale = getActiveLocale();
+  const esPosible = typeof forcePosible === 'boolean' ? forcePosible : (salt + mision.numero) % 2 === 0;
+  const archetype = Math.abs(salt + mision.numero) % 4;
+
+  switch (archetype) {
+    case 0: {
+      // Porcentajes y descuentos reales vs erróneos
+      const basePrecio = pickOne([40, 60, 80, 120]);
+      const pct = pickOne([10, 20, 25]);
+      const descuento = Math.round((basePrecio * pct) / 100);
+      const realFinal = basePrecio - descuento;
+      const claimed = esPosible ? realFinal : basePrecio - pct; // Trampa típica: restar el % directamente como €
+      const { opciones, correctaIndex } = buildUniqueStringOptions(
+        esPosible
+          ? pickL(
+              {
+                es: `Es POSIBLE: el ${pct}% de ${basePrecio} € son ${descuento} €, así que ${basePrecio} − ${descuento} = ${realFinal} €.`,
+                eu: `POSIBLE DA: ${basePrecio} €-ren %${pct} ${descuento} € dira; beraz, ${basePrecio} − ${descuento} = ${realFinal} €.`,
+                ca: `És POSSIBLE: el ${pct}% de ${basePrecio} € són ${descuento} €, així que ${basePrecio} − ${descuento} = ${realFinal} €.`,
+                gl: `É POSIBLE: o ${pct}% de ${basePrecio} € son ${descuento} €, así que ${basePrecio} − ${descuento} = ${realFinal} €.`,
+              },
+              locale
+            )
+          : pickL(
+              {
+                es: `Es IMPOSIBLE: el ${pct}% de ${basePrecio} € son ${descuento} € (precio final ${realFinal} €). Restaron ${pct} € directamente en vez de calcular el porcentaje.`,
+                eu: `EZINEZKOA DA: ${basePrecio} €-ren %${pct} ${descuento} € dira (azken prezioa ${realFinal} €). Zuzenean ${pct} € kendu dute ehunekoa kalkulatu beharrean.`,
+                ca: `És IMPOSSIBLE: el ${pct}% de ${basePrecio} € són ${descuento} € (preu final ${realFinal} €). Van restar ${pct} € directament en lloc de calcular el percentatge.`,
+                gl: `É IMPOSIBLE: o ${pct}% de ${basePrecio} € son ${descuento} € (prezo final ${realFinal} €). Restaron ${pct} € directamente en vez de calcular a porcentaxe.`,
+              },
+              locale
+            ),
+        [
+          esPosible
+            ? pickL({ es: `Es IMPOSIBLE porque el ${pct}% siempre vale ${pct} €.`, eu: `EZINEZKOA DA %${pct} beti ${pct} € direlako.`, ca: `És IMPOSSIBLE perquè el ${pct}% sempre val ${pct} €.`, gl: `É IMPOSIBLE porque o ${pct}% sempre vale ${pct} €.` }, locale)
+            : pickL({ es: 'Es POSIBLE porque descuento significa restar esa cifra.', eu: 'POSIBLE DA deskontuak kopuru hori kentzea esan nahi duelako.', ca: 'És POSSIBLE perquè descompte vol dir restar aquesta xifra.', gl: 'É POSIBLE porque desconto significa restar esa cifra.' }, locale),
+          pickL({ es: 'Falta sumar el IVA.', eu: 'BEZa gehitzea falta da.', ca: 'Falta sumar l’IVA.', gl: 'Falta sumar o IVE.' }, locale),
+        ],
+        3
+      );
+      const caso: DetectiveImposiblesMision = {
+        ...mision,
+        titulo: pickL({ es: `Auditoría de Oferta (${pct}%)`, eu: `Eskaintzaren ikuskapena (%${pct})`, ca: `Auditoria d’Oferta (${pct}%)`, gl: `Auditoría de Oferta (${pct}%)` }, locale),
+        tipoCaso: 'factura_ticket',
+        textoCaso: pickL(
+          {
+            es: `Un catálogo anuncia: «Artículo de ${basePrecio} € con un ${pct}% de descuento. Precio rebajado: ${claimed} €».`,
+            eu: `Katalogo batek iragartzen du: «${basePrecio} €-ko artikulua %${pct}eko deskontuarekin. Prezio beheratua: ${claimed} €».`,
+            ca: `Un catàleg anuncia: «Article de ${basePrecio} € amb un ${pct}% de descompte. Preu rebaixat: ${claimed} €».`,
+            gl: `Un catálogo anuncia: «Artigo de ${basePrecio} € cun ${pct}% de desconto. Prezo rebaixado: ${claimed} €».`,
+          },
+          locale
+        ),
+        herramientaRecomendada: 'balanza_logica',
+        datosParaHerramienta: { ladoIzq: realFinal, ladoIzqLabel: `${basePrecio} − ${pct}%`, ladoDer: claimed, ladoDerLabel: `${claimed} €` },
+        esPosible,
+        justificacionOpciones: opciones,
+        justificacionCorrectaIndex: correctaIndex,
+        explicacionExperta: `${pct}% de ${basePrecio} = ${descuento} € → ${basePrecio} − ${descuento} = ${realFinal} €.`,
+        errorAsociado: 'estimacion',
+      };
+      return buildDetectiveChallenge('det_c3_pct', `det_c3_pct_${basePrecio}_${pct}_${claimed}`, caso, {
+        kind: 'medida_equivalencia',
+        valIzq: `${basePrecio} € − ${pct}%`,
+        valDer: `${realFinal} €`,
+        etiqueta: `${claimed} € ?`,
+      });
+    }
+
+    case 1: {
+      // Desigualdad triangular imposible vs triángulo válido
+      const a = randInt(4, 7);
+      const b = randInt(5, 8);
+      const c = esPosible ? a + b - randInt(2, 4) : a + b + randInt(2, 4);
+      const { opciones, correctaIndex } = buildUniqueStringOptions(
+        esPosible
+          ? pickL(
+              {
+                es: `Es POSIBLE: ${a} + ${b} = ${a + b} cm, que es mayor que el lado largo (${c} cm); los tres lados cierran el triángulo.`,
+                eu: `POSIBLE DA: ${a} + ${b} = ${a + b} cm, alde luzeena (${c} cm) baino handiagoa da; triangelua ixten da.`,
+                ca: `És POSSIBLE: ${a} + ${b} = ${a + b} cm, que és més gran que el costat llarg (${c} cm); tanca el triangle.`,
+                gl: `É POSIBLE: ${a} + ${b} = ${a + b} cm, que é maior ca o lado longo (${c} cm); pecha o triángulo.`,
+              },
+              locale
+            )
+          : pickL(
+              {
+                es: `Es IMPOSIBLE: ${a} cm + ${b} cm = ${a + b} cm, más corto que ${c} cm. ¡Los extremos nunca llegan a tocarse!`,
+                eu: `EZINEZKOA DA: ${a} cm + ${b} cm = ${a + b} cm, ${c} cm baino laburragoa. Muturrak ez dira elkartzen!`,
+                ca: `És IMPOSSIBLE: ${a} cm + ${b} cm = ${a + b} cm, més curt que ${c} cm. Els extrems mai no arriben a tocar-se!`,
+                gl: `É IMPOSIBLE: ${a} cm + ${b} cm = ${a + b} cm, máis curto ca ${c} cm. Os extremos nunca chegan a tocarse!`,
+              },
+              locale
+            ),
+        [
+          esPosible
+            ? pickL({ es: 'Es IMPOSIBLE porque los 3 lados son distintos.', eu: 'EZINEZKOA DA 3 aldeak desberdinak direlako.', ca: 'És IMPOSSIBLE perquè els 3 costats són diferents.', gl: 'É IMPOSIBLE porque os 3 lados son distintos.' }, locale)
+            : pickL({ es: 'Es POSIBLE si inclinamos más las varillas.', eu: 'POSIBLE DA hagaxkak gehiago okertzen baditugu.', ca: 'És POSSIBLE si inclinem més les varetes.', gl: 'É POSIBLE se inclinamos máis as variñas.' }, locale),
+          pickL({ es: 'Solo hacen falta dos lados.', eu: 'Bi alde bakarrik behar dira.', ca: 'Només calen dos costats.', gl: 'Só fan falta dous lados.' }, locale),
+        ],
+        3
+      );
+      const caso: DetectiveImposiblesMision = {
+        ...mision,
+        titulo: pickL({ es: 'Construcción de Triángulo', eu: 'Triangelu-eraikuntza', ca: 'Construcció de Triangle', gl: 'Construción de Triángulo' }, locale),
+        tipoCaso: 'problema_resuelto',
+        textoCaso: pickL(
+          {
+            es: `Un diseñador asegura haber unido tres varillas rectas de ${a} cm, ${b} cm y ${c} cm para formar un triángulo cerrado.`,
+            eu: `Diseinatzaile batek dio ${a} cm, ${b} cm eta ${c} cm-ko hiru hagaxka zuzen lotu dituela triangelu itxi bat osatzeko.`,
+            ca: `Un dissenyador assegura haver unit tres varetes rectes de ${a} cm, ${b} cm i ${c} cm per formar un triangle tancat.`,
+            gl: `Un deseñador asegura ter unido tres variñas rectas de ${a} cm, ${b} cm e ${c} cm para formar un triángulo pechado.`,
+          },
+          locale
+        ),
+        herramientaRecomendada: 'balanza_logica',
+        datosParaHerramienta: { ladoIzq: a + b, ladoIzqLabel: `${a} + ${b} cm`, ladoDer: c, ladoDerLabel: `Lado ${c} cm` },
+        esPosible,
+        justificacionOpciones: opciones,
+        justificacionCorrectaIndex: correctaIndex,
+        explicacionExperta: `Desigualdad triangular: ${a} + ${b} = ${a + b} cm frente al lado mayor (${c} cm).`,
+        errorAsociado: 'unidades',
+      };
+      return buildDetectiveChallenge('det_c3_triangulo', `det_c3_tri_${a}_${b}_${c}`, caso, {
+        kind: 'medida_equivalencia',
+        valIzq: `${a} cm + ${b} cm`,
+        valDer: `${a + b} cm`,
+        etiqueta: `> ${c} cm ?`,
+      });
+    }
+
+    case 2: {
+      // Encuesta de porcentajes que suma > 100% vs <= 100%
+      const pA = pickOne([45, 55, 60]);
+      const pB = esPosible ? pickOne([25, 35]) : pickOne([50, 60]);
+      const sumPct = pA + pB;
+      const { opciones, correctaIndex } = buildUniqueStringOptions(
+        esPosible
+          ? pickL(
+              {
+                es: `Es POSIBLE: ${pA}% + ${pB}% = ${sumPct}%, dentro del 100% del alumnado encuestado.`,
+                eu: `POSIBLE DA: %${pA} + %${pB} = %${sumPct}, inkestatutako ikasleen %100en barruan.`,
+                ca: `És POSSIBLE: ${pA}% + ${pB}% = ${sumPct}%, dins del 100% de l’alumnat enquestat.`,
+                gl: `É POSIBLE: ${pA}% + ${pB}% = ${sumPct}%, dentro do 100% do alumnado enquisado.`,
+              },
+              locale
+            )
+          : pickL(
+              {
+                es: `Es IMPOSIBLE: ${pA}% + ${pB}% = ${sumPct}%, supera el 100% total cuando cada alumno solo elige 1 opción.`,
+                eu: `EZINEZKOA DA: %${pA} + %${pB} = %${sumPct}, %100a gainditzen du ikasle bakoitzak aukera bakarra badu.`,
+                ca: `És IMPOSSIBLE: ${pA}% + ${pB}% = ${sumPct}%, supera el 100% total quan cada alumne només tria 1 opció.`,
+                gl: `É IMPOSIBLE: ${pA}% + ${pB}% = ${sumPct}%, supera o 100% total cando cada alumno só escolle 1 opción.`,
+              },
+              locale
+            ),
+        [
+          esPosible
+            ? pickL({ es: 'Es IMPOSIBLE porque tiene que sumar 200%.', eu: 'EZINEZKOA DA %200 batu behar duelako.', ca: 'És IMPOSSIBLE perquè ha de sumar 200%.', gl: 'É IMPOSIBLE porque ten que sumar 200%.' }, locale)
+            : pickL({ es: 'Es POSIBLE si el grupo es muy grande.', eu: 'POSIBLE DA taldea oso handia bada.', ca: 'És POSSIBLE si el grup és molt gran.', gl: 'É POSIBLE se o grupo é moi grande.' }, locale),
+          pickL({ es: 'Falta saber el día de la encuesta.', eu: 'Inkestaren eguna jakitea falta da.', ca: 'Falta saber el dia de l’enquesta.', gl: 'Falta saber o día da enquisa.' }, locale),
+        ],
+        3
+      );
+      const caso: DetectiveImposiblesMision = {
+        ...mision,
+        titulo: pickL({ es: 'Gráfico de Encuesta', eu: 'Inkestaren grafikoa', ca: 'Gràfic d’Enquesta', gl: 'Gráfico de Enquisa' }, locale),
+        tipoCaso: 'noticia_datos',
+        textoCaso: pickL(
+          {
+            es: `Una noticia sobre una votación única (1 voto por persona) publica: «El ${pA}% eligió baloncesto y el ${pB}% eligió natación».`,
+            eu: `Bozketa bakar bati buruzko albiste batek dio (ikasle bakoitzak bozka 1): «%${pA}k saskibaloia aukeratu du eta %${pB}k igeriketa».`,
+            ca: `Una notícia sobre una votació única (1 vot per persona) publica: «El ${pA}% va triar bàsquet i el ${pB}% va triar natació».`,
+            gl: `Unha nova sobre unha votación única (1 voto por persoa) publica: «O ${pA}% elixiu baloncesto e o ${pB}% elixiu natación».`,
+          },
+          locale
+        ),
+        herramientaRecomendada: 'balanza_logica',
+        datosParaHerramienta: { ladoIzq: sumPct, ladoIzqLabel: `${pA}% + ${pB}%`, ladoDer: 100, ladoDerLabel: '100% total' },
+        esPosible,
+        justificacionOpciones: opciones,
+        justificacionCorrectaIndex: correctaIndex,
+        explicacionExperta: `${pA}% + ${pB}% = ${sumPct}% (el límite excluyente es 100%).`,
+        errorAsociado: 'estimacion',
+      };
+      return buildDetectiveChallenge('det_c3_encuesta', `det_c3_enc_${pA}_${pB}`, caso, {
+        kind: 'medida_equivalencia',
+        valIzq: `${pA}% + ${pB}%`,
+        valDer: `${sumPct}%`,
+        etiqueta: '≤ 100% ?',
+      });
+    }
+
+    default: {
+      // Conversión métrica decimal (km <-> m o L <-> mL)
+      const isKm = salt % 2 === 0;
+      const val = pickOne([1.25, 2.4, 3.75]);
+      const origU = isKm ? 'km' : 'L';
+      const destU = isKm ? 'm' : 'mL';
+      const realConv = Math.round(val * 1000);
+      const claimedConv = esPosible ? realConv : Math.round(val * 100);
+      const { opciones, correctaIndex } = buildUniqueStringOptions(
+        esPosible
+          ? pickL(
+              {
+                es: `Es POSIBLE: ${formatEsDecimal(val, 2)} ${origU} × 1.000 = ${formatEsNumber(realConv)} ${destU}.`,
+                eu: `POSIBLE DA: ${formatEsDecimal(val, 2)} ${origU} × 1.000 = ${formatEsNumber(realConv)} ${destU}.`,
+                ca: `És POSSIBLE: ${formatEsDecimal(val, 2)} ${origU} × 1.000 = ${formatEsNumber(realConv)} ${destU}.`,
+                gl: `É POSIBLE: ${formatEsDecimal(val, 2)} ${origU} × 1.000 = ${formatEsNumber(realConv)} ${destU}.`,
+              },
+              locale
+            )
+          : pickL(
+              {
+                es: `Es IMPOSIBLE: multiplicar por 1.000 da ${formatEsNumber(realConv)} ${destU}, no ${formatEsNumber(claimedConv)} ${destU}.`,
+                eu: `EZINEZKOA DA: 1.000z biderkatzeak ${formatEsNumber(realConv)} ${destU} ematen du, ez ${formatEsNumber(claimedConv)} ${destU}.`,
+                ca: `És IMPOSSIBLE: multiplicar per 1.000 dona ${formatEsNumber(realConv)} ${destU}, no ${formatEsNumber(claimedConv)} ${destU}.`,
+                gl: `É IMPOSIBLE: multiplicar por 1.000 dá ${formatEsNumber(realConv)} ${destU}, non ${formatEsNumber(claimedConv)} ${destU}.`,
+              },
+              locale
+            ),
+        [
+          esPosible
+            ? pickL({ es: `Es IMPOSIBLE porque la coma corre 2 lugares.`, eu: `EZINEZKOA DA koma 2 leku mugitzen delako.`, ca: `És IMPOSSIBLE perquè la coma corre 2 llocs.`, gl: `É IMPOSIBLE porque a coma corre 2 lugares.` }, locale)
+            : pickL({ es: 'Es POSIBLE porque se mueve la coma solo 2 posiciones.', eu: 'POSIBLE DA koma 2 posizio bakarrik mugitzen delako.', ca: 'És POSSIBLE perquè es mou la coma només 2 posicions.', gl: 'É POSIBLE porque se move a coma só 2 posicións.' }, locale),
+          pickL({ es: 'No se pueden usar decimales en medidas.', eu: 'Ezin dira hamartarrak neurrietan erabili.', ca: 'No es poden fer servir decimals en mesures.', gl: 'Non se poden usar decimais en medidas.' }, locale),
+        ],
+        3
+      );
+      const caso: DetectiveImposiblesMision = {
+        ...mision,
+        titulo: pickL({ es: `Conversión Decimal (${origU} → ${destU})`, eu: `Bihurketa hamartarra (${origU} → ${destU})`, ca: `Conversió Decimal (${origU} → ${destU})`, gl: `Conversión Decimal (${origU} → ${destU})` }, locale),
+        tipoCaso: 'afirmacion_medida',
+        textoCaso: pickL(
+          {
+            es: `Una ficha técnica registra: «${formatEsDecimal(val, 2)} ${origU} equivalen exactamente a ${formatEsNumber(claimedConv)} ${destU}».`,
+            eu: `Fitxa tekniko batek dio: «${formatEsDecimal(val, 2)} ${origU} zehazki ${formatEsNumber(claimedConv)} ${destU} dira».`,
+            ca: `Una fitxa tècnica registra: «${formatEsDecimal(val, 2)} ${origU} equivalen exactament a ${formatEsNumber(claimedConv)} ${destU}».`,
+            gl: `Unha ficha técnica rexistra: «${formatEsDecimal(val, 2)} ${origU} equivalen exactamente a ${formatEsNumber(claimedConv)} ${destU}».`,
+          },
+          locale
+        ),
+        herramientaRecomendada: 'conversor_unidades',
+        datosParaHerramienta: { valorOriginal: val, unidadOriginal: origU, unidadDestino: destU, referenciaReal: `${formatEsDecimal(val, 2)} ${origU} = ${formatEsNumber(realConv)} ${destU}` },
+        esPosible,
+        justificacionOpciones: opciones,
+        justificacionCorrectaIndex: correctaIndex,
+        explicacionExperta: `${formatEsDecimal(val, 2)} ${origU} × 1.000 = ${formatEsNumber(realConv)} ${destU}.`,
+        errorAsociado: 'unidades',
+      };
+      return buildDetectiveChallenge('det_c3_dec', `det_c3_dec_${origU}_${val}_${claimedConv}`, caso, {
+        kind: 'medida_equivalencia',
+        valIzq: `${formatEsDecimal(val, 2)} ${origU}`,
+        valDer: `${formatEsNumber(realConv)} ${destU}`,
+        etiqueta: `${formatEsNumber(claimedConv)} ${destU} ? (× 1.000)`,
       });
     }
   }
@@ -1734,11 +2558,20 @@ function makeGrade4DetectiveCase(mision: DetectiveImposiblesMision, salt: number
 function makeDetectiveLevelVariant(
   mision: DetectiveImposiblesMision,
   salt: number,
-  level: ScaffoldingLevel
+  level: ScaffoldingLevel,
+  forcePosible?: boolean
 ): GeneratedChallenge<DetectiveChallengePayload> {
+  const grade = getDetectiveGradeNumber(mision.curso);
+  if (grade <= 2) {
+    return { ...makeLowerDetectiveCase(mision, salt, forcePosible), scaffoldingLevel: level };
+  }
+  if (grade >= 5 && level === 3) {
+    return { ...makeUpperDetectiveCase(mision, salt, forcePosible), scaffoldingLevel: 3 };
+  }
+
   const locale = getActiveLocale();
   if (level === 1) {
-    const esPosible = salt % 2 === 0;
+    const esPosible = typeof forcePosible === 'boolean' ? forcePosible : salt % 2 === 0;
     const p1 = randInt(2, 6);
     const p2 = randInt(3, 7);
     const realSum = p1 + p2;
@@ -1807,14 +2640,14 @@ function makeDetectiveLevelVariant(
     };
     return buildDetectiveChallenge('l1_det_ticket', `l1_det_${p1}_${p2}_${claimed}`, caso, {
       kind: 'medida_equivalencia',
-      valIzq: `${realSum} €`,
-      valDer: `${claimed} €`,
-      etiqueta: pickL({ es: 'Balanza de Comprobación', eu: 'Egiaztapen-balantza', ca: 'Balança de Comprovació', gl: 'Balanza de Comprobación' }, locale),
+      valIzq: `${p1} € + ${p2} €`,
+      valDer: `${realSum} €`,
+      etiqueta: `${claimed} € ?`,
     }, 1);
   }
 
   // Nivel 3: Trampas sutiles de conversión decimal
-  const esPosible = salt % 2 === 0;
+  const esPosible = typeof forcePosible === 'boolean' ? forcePosible : salt % 2 === 0;
   const litros = pickOne([1.5, 2.5, 3.5]);
   const realMl = Math.round(litros * 1000);
   const claimedMl = esPosible ? realMl : Math.round(litros * 100);
@@ -1884,8 +2717,19 @@ function makeDetectiveLevelVariant(
     kind: 'medida_equivalencia',
     valIzq: `${formatEsDecimal(litros, 1)} L`,
     valDer: `${formatEsNumber(realMl)} mL`,
-    etiqueta: `${formatEsNumber(claimedMl)} mL`,
+    etiqueta: `${formatEsNumber(claimedMl)} mL ? (× 1.000)`,
   }, 3);
+}
+
+function makeDetectiveByGrade(
+  mision: DetectiveImposiblesMision,
+  salt: number,
+  forcePosible?: boolean
+): GeneratedChallenge<DetectiveChallengePayload> {
+  const grade = getDetectiveGradeNumber(mision.curso);
+  if (grade <= 2) return makeLowerDetectiveCase(mision, salt, forcePosible);
+  if (grade >= 5) return makeUpperDetectiveCase(mision, salt, forcePosible);
+  return makeGrade4DetectiveCase(mision, salt, forcePosible);
 }
 
 export function createDetectiveChallengeGenerator(
@@ -1894,17 +2738,20 @@ export function createDetectiveChallengeGenerator(
   const makeUnique = (
     salt: number,
     used: Set<string>,
-    level: ScaffoldingLevel = 2
+    level: ScaffoldingLevel = 2,
+    forcePosible?: boolean
   ): GeneratedChallenge<DetectiveChallengePayload> => {
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const ch =
         level !== 2
-          ? makeDetectiveLevelVariant(mision, salt + attempt, level)
-          : { ...makeGrade4DetectiveCase(mision, salt + attempt), scaffoldingLevel: 2 as ScaffoldingLevel };
+          ? makeDetectiveLevelVariant(mision, salt + attempt, level, forcePosible)
+          : { ...makeDetectiveByGrade(mision, salt + attempt, forcePosible), scaffoldingLevel: 2 as ScaffoldingLevel };
       if (!used.has(ch.signature)) return ch;
     }
     const fallback =
-      level !== 2 ? makeDetectiveLevelVariant(mision, randInt(100, 999), level) : makeGrade4DetectiveCase(mision, randInt(100, 999));
+      level !== 2
+        ? makeDetectiveLevelVariant(mision, randInt(100, 999), level, forcePosible)
+        : makeDetectiveByGrade(mision, randInt(100, 999), forcePosible);
     return { ...fallback, signature: `${fallback.signature}_${nextInstanceId('u')}`, scaffoldingLevel: level };
   };
 
@@ -1913,8 +2760,18 @@ export function createDetectiveChallengeGenerator(
       const level = options.scaffoldingLevel ?? 2;
       const used = new Set<string>();
       const out: GeneratedChallenge<DetectiveChallengePayload>[] = [];
+      const half = Math.floor(options.count / 2);
+      const posSchedule: boolean[] = Array.from({ length: options.count }, (_, idx) => idx < half);
+      let s = Math.abs((mision.numero || 1) * 73 + (options.seedOffset || 0) * 19 + 11);
+      for (let i = posSchedule.length - 1; i > 0; i -= 1) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        const j = s % (i + 1);
+        const tmp = posSchedule[i];
+        posSchedule[i] = posSchedule[j];
+        posSchedule[j] = tmp;
+      }
       for (let i = 0; i < options.count; i += 1) {
-        const ch = makeUnique(i + (options.seedOffset || 0), used, level);
+        const ch = makeUnique(i + (options.seedOffset || 0), used, level, posSchedule[i]);
         used.add(ch.signature);
         out.push(ch);
       }

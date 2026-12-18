@@ -173,7 +173,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
         </div>
 
         {/* Lado derecho: Controles rápidos de Consola + Curso/Trimestre + Usuario + Salir */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 justify-end order-2 md:order-3">
+        <div className="flex-1 md:flex-initial min-w-0 flex items-center gap-1.5 sm:gap-2 justify-start sm:justify-end flex-nowrap overflow-x-auto touch-pan-x no-scrollbar order-2 md:order-3">
           {/* 1. Botón Modalidad de Aula (Videojuego 1P/2P/3P/4P) */}
           {workModeMeta?.active && (
             <button
@@ -337,7 +337,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
               </button>
 
               {speedControlMeta.isConfigOpen && (
-                <div className="fixed top-24 right-3 sm:absolute sm:top-full sm:right-0 sm:mt-2 z-[70] w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] oculux-stage-card p-3.5 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="fixed top-16 right-3 sm:right-4 z-[70] w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] oculux-stage-card p-3.5 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5"
@@ -397,7 +397,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
           {trimestreActual && onTrimestreChange && (
             <>
               <div
-                className={`flex lg:hidden items-center gap-0.5 border rounded-xl p-0.5 ${
+                className={`flex lg:hidden items-center gap-0.5 border rounded-xl p-0.5 shrink-0 ${
                   isDarkStage ? 'bg-slate-900 border-slate-700' : 'bg-slate-100 border-slate-200'
                 }`}
               >
@@ -409,7 +409,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                       gameAudio.playPop();
                       onTrimestreChange(tri);
                     }}
-                    className={`min-h-[34px] px-2 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-all whitespace-nowrap ${
+                    className={`min-h-[34px] px-2 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-all whitespace-nowrap shrink-0 ${
                       trimestreActual === tri
                         ? 'bg-amber-400 text-slate-950 shadow-xs'
                         : isDarkStage
@@ -422,7 +422,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                 ))}
               </div>
               <div
-                className={`hidden lg:flex items-center gap-1 border rounded-xl p-0.5 ${
+                className={`hidden lg:flex items-center gap-1 border rounded-xl p-0.5 shrink-0 ${
                   isDarkStage ? 'bg-slate-900 border-slate-700' : 'bg-slate-100 border-slate-200'
                 }`}
               >
@@ -434,7 +434,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                       gameAudio.playPop();
                       onTrimestreChange(tri);
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-black cursor-pointer transition-all whitespace-nowrap ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-black cursor-pointer transition-all whitespace-nowrap shrink-0 ${
                       trimestreActual === tri
                         ? 'bg-amber-400 text-slate-950 shadow-xs'
                         : isDarkStage
@@ -451,7 +451,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
 
           {/* Selector de Curso (solo para docentes) */}
           {cursoActual && onCursoChange && !isAlumno && (
-            <div className="relative inline-block">
+            <div className="relative inline-block shrink-0">
               <select
                 value={cursoActual}
                 onChange={(e) => {
@@ -520,7 +520,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
                 onAbrirAlertasModal();
               }}
               title={t('header.alertsTooltip')}
-              className={`relative p-1.5 rounded-xl border flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95 ${
+              className={`relative p-1.5 rounded-xl border flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95 shrink-0 ${
                 isDarkStage
                   ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border-rose-500/40'
                   : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300'
@@ -536,7 +536,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
           {/* Badge del Usuario Activo */}
           {currentUser && (
             <div
-              className={`hidden xl:flex items-center gap-1.5 border rounded-xl px-2.5 py-1 text-xs ${
+              className={`hidden xl:flex items-center gap-1.5 border rounded-xl px-2.5 py-1 text-xs shrink-0 ${
                 isDarkStage
                   ? 'bg-slate-900 border-slate-700 text-slate-200'
                   : 'bg-white border-slate-200 text-slate-800 shadow-2xs'

@@ -140,7 +140,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
         setUmbralNaranja(cfg.configuracionDiario.umbralNaranja);
       }
     } else if (compId === 'lengua_ce7' && safeEvIdx === 0) {
-      setTituloEvidencia('E1: Diario Lector (Hábito lector)');
+      setTituloEvidencia('E1: Bitácora de Misiones y Copiloto');
       setTipoInstrumento('diario_lector');
       setItemsChecklist([]);
       setCriteriosRubrica(rubricaDefault);
@@ -437,7 +437,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                               : hasChecklist
                               ? '📋 Checklist'
                               : hasDiario
-                              ? '📖 Diario Lector'
+                              ? '🧭 Bitácora Math'
                               : auto
                               ? auto.modulo
                               : '🟢 Semáforo'}
@@ -494,7 +494,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                   type="text"
                   value={tituloEvidencia}
                   onChange={(e) => setTituloEvidencia(e.target.value)}
-                  placeholder="ej. E1: Expresión Escrita (Cuento adaptado al curso)"
+                  placeholder="ej. E1: Resolución de Problemas o Cálculo CPA"
                   className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>
@@ -542,7 +542,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                     onClick={() => {
                       setTipoInstrumento('diario_lector');
                       if (!tituloEvidencia || tituloEvidencia.includes('Evidencia')) {
-                        setTituloEvidencia(`E${selectedEvIndex + 1}: Lectura autónoma y hábito lector (Diario Lector)`);
+                        setTituloEvidencia(`E${selectedEvIndex + 1}: Bitácora de misiones y trabajo cooperativo`);
                       }
                     }}
                     className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
@@ -550,39 +550,39 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                         ? 'bg-amber-500 text-slate-950 shadow-xs font-black'
                         : 'text-slate-500 hover:text-slate-700'
                     }`}
-                    title="Asigna automáticamente la nota de la evidencia a partir del número de libros leídos y validados en el Diario Lector"
+                    title="Asigna automáticamente la nota de la evidencia a partir del número de misiones o fichas completadas en Bitácora"
                   >
-                    📖 Diario Lector
+                    🧭 Bitácora Math
                   </button>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* PASO 3: DIARIO LECTOR, RÚBRICA, CHECKLIST O SEMÁFORO RÁPIDO */}
+          {/* PASO 3: BITÁCORA DE MISIONES, RÚBRICA, CHECKLIST O SEMÁFORO RÁPIDO */}
           {tipoInstrumento === 'diario_lector' ? (
             <div className="space-y-4 border-t border-slate-200 pt-4 bg-amber-50/60 p-5 rounded-2xl border border-amber-200">
               <div className="flex items-start gap-3">
                 <div className="p-2.5 bg-amber-400 text-slate-950 rounded-xl font-black text-xl shrink-0">
-                  📚
+                  🧭
                 </div>
                 <div>
                   <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-                    <span>Vinculación Automática con el Diario Lector (Criterio 7)</span>
+                    <span>Vinculación Automática con la Bitácora de Misiones (Criterio 7)</span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-900">
                       Modo Inteligente
                     </span>
                   </h4>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    El sistema calculará automáticamente el grado semafórico de esta evidencia para cada alumno según el <strong>número de libros que lea y valide durante el trimestre</strong>.
+                    El sistema calculará automáticamente el grado semafórico de esta evidencia para cada alumno según el <strong>número de misiones, retos o registros completados durante el trimestre</strong>.
                   </p>
                 </div>
               </div>
 
-              {/* Configuración de Umbrales de Libros */}
+              {/* Configuración de Umbrales de Misiones */}
               <div className="space-y-3 pt-2">
                 <span className="text-xs font-black text-slate-800 uppercase tracking-wider block">
-                  ⚙️ Configura cuántos libros determinan cada grado semafórico:
+                  ⚙️ Configura cuántas misiones o registros determinan cada grado semafórico:
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -596,7 +596,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                       <span className="text-[10px] font-bold text-slate-400">9 - 10</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
-                      Mínimo de libros leídos:
+                      Mínimo de misiones o registros:
                     </p>
                     <div className="flex items-center gap-2 pt-1">
                       <input
@@ -607,7 +607,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                         onChange={(e) => setUmbralVerde(Math.max(1, parseInt(e.target.value) || 1))}
                         className="w-20 p-2 bg-green-100 border border-green-400 rounded-xl font-black text-green-950 text-center text-sm focus:outline-none"
                       />
-                      <span className="text-xs font-bold text-slate-600">libros o más</span>
+                      <span className="text-xs font-bold text-slate-600">misiones o más</span>
                     </div>
                   </div>
 
@@ -621,7 +621,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                       <span className="text-[10px] font-bold text-slate-400">7 - 8</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
-                      Mínimo de libros leídos:
+                      Mínimo de misiones o registros:
                     </p>
                     <div className="flex items-center gap-2 pt-1">
                       <input
@@ -632,7 +632,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                         onChange={(e) => setUmbralAmarillo(Math.max(1, parseInt(e.target.value) || 1))}
                         className="w-20 p-2 bg-green-50 border border-green-300 rounded-xl font-black text-green-950 text-center text-sm focus:outline-none"
                       />
-                      <span className="text-xs font-bold text-slate-600">libros o más</span>
+                      <span className="text-xs font-bold text-slate-600">misiones o más</span>
                     </div>
                   </div>
 
@@ -646,7 +646,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                       <span className="text-[10px] font-bold text-slate-400">5 - 6</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
-                      Mínimo de libros leídos:
+                      Mínimo de misiones o registros:
                     </p>
                     <div className="flex items-center gap-2 pt-1">
                       <input
@@ -657,7 +657,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                         onChange={(e) => setUmbralNaranja(Math.max(1, parseInt(e.target.value) || 1))}
                         className="w-20 p-2 bg-yellow-50 border border-yellow-300 rounded-xl font-black text-yellow-950 text-center text-sm focus:outline-none"
                       />
-                      <span className="text-xs font-bold text-slate-600">libros o más</span>
+                      <span className="text-xs font-bold text-slate-600">misiones o más</span>
                     </div>
                   </div>
                 </div>
@@ -665,7 +665,7 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
                 <div className="bg-red-50 border border-red-200 rounded-xl p-2.5 text-xs text-red-900 flex items-center gap-2">
                   <SemaforoDot grado="Rojo" size="md" />
                   <span>
-                    <strong>No Iniciado (1 - 4):</strong> Menos de {umbralNaranja} {umbralNaranja === 1 ? 'libro leído' : 'libros leídos'} durante el trimestre.
+                    <strong>No Iniciado (1 - 4):</strong> Menos de {umbralNaranja} {umbralNaranja === 1 ? 'misión completada' : 'misiones completadas'} durante el trimestre.
                   </span>
                 </div>
               </div>
@@ -736,17 +736,22 @@ export const EvidenceChecklistConfigModal: React.FC<EvidenceChecklistConfigModal
 
                       <div className="flex items-center gap-2">
                         <select
-                          value={item.categoria || 'Estructura'}
+                          value={item.categoria || 'Comprensión'}
                           onChange={(e) => handleActualizarItem(item.id, { categoria: e.target.value as any })}
                           className="text-[10px] bg-white border border-slate-200 font-bold text-slate-800 rounded-lg px-2 py-1 outline-none"
                         >
+                          <option value="Comprensión">Comprensión</option>
+                          <option value="Modelado CPA">Modelado CPA</option>
+                          <option value="Cálculo">Cálculo</option>
+                          <option value="Razonamiento">Razonamiento</option>
+                          <option value="Geometría">Geometría</option>
+                          <option value="Medida">Medida</option>
+                          <option value="Presentación">Presentación</option>
                           <option value="Estructura">Estructura</option>
                           <option value="Cohesión">Cohesión</option>
                           <option value="Ortografía">Ortografía</option>
                           <option value="Léxico">Léxico</option>
-                          <option value="Presentación">Presentación</option>
                           <option value="Oralidad">Oralidad</option>
-                          <option value="Comprensión">Comprensión</option>
                         </select>
 
                         <button

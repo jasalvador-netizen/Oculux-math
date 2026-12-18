@@ -738,6 +738,12 @@ export interface RegistroProgresoAlumno {
   fecha: string;
   fechaHora?: string;
   tipoSesion:
+    | 'salon_juegos'
+    | 'laboratorio_ideal'
+    | 'oido_matematico'
+    | 'maestro_numero'
+    | 'flash_numerico'
+    | 'detective_imposibles'
     | 'lectura_adaptativa'
     | 'taquitoscopio'
     | 'evaluacion_oral'
@@ -913,7 +919,8 @@ export type MainTabType =
   | 'gestion_institucional'
   | 'cooperativo'
   | 'subo_nivel'
-  | 'propuestas_curriculares';
+  | 'propuestas_curriculares'
+  | 'brujula';
 
 export interface ReglaHorarioAcceso {
   id: string;

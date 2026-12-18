@@ -26,6 +26,7 @@ import {
   Lock,
   Sun,
   Moon,
+  Dumbbell,
 } from 'lucide-react';
 import { ModuloAlumnoId, Usuario, Aula } from '../types/assessment';
 import { ALL_STUDENT_MODULES } from '../utils/moduleAccess';
@@ -51,7 +52,9 @@ export type MainTabType =
   | 'gestion'
   | 'json'
   | 'detective'
-  | 'propuestas_curriculares';
+  | 'propuestas_curriculares'
+  | 'brujula'
+  | 'gimnasio';
 
 interface HeaderProps {
   currentTab: MainTabType;
@@ -193,11 +196,11 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {/* Selectores de control: Estáticos para alumnos, selectores para docentes */}
-          <div className="flex items-center gap-2 flex-wrap justify-between md:justify-end">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap overflow-x-auto touch-pan-x no-scrollbar max-w-full min-w-0 justify-start md:justify-end pb-0.5 md:pb-0">
             {!isAlumno && (
               <>
                 {/* Selector Curso */}
-                <div className={`flex items-center px-2.5 py-1 rounded-2xl text-xs font-medium border ${
+                <div className={`flex items-center px-2.5 py-1 rounded-2xl text-xs font-medium border shrink-0 whitespace-nowrap ${
                   isDarkCycle3 ? 'bg-slate-900/80 border-slate-700 text-slate-200' : 'bg-slate-100/80 border-slate-200 text-slate-800'
                 }`}>
                   <span className="pr-1.5 opacity-80 font-bold">{t('common.course')}:</span>
@@ -216,16 +219,16 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
 
                 {/* Selector Trimestre */}
-                <div className={`flex items-center px-2 py-1 rounded-2xl text-xs font-medium border ${
+                <div className={`flex items-center px-2 py-1 rounded-2xl text-xs font-medium border shrink-0 whitespace-nowrap ${
                   isDarkCycle3 ? 'bg-slate-900/80 border-slate-700 text-slate-200' : 'bg-slate-100/80 border-slate-200 text-slate-800'
                 }`}>
                   <span className="pr-1.5 opacity-80 font-bold">{t('common.trimester')}:</span>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1 shrink-0">
                     {[1, 2, 3].map((tri) => (
                       <button
                         key={tri}
                         onClick={() => onTrimestreChange(tri)}
-                        className={`px-2 h-6 rounded-lg text-xs font-black transition-all flex items-center justify-center cursor-pointer whitespace-nowrap ${
+                        className={`px-2 h-6 rounded-lg text-xs font-black transition-all flex items-center justify-center cursor-pointer whitespace-nowrap shrink-0 ${
                           trimestreActual === tri
                             ? isDarkCycle3 ? 'bg-[#06B6D4] text-slate-950 shadow-xs' : 'bg-indigo-600 text-white shadow-xs'
                             : isDarkCycle3 ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-600 hover:bg-slate-200'
@@ -242,7 +245,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <button
                     type="button"
                     onClick={onAbrirAlertasModal}
-                    className="p-2.5 rounded-2xl transition-all cursor-pointer border bg-rose-50/90 hover:bg-rose-100 text-rose-800 border-rose-200 shadow-2xs relative flex items-center justify-center"
+                    className="p-2.5 rounded-2xl transition-all cursor-pointer border bg-rose-50/90 hover:bg-rose-100 text-rose-800 border-rose-200 shadow-2xs relative flex items-center justify-center shrink-0"
                     title={t('header.alertsTooltip')}
                     aria-label={t('header.alertsTooltip')}
                   >
@@ -278,7 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
                     ? pick({ es: 'Modo claro', eu: 'Modu argia', ca: 'Mode clar', gl: 'Modo claro' })
                     : pick({ es: 'Modo oscuro', eu: 'Modu iluna', ca: 'Mode fosc', gl: 'Modo escuro' })
                 }
-                className={`p-2.5 rounded-2xl flex items-center justify-center border transition-all cursor-pointer shadow-2xs ${
+                className={`p-2.5 rounded-2xl flex items-center justify-center border transition-all cursor-pointer shadow-2xs shrink-0 ${
                   isDarkCycle3
                     ? 'bg-slate-900 border-slate-700 text-amber-300 hover:bg-slate-800'
                     : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
@@ -294,7 +297,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => gameAudio.toggle()}
               aria-label={soundEnabled ? t('header.soundMute') : t('header.soundEnable')}
               title={soundEnabled ? t('header.soundMute') : t('header.soundEnable')}
-              className={`p-2.5 rounded-2xl flex items-center justify-center border transition-all cursor-pointer shadow-2xs ${
+              className={`p-2.5 rounded-2xl flex items-center justify-center border transition-all cursor-pointer shadow-2xs shrink-0 ${
                 soundEnabled
                   ? isDarkCycle3 ? 'bg-slate-900 border-slate-700 text-emerald-400' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'
                   : isDarkCycle3 ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
@@ -308,7 +311,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {/* Selector de Usuario / Rol (solo badge estático en modo Portal/LTI) */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <div className="relative">
                 <button
                   type="button"
@@ -317,7 +320,7 @@ export const Header: React.FC<HeaderProps> = ({
                       setMostrarSelectorRoles(!mostrarSelectorRoles);
                     }
                   }}
-                  className={`flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-2.5 py-1 transition-all text-xs shadow-2xs ${
+                  className={`flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-2.5 py-1 transition-all text-xs shadow-2xs shrink-0 whitespace-nowrap ${
                     isGoverned ? 'cursor-default' : 'hover:bg-slate-50 cursor-pointer'
                   }`}
                 >
@@ -345,7 +348,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="fixed inset-0 bg-slate-900/30 backdrop-blur-2xs z-40 sm:hidden"
                       onClick={() => setMostrarSelectorRoles(false)}
                     />
-                    <div className="fixed top-14 left-3 right-3 max-w-sm mx-auto sm:absolute sm:top-full sm:left-auto sm:right-0 sm:mt-2 sm:w-80 bg-white rounded-3xl sm:rounded-2xl shadow-2xl border border-slate-200 p-4 sm:p-3.5 z-50 animate-in fade-in space-y-3 max-h-[calc(100dvh-4.5rem)] sm:max-h-[80vh] overflow-y-auto overscroll-contain pb-6 sm:pb-3.5">
+                    <div className="fixed top-16 left-3 right-3 max-w-sm mx-auto sm:left-auto sm:right-6 sm:w-80 bg-white rounded-3xl sm:rounded-2xl shadow-2xl border border-slate-200 p-4 sm:p-3.5 z-50 animate-in fade-in space-y-3 max-h-[calc(100dvh-4.5rem)] sm:max-h-[80vh] overflow-y-auto overscroll-contain pb-6 sm:pb-3.5">
                     {/* Tarjeta de Sesión Activa */}
                     <div className="p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs">
                       <div className="flex items-center justify-between">
@@ -729,7 +732,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="p-2.5 rounded-2xl text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-all cursor-pointer shadow-2xs hover:scale-102 active:scale-98 flex items-center justify-center"
+                  className="p-2.5 rounded-2xl text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-all cursor-pointer shadow-2xs hover:scale-102 active:scale-98 flex items-center justify-center shrink-0"
                   title={t('header.logout')}
                   aria-label={t('header.logout')}
                 >
@@ -757,8 +760,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div
             ref={scrollNavRef}
             onWheel={handleNavWheel}
-            className="flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 overflow-x-auto px-1 sm:px-8 scroll-smooth"
-            style={{ scrollbarWidth: 'thin' }}
+            className="flex items-center flex-nowrap justify-start sm:justify-center gap-1.5 sm:gap-2 overflow-x-auto touch-pan-x no-scrollbar px-1 sm:px-8 scroll-smooth"
           >
             {isAlumno ? (
               /* VISTA JUGADOR (ALUMNO): Botones compactos con ICONO EN GRANDE filtrados por permisos */
@@ -767,11 +769,27 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => onTabChange('inicio')}
                   title={t('header.goHome')}
-                  className="flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all cursor-pointer min-w-[64px] sm:min-w-[76px] text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  className="flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all cursor-pointer shrink-0 min-w-[64px] sm:min-w-[76px] text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 >
                   <Home className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] text-amber-500" />
                   <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 truncate max-w-[76px]">
                     {t('header.tabs.inicio')}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onTabChange('gimnasio')}
+                  title={pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })}
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
+                    currentTab === 'gimnasio'
+                      ? 'bg-amber-400 text-slate-950 shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
+                  }`}
+                >
+                  <Dumbbell className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'gimnasio' ? 'text-slate-950' : 'text-amber-500'}`} />
+                  <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 whitespace-nowrap">
+                    M0
                   </span>
                 </button>
 
@@ -781,11 +799,11 @@ export const Header: React.FC<HeaderProps> = ({
                     disabled={isLockedMod('eleva')}
                     onClick={() => !isLockedMod('eleva') && onTabChange('eleva')}
                     title={isLockedMod('eleva') ? `${t('header.tabs.eleva')} · 🔒 ${lockTooltip}` : t('header.tabs.eleva')}
-                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all min-w-[64px] sm:min-w-[76px] ${
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
                       isLockedMod('eleva')
                         ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                         : currentTab === 'eleva' || currentTab === 'evaluador'
-                        ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md scale-105 font-black ring-2 ring-emerald-300 cursor-pointer'
+                        ? 'bg-emerald-600 text-white shadow-md scale-105 font-black ring-2 ring-emerald-300 cursor-pointer'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
@@ -803,16 +821,16 @@ export const Header: React.FC<HeaderProps> = ({
                     disabled={isLockedMod('taquitoscopio')}
                     onClick={() => !isLockedMod('taquitoscopio') && onTabChange('taquitoscopio')}
                     title={isLockedMod('taquitoscopio') ? `${t('header.tabs.taquitoscopio')} · 🔒 ${lockTooltip}` : t('header.tabs.taquitoscopio')}
-                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all min-w-[64px] sm:min-w-[76px] ${
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
                       isLockedMod('taquitoscopio')
                         ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                         : currentTab === 'taquitoscopio'
-                        ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md scale-105 font-black ring-2 ring-cyan-300 cursor-pointer'
+                        ? 'bg-blue-600 text-white shadow-md scale-105 font-black ring-2 ring-blue-300 cursor-pointer'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
                     {isLockedMod('taquitoscopio') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1.5" />}
-                    <Zap className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'taquitoscopio' ? 'text-yellow-300' : 'text-blue-600'}`} />
+                    <Zap className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'taquitoscopio' ? 'text-white' : 'text-blue-600'}`} />
                     <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 whitespace-nowrap">
                       {t('header.tabs.taquitoscopio')}
                     </span>
@@ -825,16 +843,16 @@ export const Header: React.FC<HeaderProps> = ({
                     disabled={isLockedMod('estrategias')}
                     onClick={() => !isLockedMod('estrategias') && onTabChange('estrategias')}
                     title={isLockedMod('estrategias') ? `${t('header.tabs.estrategias')} · 🔒 ${lockTooltip}` : t('header.tabs.estrategias')}
-                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all min-w-[64px] sm:min-w-[76px] ${
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
                       isLockedMod('estrategias')
                         ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                         : currentTab === 'estrategias'
-                        ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-white shadow-md scale-105 font-black ring-2 ring-indigo-300 cursor-pointer'
+                        ? 'bg-purple-600 text-white shadow-md scale-105 font-black ring-2 ring-purple-300 cursor-pointer'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
                     {isLockedMod('estrategias') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1.5" />}
-                    <Compass className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'estrategias' ? 'text-indigo-200' : 'text-indigo-600'}`} />
+                    <Compass className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'estrategias' ? 'text-purple-100' : 'text-purple-600'}`} />
                     <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 whitespace-nowrap">
                       {t('header.tabs.estrategias')}
                     </span>
@@ -847,16 +865,16 @@ export const Header: React.FC<HeaderProps> = ({
                     disabled={isLockedMod('oido_maestro')}
                     onClick={() => !isLockedMod('oido_maestro') && onTabChange('oido_maestro')}
                     title={isLockedMod('oido_maestro') ? `${t('header.tabs.oido_maestro')} · 🔒 ${lockTooltip}` : t('header.tabs.oido_maestro')}
-                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all min-w-[64px] sm:min-w-[76px] ${
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
                       isLockedMod('oido_maestro')
                         ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                         : currentTab === 'oido_maestro'
-                        ? 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-md scale-105 font-black ring-2 ring-violet-300 cursor-pointer'
+                        ? 'bg-indigo-600 text-white shadow-md scale-105 font-black ring-2 ring-indigo-300 cursor-pointer'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
                     {isLockedMod('oido_maestro') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1.5" />}
-                    <Headphones className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'oido_maestro' ? 'text-violet-200' : 'text-violet-600'}`} />
+                    <Headphones className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'oido_maestro' ? 'text-indigo-100' : 'text-indigo-600'}`} />
                     <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 whitespace-nowrap">
                       {t('header.tabs.oido_maestro')}
                     </span>
@@ -869,16 +887,16 @@ export const Header: React.FC<HeaderProps> = ({
                     disabled={isLockedMod('subo_nivel')}
                     onClick={() => !isLockedMod('subo_nivel') && onTabChange('subo_nivel')}
                     title={isLockedMod('subo_nivel') ? `${t('header.tabs.subo_nivel')} · 🔒 ${lockTooltip}` : t('header.tabs.subo_nivel')}
-                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all min-w-[64px] sm:min-w-[76px] ${
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
                       isLockedMod('subo_nivel')
                         ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                         : currentTab === 'subo_nivel'
-                        ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
+                        ? 'bg-amber-400 text-slate-950 shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
                     {isLockedMod('subo_nivel') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1.5" />}
-                    <Calculator className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'subo_nivel' ? 'text-amber-100' : 'text-amber-600'}`} />
+                    <Calculator className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'subo_nivel' ? 'text-slate-950' : 'text-amber-600'}`} />
                     <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 whitespace-nowrap">
                       {t('header.tabs.subo_nivel')}
                     </span>
@@ -891,11 +909,11 @@ export const Header: React.FC<HeaderProps> = ({
                     disabled={isLockedMod('detective')}
                     onClick={() => !isLockedMod('detective') && onTabChange('detective')}
                     title={isLockedMod('detective') ? `${t('header.tabs.detective')} · 🔒 ${lockTooltip}` : t('header.tabs.detective')}
-                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all min-w-[64px] sm:min-w-[76px] ${
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
                       isLockedMod('detective')
                         ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                         : currentTab === 'detective'
-                        ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md scale-105 font-black ring-2 ring-rose-300 cursor-pointer'
+                        ? 'bg-rose-600 text-white shadow-md scale-105 font-black ring-2 ring-rose-300 cursor-pointer'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
@@ -913,11 +931,11 @@ export const Header: React.FC<HeaderProps> = ({
                     disabled={isLockedMod('diario')}
                     onClick={() => !isLockedMod('diario') && onTabChange('diario')}
                     title={isLockedMod('diario') ? `${t('header.tabs.diario')} · 🔒 ${lockTooltip}` : t('header.tabs.diario')}
-                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all min-w-[64px] sm:min-w-[76px] ${
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
                       isLockedMod('diario')
                         ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                         : currentTab === 'diario'
-                        ? 'bg-gradient-to-r from-teal-500 to-emerald-600 text-white shadow-md scale-105 font-black ring-2 ring-teal-300 cursor-pointer'
+                        ? 'bg-teal-600 text-white shadow-md scale-105 font-black ring-2 ring-teal-300 cursor-pointer'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
@@ -935,16 +953,16 @@ export const Header: React.FC<HeaderProps> = ({
                     disabled={isLockedMod('avances')}
                     onClick={() => !isLockedMod('avances') && onTabChange('avances')}
                     title={isLockedMod('avances') ? `${t('header.tabs.avances')} · 🔒 ${lockTooltip}` : t('header.tabs.avances')}
-                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all min-w-[64px] sm:min-w-[76px] ${
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
                       isLockedMod('avances')
                         ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                         : currentTab === 'avances'
-                        ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md scale-105 font-black ring-2 ring-cyan-300 cursor-pointer'
+                        ? 'bg-blue-600 text-white shadow-md scale-105 font-black ring-2 ring-blue-300 cursor-pointer'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
                     {isLockedMod('avances') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1.5" />}
-                    <TrendingUp className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'avances' ? 'text-cyan-200' : 'text-cyan-600'}`} />
+                    <TrendingUp className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'avances' ? 'text-blue-100' : 'text-blue-600'}`} />
                     <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 whitespace-nowrap">
                       {t('header.tabs.avances')}
                     </span>
@@ -958,7 +976,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => onTabChange('inicio')}
                   title={t('header.goHome')}
-                  className="flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer min-w-[60px] sm:min-w-[68px] text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  className="flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer shrink-0 min-w-[60px] sm:min-w-[68px] text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 >
                   <Home className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.4] text-amber-500" />
                   <span className="text-[10px] font-black tracking-tight mt-1 whitespace-nowrap">
@@ -968,10 +986,26 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <button
                   type="button"
+                  onClick={() => onTabChange('gimnasio')}
+                  title={pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })}
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
+                    currentTab === 'gimnasio'
+                      ? 'bg-amber-400 text-slate-950 shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
+                  }`}
+                >
+                  <Dumbbell className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'gimnasio' ? 'text-slate-950' : 'text-amber-500'}`} />
+                  <span className="text-[10px] font-black tracking-tight mt-1 whitespace-nowrap">
+                    M0
+                  </span>
+                </button>
+
+                <button
+                  type="button"
                   disabled={isLockedMod('eleva')}
                   onClick={() => !isLockedMod('eleva') && onTabChange('eleva')}
                   title={isLockedMod('eleva') ? `${t('header.tabs.eleva')} · 🔒 ${lockTooltip}` : t('header.tabs.eleva')}
-                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all min-w-[60px] sm:min-w-[68px] ${
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
                     isLockedMod('eleva')
                       ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                       : currentTab === 'eleva' || currentTab === 'evaluador'
@@ -991,16 +1025,16 @@ export const Header: React.FC<HeaderProps> = ({
                   disabled={isLockedMod('taquitoscopio')}
                   onClick={() => !isLockedMod('taquitoscopio') && onTabChange('taquitoscopio')}
                   title={isLockedMod('taquitoscopio') ? `${t('header.tabs.taquitoscopio')} · 🔒 ${lockTooltip}` : t('header.tabs.taquitoscopio')}
-                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all min-w-[60px] sm:min-w-[68px] ${
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
                     isLockedMod('taquitoscopio')
                       ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                       : currentTab === 'taquitoscopio'
-                      ? 'bg-sky-600 text-white shadow-md scale-105 font-black ring-2 ring-sky-300 cursor-pointer'
+                      ? 'bg-blue-600 text-white shadow-md scale-105 font-black ring-2 ring-blue-300 cursor-pointer'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                   }`}
                 >
                   {isLockedMod('taquitoscopio') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1" />}
-                  <Zap className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'taquitoscopio' ? 'text-yellow-300' : 'text-sky-600'}`} />
+                  <Zap className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'taquitoscopio' ? 'text-white' : 'text-blue-600'}`} />
                   <span className="text-[10px] font-black tracking-tight mt-1 whitespace-nowrap">
                     {t('header.tabs.taquitoscopio')}
                   </span>
@@ -1011,16 +1045,16 @@ export const Header: React.FC<HeaderProps> = ({
                   disabled={isLockedMod('estrategias')}
                   onClick={() => !isLockedMod('estrategias') && onTabChange('estrategias')}
                   title={isLockedMod('estrategias') ? `${t('header.tabs.estrategias')} · 🔒 ${lockTooltip}` : t('header.tabs.estrategias')}
-                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all min-w-[60px] sm:min-w-[68px] ${
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
                     isLockedMod('estrategias')
                       ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                       : currentTab === 'estrategias'
-                      ? 'bg-indigo-600 text-white shadow-md scale-105 font-black ring-2 ring-indigo-300 cursor-pointer'
+                      ? 'bg-purple-600 text-white shadow-md scale-105 font-black ring-2 ring-purple-300 cursor-pointer'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                   }`}
                 >
                   {isLockedMod('estrategias') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1" />}
-                  <Compass className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'estrategias' ? 'text-indigo-200' : 'text-indigo-600'}`} />
+                  <Compass className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'estrategias' ? 'text-purple-100' : 'text-purple-600'}`} />
                   <span className="text-[10px] font-black tracking-tight mt-1 whitespace-nowrap">
                     {t('header.tabs.estrategias')}
                   </span>
@@ -1031,16 +1065,16 @@ export const Header: React.FC<HeaderProps> = ({
                   disabled={isLockedMod('oido_maestro')}
                   onClick={() => !isLockedMod('oido_maestro') && onTabChange('oido_maestro')}
                   title={isLockedMod('oido_maestro') ? `${t('header.tabs.oido_maestro')} · 🔒 ${lockTooltip}` : t('header.tabs.oido_maestro')}
-                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all min-w-[60px] sm:min-w-[68px] ${
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
                     isLockedMod('oido_maestro')
                       ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                       : currentTab === 'oido_maestro'
-                      ? 'bg-violet-600 text-white shadow-md scale-105 font-black ring-2 ring-violet-300 cursor-pointer'
+                      ? 'bg-indigo-600 text-white shadow-md scale-105 font-black ring-2 ring-indigo-300 cursor-pointer'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                   }`}
                 >
                   {isLockedMod('oido_maestro') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1" />}
-                  <Headphones className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'oido_maestro' ? 'text-violet-100' : 'text-violet-600'}`} />
+                  <Headphones className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'oido_maestro' ? 'text-indigo-100' : 'text-indigo-600'}`} />
                   <span className="text-[10px] font-black tracking-tight mt-1 whitespace-nowrap">
                     {t('header.tabs.oido_maestro')}
                   </span>
@@ -1051,16 +1085,16 @@ export const Header: React.FC<HeaderProps> = ({
                   disabled={isLockedMod('subo_nivel')}
                   onClick={() => !isLockedMod('subo_nivel') && onTabChange('subo_nivel')}
                   title={isLockedMod('subo_nivel') ? `${t('header.tabs.subo_nivel')} · 🔒 ${lockTooltip}` : t('header.tabs.subo_nivel')}
-                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all min-w-[60px] sm:min-w-[68px] ${
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
                     isLockedMod('subo_nivel')
                       ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                       : currentTab === 'subo_nivel'
-                      ? 'bg-amber-500 text-white shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
+                      ? 'bg-amber-400 text-slate-950 shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                   }`}
                 >
                   {isLockedMod('subo_nivel') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1" />}
-                  <Calculator className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'subo_nivel' ? 'text-amber-100' : 'text-amber-600'}`} />
+                  <Calculator className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'subo_nivel' ? 'text-slate-950' : 'text-amber-600'}`} />
                   <span className="text-[10px] font-black tracking-tight mt-1 whitespace-nowrap">
                     {t('header.tabs.subo_nivel')}
                   </span>
@@ -1071,7 +1105,7 @@ export const Header: React.FC<HeaderProps> = ({
                   disabled={isLockedMod('detective')}
                   onClick={() => !isLockedMod('detective') && onTabChange('detective')}
                   title={isLockedMod('detective') ? `${t('header.tabs.detective')} · 🔒 ${lockTooltip}` : t('header.tabs.detective')}
-                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all min-w-[60px] sm:min-w-[68px] ${
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
                     isLockedMod('detective')
                       ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                       : currentTab === 'detective'
@@ -1091,7 +1125,7 @@ export const Header: React.FC<HeaderProps> = ({
                   disabled={isLockedMod('diario')}
                   onClick={() => !isLockedMod('diario') && onTabChange('diario')}
                   title={isLockedMod('diario') ? `${t('header.tabs.diario')} · 🔒 ${lockTooltip}` : t('header.tabs.diario')}
-                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all min-w-[60px] sm:min-w-[68px] ${
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
                     isLockedMod('diario')
                       ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                       : currentTab === 'diario'
@@ -1113,7 +1147,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => onTabChange('analiticas')}
                   title={t('header.tabs.analiticas')}
-                  className={`flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer min-w-[60px] sm:min-w-[74px] ${
+                  className={`flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer shrink-0 min-w-[60px] sm:min-w-[74px] ${
                     currentTab === 'analiticas' || currentTab === 'analitica_alumno'
                       ? 'bg-violet-600 text-white shadow-md scale-105 font-black ring-2 ring-violet-300'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -1137,7 +1171,7 @@ export const Header: React.FC<HeaderProps> = ({
                       type="button"
                       onClick={() => onTabChange('propuestas_curriculares')}
                       title={t('header.tabs.propuestas_curriculares')}
-                      className={`flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer min-w-[60px] sm:min-w-[68px] ${
+                      className={`flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer shrink-0 min-w-[60px] sm:min-w-[68px] ${
                         currentTab === 'propuestas_curriculares'
                           ? 'bg-purple-600 text-white shadow-md scale-105 font-black ring-2 ring-purple-300'
                           : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -1155,7 +1189,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => onTabChange('cuaderno')}
                   title={t('header.tabs.cuaderno')}
-                  className={`flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer min-w-[60px] sm:min-w-[68px] ${
+                  className={`flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer shrink-0 min-w-[60px] sm:min-w-[68px] ${
                     currentTab === 'cuaderno'
                       ? 'bg-indigo-600 text-white shadow-md scale-105 font-black ring-2 ring-indigo-300'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -1172,7 +1206,7 @@ export const Header: React.FC<HeaderProps> = ({
                     type="button"
                     onClick={() => onTabChange('gestion')}
                     title={t('header.tabs.gestion')}
-                    className={`flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer min-w-[60px] sm:min-w-[68px] ${
+                    className={`flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all cursor-pointer shrink-0 min-w-[60px] sm:min-w-[68px] ${
                       currentTab === 'gestion'
                         ? 'bg-slate-900 text-white shadow-md scale-105 font-black ring-2 ring-slate-400'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'

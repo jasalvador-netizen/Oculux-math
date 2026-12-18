@@ -18,10 +18,11 @@ import {
   euErg,
   euGen,
   euNumAllative,
-  formatIntrusosText,
+  formatIntrusosVaried,
   makeSceneSlotChallenge,
   objCountLabel,
   pickNames,
+  pickPlaceIntro,
   resolveMissionTheme,
   type IdealChallengePayload,
 } from './idealThemeUtils';
@@ -73,10 +74,10 @@ export function makeGrade1IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} reúne ${objCountLabel(a, c, locale)} y ${nombre2} aporta ${objCountLabel(b, c, locale)}. ${formatIntrusosText(c, tierIdx >= 2)} ${howManyPlural(c, locale)} juntan en total?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${objCountLabel(a, c, locale)} batu ditu eta ${euErg(nombre2)} ${objCountLabel(b, c, locale)} ekarri ditu. ${formatIntrusosText(c, tierIdx >= 2)} ${howManyPlural(c, locale)} dituzte guztira?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} reuneix ${objCountLabel(a, c, locale)} i ${nombre2} n’aporta ${objCountLabel(b, c, locale)}. ${formatIntrusosText(c, tierIdx >= 2)} ${howManyPlural(c, locale)} ajunten en total?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} reúne ${objCountLabel(a, c, locale)} e ${nombre2} achega ${objCountLabel(b, c, locale)}. ${formatIntrusosText(c, tierIdx >= 2)} ${howManyPlural(c, locale)} xuntan en total?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} reúne ${objCountLabel(a, c, locale)} y ${nombre2} aporta ${objCountLabel(b, c, locale)}. ${formatIntrusosVaried(c, slot, tierIdx >= 2)} ${howManyPlural(c, locale)} juntan en total?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${objCountLabel(a, c, locale)} batu ditu eta ${euErg(nombre2)} ${objCountLabel(b, c, locale)} ekarri ditu. ${formatIntrusosVaried(c, slot, tierIdx >= 2)} ${howManyPlural(c, locale)} dituzte guztira?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} reuneix ${objCountLabel(a, c, locale)} i ${nombre2} n’aporta ${objCountLabel(b, c, locale)}. ${formatIntrusosVaried(c, slot, tierIdx >= 2)} ${howManyPlural(c, locale)} ajunten en total?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} reúne ${objCountLabel(a, c, locale)} e ${nombre2} achega ${objCountLabel(b, c, locale)}. ${formatIntrusosVaried(c, slot, tierIdx >= 2)} ${howManyPlural(c, locale)} xuntan en total?`,
           },
           locale
         ),
@@ -134,10 +135,10 @@ export function makeGrade1IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} había ${objCountLabel(total, c, locale)} en ${(c.contSingular.split(' ')[0] || '').endsWith('a') ? 'una' : 'un'} ${c.contSingular}. Ya usamos ${objCountLabel(usados, c, locale)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} quedan sin usar?`,
-            eu: `${capFirst(c.lugar)} ${objCountLabel(total, c, locale)} zeuden. Dagoeneko ${objCountLabel(usados, c, locale)} erabili ditugu. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} geratzen dira?`,
-            ca: `${capFirst(c.lugar)} hi havia ${objCountLabel(total, c, locale)}. Ja n’hem fet servir ${objCountLabel(usados, c, locale)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} queden sense fer servir?`,
-            gl: `${capFirst(c.lugar)} había ${objCountLabel(total, c, locale)}. Xa usamos ${objCountLabel(usados, c, locale)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} quedan sen usar?`,
+            es: `${pickPlaceIntro(c, slot, locale)} había ${objCountLabel(total, c, locale)} en ${(c.contSingular.split(' ')[0] || '').endsWith('a') ? 'una' : 'un'} ${c.contSingular}. Ya usamos ${objCountLabel(usados, c, locale)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} quedan sin usar?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${objCountLabel(total, c, locale)} zeuden. Dagoeneko ${objCountLabel(usados, c, locale)} erabili ditugu. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} geratzen dira?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} hi havia ${objCountLabel(total, c, locale)}. Ja n’hem fet servir ${objCountLabel(usados, c, locale)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} queden sense fer servir?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} había ${objCountLabel(total, c, locale)}. Xa usamos ${objCountLabel(usados, c, locale)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} quedan sen usar?`,
           },
           locale
         ),
@@ -195,10 +196,10 @@ export function makeGrade1IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} necesita ${objCountLabel(meta, c, locale)} para completar ${c.itemA}, pero solo tiene ${actual}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} le faltan para llegar a ${meta}?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${objCountLabel(meta, c, locale)} behar ditu, baina ${actual} baino ez ditu. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} falta zaizkio ${euNumAllative(meta)} iristeko?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} necessita ${objCountLabel(meta, c, locale)}, però només en té ${actual}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} li falten per arribar a ${meta}?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} precisa ${objCountLabel(meta, c, locale)}, pero só ten ${actual}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} lle faltan para chegar a ${meta}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} necesita ${objCountLabel(meta, c, locale)} para completar ${c.itemA}, pero solo tiene ${actual}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} le faltan para llegar a ${meta}?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${objCountLabel(meta, c, locale)} behar ditu, baina ${actual} baino ez ditu. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} falta zaizkio ${euNumAllative(meta)} iristeko?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} necessita ${objCountLabel(meta, c, locale)}, però només en té ${actual}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} li falten per arribar a ${meta}?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} precisa ${objCountLabel(meta, c, locale)}, pero só ten ${actual}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} lle faltan para chegar a ${meta}?`,
           },
           locale
         ),
@@ -243,7 +244,7 @@ export function makeGrade1IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'palabra_clave',
       };
-      return buildIdealChallenge('g1_cuanto_falta', `g1_m${mision.numero}_s${slot}_cf_${actual}_${meta}`, p, { kind: 'recta_salto', inicio: actual, salto: falta, op: 'suma' }, 2, locale);
+      return buildIdealChallenge('g1_cuanto_falta', `g1_m${mision.numero}_s${slot}_cf_${actual}_${meta}`, p, { kind: 'recta_salto', inicio: actual, salto: falta, op: 'suma', ocultar: 'salto' }, 2, locale);
     }
 
     case 3: {
@@ -256,10 +257,10 @@ export function makeGrade1IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} tiene ${objCountLabel(a, c, locale)}. Tiene ${diff} MENOS que ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} tiene ${nombre2}?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${objCountLabel(a, c, locale)} ditu. ${euErg(nombre2)} baino ${diff} GUTXIAGO ditu. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ditu ${euErg(nombre2)}?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} té ${objCountLabel(a, c, locale)}. En té ${diff} MENYS que ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} té ${nombre2}?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} ten ${objCountLabel(a, c, locale)}. Ten ${diff} MENOS ca ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ten ${nombre2}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} tiene ${objCountLabel(a, c, locale)}. Tiene ${diff} MENOS que ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} tiene ${nombre2}?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${objCountLabel(a, c, locale)} ditu. ${euErg(nombre2)} baino ${diff} GUTXIAGO ditu. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ditu ${euErg(nombre2)}?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} té ${objCountLabel(a, c, locale)}. En té ${diff} MENYS que ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} té ${nombre2}?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} ten ${objCountLabel(a, c, locale)}. Ten ${diff} MENOS ca ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ten ${nombre2}?`,
           },
           locale
         ),
@@ -312,10 +313,10 @@ export function makeGrade1IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} colocamos ${contCountLabel(grupos, c, locale)} iguales con ${objCountLabel(porGrupo, c, locale)} en cada uno. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} hay en total?`,
-            eu: `${capFirst(c.lugar)} ${contCountLabel(grupos, c, locale)} berdin jarri ditugu, bakoitzean ${objCountLabel(porGrupo, c, locale)} sartuta. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} daude guztira?`,
-            ca: `${capFirst(c.lugar)} col·loquem ${contCountLabel(grupos, c, locale)} iguals amb ${objCountLabel(porGrupo, c, locale)} a cadascun. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} hi ha en total?`,
-            gl: `${capFirst(c.lugar)} colocamos ${contCountLabel(grupos, c, locale)} iguais con ${objCountLabel(porGrupo, c, locale)} en cada un. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} hai en total?`,
+            es: `${pickPlaceIntro(c, slot, locale)} colocamos ${contCountLabel(grupos, c, locale)} iguales con ${objCountLabel(porGrupo, c, locale)} en cada uno. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} hay en total?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${contCountLabel(grupos, c, locale)} berdin jarri ditugu, bakoitzean ${objCountLabel(porGrupo, c, locale)} sartuta. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} daude guztira?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} col·loquem ${contCountLabel(grupos, c, locale)} iguals amb ${objCountLabel(porGrupo, c, locale)} a cadascun. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} hi ha en total?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} colocamos ${contCountLabel(grupos, c, locale)} iguais con ${objCountLabel(porGrupo, c, locale)} en cada un. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} hai en total?`,
           },
           locale
         ),
@@ -374,10 +375,10 @@ export function makeGrade1IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} compra ${c.itemA} por ${costeA} € y ${c.itemB} por ${costeB} €, sumando un gasto total de ${gasto} €. Paga con ${billete} €. ${formatIntrusosText(c)} ¿Cuántos euros le sobran?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${c.itemA} ${costeA} €-an eta ${c.itemB} ${costeB} €-an erosi ditu, guztira ${gasto} € gastatuz. ${billete} €-rekin ordaindu du. ${formatIntrusosText(c)} Zenbat euro sobratzen zaizkio?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} compra ${c.itemA} per ${costeA} € i ${c.itemB} per ${costeB} €, amb una despesa total de ${gasto} €. Paga amb ${billete} €. ${formatIntrusosText(c)} Quants euros li sobren?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} compra ${c.itemA} por ${costeA} € e ${c.itemB} por ${costeB} €, cun gasto total de ${gasto} €. Paga con ${billete} €. ${formatIntrusosText(c)} Cantos euros lle sobran?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${c.itemA} por ${costeA} € y ${c.itemB} por ${costeB} €, sumando un gasto total de ${gasto} €. Paga con ${billete} €. ${formatIntrusosVaried(c, slot)} ¿Cuántos euros le sobran?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${c.itemA} ${costeA} €-an eta ${c.itemB} ${costeB} €-an erosi ditu, guztira ${gasto} € gastatuz. ${billete} €-rekin ordaindu du. ${formatIntrusosVaried(c, slot)} Zenbat euro sobratzen zaizkio?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${c.itemA} per ${costeA} € i ${c.itemB} per ${costeB} €, amb una despesa total de ${gasto} €. Paga amb ${billete} €. ${formatIntrusosVaried(c, slot)} Quants euros li sobren?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${c.itemA} por ${costeA} € e ${c.itemB} por ${costeB} €, cun gasto total de ${gasto} €. Paga con ${billete} €. ${formatIntrusosVaried(c, slot)} Cantos euros lle sobran?`,
           },
           locale
         ),
@@ -429,10 +430,10 @@ export function makeGrade1IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, medimos ${c.medidaCtx}: empezamos en ${inicio} pasos y avanzamos ${salto} pasos más. ${formatIntrusosText(c)} ¿A qué número de pasos llegamos?`,
-            eu: `${capFirst(c.lugar)}, ${c.medidaCtx} neurtzen ari gara: ${inicio} urratsean hasi eta ${salto} urrats gehiago egin ditugu. ${formatIntrusosText(c)} Zenbatgarren urratsera iritsi gara?`,
-            ca: `${capFirst(c.lugar)}, mesurem ${c.medidaCtx}: comencem a ${inicio} passos i avancem ${salto} passos més. ${formatIntrusosText(c)} A quin nombre de passos arribem?`,
-            gl: `${capFirst(c.lugar)}, medimos ${c.medidaCtx}: empezamos en ${inicio} pasos e avanzamos ${salto} pasos máis. ${formatIntrusosText(c)} A que número de pasos chegamos?`,
+            es: `${pickPlaceIntro(c, slot, locale)} medimos ${c.medidaCtx}: empezamos en ${inicio} pasos y avanzamos ${salto} pasos más. ${formatIntrusosVaried(c, slot)} ¿A qué número de pasos llegamos?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.medidaCtx} neurtzen ari gara: ${inicio} urratsean hasi eta ${salto} urrats gehiago egin ditugu. ${formatIntrusosVaried(c, slot)} Zenbatgarren urratsera iritsi gara?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} mesurem ${c.medidaCtx}: comencem a ${inicio} passos i avancem ${salto} passos més. ${formatIntrusosVaried(c, slot)} A quin nombre de passos arribem?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} medimos ${c.medidaCtx}: empezamos en ${inicio} pasos e avanzamos ${salto} pasos máis. ${formatIntrusosVaried(c, slot)} A que número de pasos chegamos?`,
           },
           locale
         ),
@@ -487,10 +488,10 @@ export function makeGrade1IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} tenía ${objCountLabel(ini, c, locale)} y regaló algunos a su clase. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} conserva ahora?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${objCountLabel(ini, c, locale)} zituen eta batzuk oparitu ditu. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ditu orain?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} tenia ${objCountLabel(ini, c, locale)} i en va regalar alguns. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} conserva ara?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} tiña ${objCountLabel(ini, c, locale)} e regalou algúns. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} conserva agora?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} tenía ${objCountLabel(ini, c, locale)} y regaló algunos a su clase. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} conserva ahora?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${objCountLabel(ini, c, locale)} zituen eta batzuk oparitu ditu. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ditu orain?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} tenia ${objCountLabel(ini, c, locale)} i en va regalar alguns. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} conserva ara?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} tiña ${objCountLabel(ini, c, locale)} e regalou algúns. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} conserva agora?`,
           },
           locale
         ),
@@ -578,6 +579,7 @@ export function makeGrade2IdealCase(
   const base = { ...baseThemeFields(mision, res), dibujoEscenaId: undefined, dibujoParams: undefined };
   const [nombre, nombre2] = pickNames(locale);
   const mode = (slot + mision.numero) % 8;
+  const allowMult = mision.numero >= 10;
 
   // Progresión 2.º: M1 repaso 1º (<=65), M2-4 (<=160), M5-8 (<=450), M9-12 (<=920)
   const ranges = [
@@ -598,10 +600,10 @@ export function makeGrade2IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} había ${objCountLabel(inicial, c, locale)}. Esta semana repartimos ${objCountLabel(sacados, c, locale)}. ${formatIntrusosText(c, tierIdx >= 2)} ${howManyPlural(c, locale)} quedan ahora?`,
-            eu: `${capFirst(c.lugar)} ${objCountLabel(inicial, c, locale)} zeuden. Aste honetan ${objCountLabel(sacados, c, locale)} banatu ditugu. ${formatIntrusosText(c, tierIdx >= 2)} ${howManyPlural(c, locale)} geratzen dira orain?`,
-            ca: `${capFirst(c.lugar)} hi havia ${objCountLabel(inicial, c, locale)}. Aquesta setmana n’hem repartit ${objCountLabel(sacados, c, locale)}. ${formatIntrusosText(c, tierIdx >= 2)} ${howManyPlural(c, locale)} queden ara?`,
-            gl: `${capFirst(c.lugar)} había ${objCountLabel(inicial, c, locale)}. Esta semana repartimos ${objCountLabel(sacados, c, locale)}. ${formatIntrusosText(c, tierIdx >= 2)} ${howManyPlural(c, locale)} quedan agora?`,
+            es: `${pickPlaceIntro(c, slot, locale)} había ${objCountLabel(inicial, c, locale)}. Esta semana repartimos ${objCountLabel(sacados, c, locale)}. ${formatIntrusosVaried(c, slot, tierIdx >= 2)} ${howManyPlural(c, locale)} quedan ahora?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${objCountLabel(inicial, c, locale)} zeuden. Aste honetan ${objCountLabel(sacados, c, locale)} banatu ditugu. ${formatIntrusosVaried(c, slot, tierIdx >= 2)} ${howManyPlural(c, locale)} geratzen dira orain?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} hi havia ${objCountLabel(inicial, c, locale)}. Aquesta setmana n’hem repartit ${objCountLabel(sacados, c, locale)}. ${formatIntrusosVaried(c, slot, tierIdx >= 2)} ${howManyPlural(c, locale)} queden ara?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} había ${objCountLabel(inicial, c, locale)}. Esta semana repartimos ${objCountLabel(sacados, c, locale)}. ${formatIntrusosVaried(c, slot, tierIdx >= 2)} ${howManyPlural(c, locale)} quedan agora?`,
           },
           locale
         ),
@@ -647,21 +649,21 @@ export function makeGrade2IdealCase(
     }
 
     case 1: {
-      // Grupos iguales / Multiplicación (cajas × porCaja)
-      const cajas = randInt(3, ranges.cajasMax);
+      // Grupos iguales: suma repetida hasta M9, multiplicación a partir de M10
+      const useMultNotation = allowMult;
+      const cajas = randInt(3, useMultNotation ? ranges.cajasMax : Math.min(5, ranges.cajasMax));
       const porCaja = tierIdx === 0 ? pickOne([2, 4, 5]) : randInt(3, 8);
       const total = cajas * porCaja;
       const sumRep = Array.from({ length: cajas }, () => String(porCaja)).join(' + ');
-      const useMultNotation = tierIdx >= 2;
       const p: LaboratorioIdealMision = {
         ...mision,
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} preparamos ${contCountLabel(cajas, c, locale)} iguales con ${objCountLabel(porCaja, c, locale)} en cada uno. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} reunimos en total?`,
-            eu: `${capFirst(c.lugar)} ${contCountLabel(cajas, c, locale)} berdin prestatu ditugu, bakoitzean ${objCountLabel(porCaja, c, locale)} jarrita. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ditugu guztira?`,
-            ca: `${capFirst(c.lugar)} preparem ${contCountLabel(cajas, c, locale)} iguals amb ${objCountLabel(porCaja, c, locale)} a cadascun. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} reunim en total?`,
-            gl: `${capFirst(c.lugar)} preparamos ${contCountLabel(cajas, c, locale)} iguais con ${objCountLabel(porCaja, c, locale)} en cada un. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} reunimos en total?`,
+            es: `${pickPlaceIntro(c, slot, locale)} preparamos ${contCountLabel(cajas, c, locale)} iguales con ${objCountLabel(porCaja, c, locale)} en cada uno. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} reunimos en total?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${contCountLabel(cajas, c, locale)} berdin prestatu ditugu, bakoitzean ${objCountLabel(porCaja, c, locale)} jarrita. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ditugu guztira?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} preparem ${contCountLabel(cajas, c, locale)} iguals amb ${objCountLabel(porCaja, c, locale)} a cadascun. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} reunim en total?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} preparamos ${contCountLabel(cajas, c, locale)} iguais con ${objCountLabel(porCaja, c, locale)} en cada un. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} reunimos en total?`,
           },
           locale
         ),
@@ -678,15 +680,25 @@ export function makeGrade2IdealCase(
           },
           locale
         ),
-        alertaPalabraClave: pickL(
-          {
-            es: `Son ${cajas} grupos iguales de ${porCaja}: multiplicamos ${cajas} × ${porCaja}.`,
-            eu: `${porCaja}eko ${cajas} talde berdin dira: ${cajas} × ${porCaja} biderkatu.`,
-            ca: `Són ${cajas} grups iguals de ${porCaja}: multipliquem ${cajas} × ${porCaja}.`,
-            gl: `Son ${cajas} grupos iguais de ${porCaja}: multiplicamos ${cajas} × ${porCaja}.`,
-          },
-          locale
-        ),
+        alertaPalabraClave: useMultNotation
+          ? pickL(
+              {
+                es: `Son ${cajas} grupos iguales de ${porCaja}: multiplicamos ${cajas} × ${porCaja}.`,
+                eu: `${porCaja}eko ${cajas} talde berdin dira: ${cajas} × ${porCaja} biderkatu.`,
+                ca: `Són ${cajas} grups iguals de ${porCaja}: multipliquem ${cajas} × ${porCaja}.`,
+                gl: `Son ${cajas} grupos iguais de ${porCaja}: multiplicamos ${cajas} × ${porCaja}.`,
+              },
+              locale
+            )
+          : pickL(
+              {
+                es: `Son ${cajas} grupos iguales de ${porCaja}: sumamos ${porCaja} exactamente ${cajas} veces.`,
+                eu: `${porCaja}eko ${cajas} talde berdin dira: ${porCaja} batu ${cajas} aldiz.`,
+                ca: `Són ${cajas} grups iguals de ${porCaja}: sumem ${porCaja} exactament ${cajas} vegades.`,
+                gl: `Son ${cajas} grupos iguais de ${porCaja}: sumamos ${porCaja} exactamente ${cajas} veces.`,
+              },
+              locale
+            ),
         estructuraOpciones: [useMultNotation ? `${cajas} × ${porCaja}` : sumRep, `${cajas} + ${porCaja}`, `${Math.max(cajas, porCaja)} − ${Math.min(cajas, porCaja)}`],
         estructuraCorrectaIndex: 0,
         esquemaCorrecto: 'barras_grupos_iguales',
@@ -696,12 +708,18 @@ export function makeGrade2IdealCase(
           parteB: objCountLabel(porCaja, c, locale),
           gruposCount: cajas,
         },
-        operacionOpciones: [`${cajas} × ${porCaja} = ${total}`, `${cajas} + ${porCaja} = ${cajas + porCaja}`, `${cajas} × ${porCaja + 1} = ${total + cajas}`],
+        operacionOpciones: useMultNotation
+          ? [`${cajas} × ${porCaja} = ${total}`, `${cajas} + ${porCaja} = ${cajas + porCaja}`, `${cajas} × ${porCaja + 1} = ${total + cajas}`]
+          : [`${sumRep} = ${total}`, `${cajas} + ${porCaja} = ${cajas + porCaja}`, `${sumRep} + ${porCaja} = ${total + porCaja}`],
         operacionCorrectaIndex: 0,
         resultadoNumerico: total,
         unidadResultado: c.objPlural,
-        preguntaVerificacion: pickL({ es: 'Comprueba con suma repetida:', eu: 'Egiaztatu batuketa errepikatuarekin:', ca: 'Comprova amb suma repetida:', gl: 'Comproba con suma repetida:' }, locale),
-        verificacionOpciones: [`${sumRep} = ${total}`, `${cajas} + ${porCaja} = ${cajas + porCaja}`, `${total} + ${porCaja} = ${total + porCaja}`],
+        preguntaVerificacion: useMultNotation
+          ? pickL({ es: 'Comprueba con suma repetida:', eu: 'Egiaztatu batuketa errepikatuarekin:', ca: 'Comprova amb suma repetida:', gl: 'Comproba con suma repetida:' }, locale)
+          : pickL({ es: 'Comprueba quitando un grupo:', eu: 'Egiaztatu talde bat kenduz:', ca: 'Comprova traient un grup:', gl: 'Comproba quitando un grupo:' }, locale),
+        verificacionOpciones: useMultNotation
+          ? [`${sumRep} = ${total}`, `${cajas} + ${porCaja} = ${cajas + porCaja}`, `${total} + ${porCaja} = ${total + porCaja}`]
+          : [`${total} − ${porCaja} = ${total - porCaja}`, `${cajas} + ${porCaja} = ${cajas + porCaja}`, `${total} + ${porCaja} = ${total + porCaja}`],
         verificacionCorrectaIndex: 0,
         errorAsociado: 'palabra_clave',
       };
@@ -718,10 +736,10 @@ export function makeGrade2IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, la meta es reunir ${objCountLabel(meta, c, locale)} para ${c.itemA}. Ya hemos conseguido ${actual}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} faltan todavía?`,
-            eu: `${capFirst(c.lugar)}, helburua ${objCountLabel(meta, c, locale)} biltzea da. Dagoeneko ${actual} lortu ditugu. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} falta dira oraindik?`,
-            ca: `${capFirst(c.lugar)}, la meta és reunir ${objCountLabel(meta, c, locale)} ${caPerA(c.itemA)}. Ja n’hem aconseguit ${actual}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} falten encara?`,
-            gl: `${capFirst(c.lugar)}, a meta é reunir ${objCountLabel(meta, c, locale)} para ${c.itemA}. Xa conseguimos ${actual}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} faltan aínda?`,
+            es: `${pickPlaceIntro(c, slot, locale)} la meta es reunir ${objCountLabel(meta, c, locale)} para ${c.itemA}. Ya hemos conseguido ${actual}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} faltan todavía?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} helburua ${objCountLabel(meta, c, locale)} biltzea da. Dagoeneko ${actual} lortu ditugu. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} falta dira oraindik?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} la meta és reunir ${objCountLabel(meta, c, locale)} ${caPerA(c.itemA)}. Ja n’hem aconseguit ${actual}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} falten encara?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} a meta é reunir ${objCountLabel(meta, c, locale)} para ${c.itemA}. Xa conseguimos ${actual}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} faltan aínda?`,
           },
           locale
         ),
@@ -763,7 +781,7 @@ export function makeGrade2IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'canjes',
       };
-      return buildIdealChallenge('g2_cuanto_falta', `g2_m${mision.numero}_s${slot}_cf_${actual}_${meta}`, p, { kind: 'recta_salto', inicio: actual, salto: falta, op: 'suma' }, 2, locale);
+      return buildIdealChallenge('g2_cuanto_falta', `g2_m${mision.numero}_s${slot}_cf_${actual}_${meta}`, p, { kind: 'recta_salto', inicio: actual, salto: falta, op: 'suma', ocultar: 'salto' }, 2, locale);
     }
 
     case 3: {
@@ -776,10 +794,10 @@ export function makeGrade2IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} reúne ${objCountLabel(mayor, c, locale)}, que son ${diff} MÁS que ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} reúne ${nombre2}?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${objCountLabel(mayor, c, locale)} bildu ditu, ${euErg(nombre2)} baino ${diff} GEHIAGO. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ditu ${euErg(nombre2)}?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} reuneix ${objCountLabel(mayor, c, locale)}, que són ${diff} MÉS que ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} reuneix ${nombre2}?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} reúne ${objCountLabel(mayor, c, locale)}, que son ${diff} MÁIS ca ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} reúne ${nombre2}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} reúne ${objCountLabel(mayor, c, locale)}, que son ${diff} MÁS que ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} reúne ${nombre2}?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${objCountLabel(mayor, c, locale)} bildu ditu, ${euErg(nombre2)} baino ${diff} GEHIAGO. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ditu ${euErg(nombre2)}?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} reuneix ${objCountLabel(mayor, c, locale)}, que són ${diff} MÉS que ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} reuneix ${nombre2}?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} reúne ${objCountLabel(mayor, c, locale)}, que son ${diff} MÁIS ca ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} reúne ${nombre2}?`,
           },
           locale
         ),
@@ -805,7 +823,7 @@ export function makeGrade2IdealCase(
           },
           locale
         ),
-        estructuraOpciones: [`${mayor} − ${diff}`, `${mayor} + ${diff}`, `${mayor} × 2`],
+        estructuraOpciones: [`${mayor} − ${diff}`, `${mayor} + ${diff}`, allowMult ? `${mayor} × 2` : `${mayor} + ${mayor}`],
         estructuraCorrectaIndex: 0,
         esquemaCorrecto: 'barras_comparacion',
         esquemaEtiquetas: { total: `${diff}`, parteA: `${nombre}: ${mayor}`, parteB: `${nombre2}: ?` },
@@ -822,19 +840,21 @@ export function makeGrade2IdealCase(
     }
 
     case 4: {
-      // Reparto exacto sencillo (introducción a división en 2..5 grupos)
-      const grupos = pickOne([2, 3, 4, 5]);
-      const cadaUno = tierIdx <= 1 ? randInt(4, 9) : randInt(6, 15);
+      // Reparto exacto sencillo: sumandos iguales hasta M9, división a partir de M10
+      const grupos = pickOne(allowMult ? [2, 3, 4, 5] : [2, 3, 4]);
+      const cadaUno = allowMult ? (tierIdx <= 1 ? randInt(4, 9) : randInt(6, 15)) : randInt(3, 8);
       const total = grupos * cadaUno;
+      const sumRepEach = Array.from({ length: grupos }, () => String(cadaUno)).join(' + ');
+      const sumRepWrong = Array.from({ length: grupos }, () => String(cadaUno + 1)).join(' + ');
       const p: LaboratorioIdealMision = {
         ...mision,
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} repartimos ${objCountLabel(total, c, locale)} en partes iguales entre ${contCountLabel(grupos, c, locale)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} van en cada uno?`,
-            eu: `${capFirst(c.lugar)} ${objCountLabel(total, c, locale)} zati berdinetan banatzen ditugu ${contCountLabel(grupos, c, locale)} artean. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} doaz bakoitzean?`,
-            ca: `${capFirst(c.lugar)} repartim ${objCountLabel(total, c, locale)} a parts iguals entre ${contCountLabel(grupos, c, locale)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} van a cadascun?`,
-            gl: `${capFirst(c.lugar)} repartimos ${objCountLabel(total, c, locale)} en partes iguais entre ${contCountLabel(grupos, c, locale)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} van en cada un?`,
+            es: `${pickPlaceIntro(c, slot, locale)} repartimos ${objCountLabel(total, c, locale)} en partes iguales entre ${contCountLabel(grupos, c, locale)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} van en cada uno?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${objCountLabel(total, c, locale)} zati berdinetan banatzen ditugu ${contCountLabel(grupos, c, locale)} artean. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} doaz bakoitzean?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} repartim ${objCountLabel(total, c, locale)} a parts iguals entre ${contCountLabel(grupos, c, locale)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} van a cadascun?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} repartimos ${objCountLabel(total, c, locale)} en partes iguais entre ${contCountLabel(grupos, c, locale)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} van en cada un?`,
           },
           locale
         ),
@@ -851,16 +871,28 @@ export function makeGrade2IdealCase(
           },
           locale
         ),
-        alertaPalabraClave: pickL(
-          {
-            es: `Repartir en partes iguales entre ${grupos} significa dividir ${total} ÷ ${grupos}.`,
-            eu: `${grupos}(e)n artean zati berdinetan banatzea ${total} ÷ ${grupos} zatitzea da.`,
-            ca: `Repartir a parts iguals entre ${grupos} vol dir dividir ${total} ÷ ${grupos}.`,
-            gl: `Repartir en partes iguais entre ${grupos} significa dividir ${total} ÷ ${grupos}.`,
-          },
-          locale
-        ),
-        estructuraOpciones: [`${total} ÷ ${grupos}`, `${total} × ${grupos}`, `${total} − ${grupos}`],
+        alertaPalabraClave: allowMult
+          ? pickL(
+              {
+                es: `Repartir en partes iguales entre ${grupos} significa dividir ${total} ÷ ${grupos}.`,
+                eu: `${grupos}(e)n artean zati berdinetan banatzea ${total} ÷ ${grupos} zatitzea da.`,
+                ca: `Repartir a parts iguals entre ${grupos} vol dir dividir ${total} ÷ ${grupos}.`,
+                gl: `Repartir en partes iguais entre ${grupos} significa dividir ${total} ÷ ${grupos}.`,
+              },
+              locale
+            )
+          : pickL(
+              {
+                es: `Buscamos qué número sumado ${grupos} veces iguales da ${total}.`,
+                eu: `${grupos} aldiz berdin batuta ${total} ematen duen zenbakia bilatzen dugu.`,
+                ca: `Busquem quin nombre sumat ${grupos} vegades iguals dona ${total}.`,
+                gl: `Buscamos que número sumado ${grupos} veces iguais dá ${total}.`,
+              },
+              locale
+            ),
+        estructuraOpciones: allowMult
+          ? [`${total} ÷ ${grupos}`, `${total} × ${grupos}`, `${total} − ${grupos}`]
+          : [sumRepEach, `${total} − ${grupos}`, `${total} + ${grupos}`],
         estructuraCorrectaIndex: 0,
         esquemaCorrecto: 'barras_grupos_iguales',
         esquemaEtiquetas: {
@@ -869,12 +901,18 @@ export function makeGrade2IdealCase(
           parteB: `? ${c.objPlural}`,
           gruposCount: grupos,
         },
-        operacionOpciones: [`${total} ÷ ${grupos} = ${cadaUno}`, `${total} − ${grupos} = ${total - grupos}`, `${total} + ${grupos} = ${total + grupos}`],
+        operacionOpciones: allowMult
+          ? [`${total} ÷ ${grupos} = ${cadaUno}`, `${total} − ${grupos} = ${total - grupos}`, `${total} + ${grupos} = ${total + grupos}`]
+          : [`${sumRepEach} = ${total}`, `${sumRepWrong} = ${grupos * (cadaUno + 1)}`, `${total} − ${grupos} = ${total - grupos}`],
         operacionCorrectaIndex: 0,
         resultadoNumerico: cadaUno,
         unidadResultado: c.objPlural,
-        preguntaVerificacion: pickL({ es: 'Comprueba multiplicando:', eu: 'Egiaztatu biderkatuz:', ca: 'Comprova multiplicant:', gl: 'Comproba multiplicando:' }, locale),
-        verificacionOpciones: [`${grupos} × ${cadaUno} = ${total}`, `${grupos} + ${cadaUno} = ${grupos + cadaUno}`, `${total} × ${grupos} = ${total * grupos}`],
+        preguntaVerificacion: allowMult
+          ? pickL({ es: 'Comprueba multiplicando:', eu: 'Egiaztatu biderkatuz:', ca: 'Comprova multiplicant:', gl: 'Comproba multiplicando:' }, locale)
+          : pickL({ es: 'Comprueba quitando un grupo:', eu: 'Egiaztatu talde bat kenduz:', ca: 'Comprova traient un grup:', gl: 'Comproba quitando un grupo:' }, locale),
+        verificacionOpciones: allowMult
+          ? [`${grupos} × ${cadaUno} = ${total}`, `${grupos} + ${cadaUno} = ${grupos + cadaUno}`, `${total} × ${grupos} = ${total * grupos}`]
+          : [`${total} − ${cadaUno} = ${total - cadaUno}`, `${grupos} + ${cadaUno} = ${grupos + cadaUno}`, `${total} + ${cadaUno} = ${total + cadaUno}`],
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
@@ -891,10 +929,10 @@ export function makeGrade2IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, el equipo de ${nombre} prepara ${objCountLabel(a, c, locale)} y el equipo de ${nombre2} añade ${objCountLabel(b, c, locale)}. ${formatIntrusosText(c, true)} ${howManyPlural(c, locale)} preparan juntos?`,
-            eu: `${capFirst(c.lugar)}, ${euGen(nombre)} taldeak ${objCountLabel(a, c, locale)} prestatu ditu eta ${euGen(nombre2)} taldeak ${objCountLabel(b, c, locale)} gehitu ditu. ${formatIntrusosText(c, true)} ${howManyPlural(c, locale)} prestatu dituzte elkarrekin?`,
-            ca: `${capFirst(c.lugar)}, l’equip ${formatCatalanDe(nombre)} prepara ${objCountLabel(a, c, locale)} i l’equip ${formatCatalanDe(nombre2)} n’afegeix ${objCountLabel(b, c, locale)}. ${formatIntrusosText(c, true)} ${howManyPlural(c, locale)} preparen junts?`,
-            gl: `${capFirst(c.lugar)}, o equipo de ${nombre} prepara ${objCountLabel(a, c, locale)} e o equipo de ${nombre2} engade ${objCountLabel(b, c, locale)}. ${formatIntrusosText(c, true)} ${howManyPlural(c, locale)} preparan xuntos?`,
+            es: `${pickPlaceIntro(c, slot, locale)} el equipo de ${nombre} prepara ${objCountLabel(a, c, locale)} y el equipo de ${nombre2} añade ${objCountLabel(b, c, locale)}. ${formatIntrusosVaried(c, slot, true)} ${howManyPlural(c, locale)} preparan juntos?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euGen(nombre)} taldeak ${objCountLabel(a, c, locale)} prestatu ditu eta ${euGen(nombre2)} taldeak ${objCountLabel(b, c, locale)} gehitu ditu. ${formatIntrusosVaried(c, slot, true)} ${howManyPlural(c, locale)} prestatu dituzte elkarrekin?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} l’equip ${formatCatalanDe(nombre)} prepara ${objCountLabel(a, c, locale)} i l’equip ${formatCatalanDe(nombre2)} n’afegeix ${objCountLabel(b, c, locale)}. ${formatIntrusosVaried(c, slot, true)} ${howManyPlural(c, locale)} preparen junts?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} o equipo de ${nombre} prepara ${objCountLabel(a, c, locale)} e o equipo de ${nombre2} engade ${objCountLabel(b, c, locale)}. ${formatIntrusosVaried(c, slot, true)} ${howManyPlural(c, locale)} preparan xuntos?`,
           },
           locale
         ),
@@ -948,10 +986,10 @@ export function makeGrade2IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} dedicamos ${dur} minutos a revisar ${c.medidaCtx} empezando a las ${formatTimeHHMM(startTot)}. ${formatIntrusosText(c)} ¿Cuántos minutos habremos pasado del minuto ${startM} hasta terminar?`,
-            eu: `${capFirst(c.lugar)} ${formatBasqueNoun(dur, 'minutu')} eman ditugu ${c.medidaCtx} berrikusten, ${formatTimeHHMM(startTot)}etan hasita. ${formatIntrusosText(c)} Zer minututara iristen gara ${startM}. minututik aurrera?`,
-            ca: `${capFirst(c.lugar)} dediquem ${dur} minuts a revisar ${c.medidaCtx} començant a les ${formatTimeHHMM(startTot)}. ${formatIntrusosText(c)} A quin minut arribem sumant des del minut ${startM}?`,
-            gl: `${capFirst(c.lugar)} dedicamos ${dur} minutos a revisar ${c.medidaCtx} empezando ás ${formatTimeHHMM(startTot)}. ${formatIntrusosText(c)} Cantos minutos sumamos en total desde o minuto ${startM}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} llevamos ${startM} minutos revisando ${c.medidaCtx} y seguimos ${dur} minutos más desde las ${formatTimeHHMM(startTot)}. ${formatIntrusosVaried(c, slot)} ¿Cuántos minutos acumularemos en total al terminar?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${startM} minutu daramatzagu ${c.medidaCtx} berrikusten, eta ${formatBasqueNoun(dur, 'minutu')} gehiago jarraituko dugu ${formatTimeHHMM(startTot)}etatik aurrera. ${formatIntrusosVaried(c, slot)} Zenbat minutu pilatuko ditugu guztira amaitzean?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} portem ${startM} minuts revisant ${c.medidaCtx} i hi seguim ${dur} minuts més des de les ${formatTimeHHMM(startTot)}. ${formatIntrusosVaried(c, slot)} Quants minuts acumularem en total en acabar?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} levamos ${startM} minutos revisando ${c.medidaCtx} e seguimos ${dur} minutos máis desde as ${formatTimeHHMM(startTot)}. ${formatIntrusosVaried(c, slot)} Cantos minutos acumularemos en total ao rematar?`,
           },
           locale
         ),
@@ -997,7 +1035,15 @@ export function makeGrade2IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g2_tiempo_recta', `g2_m${mision.numero}_s${slot}_tmp_${startTot}_${dur}`, p, { kind: 'recta_salto', inicio: startM, salto: dur, op: 'suma' }, 2, locale);
+      return buildIdealChallenge('g2_tiempo_recta', `g2_m${mision.numero}_s${slot}_tmp_${startTot}_${dur}`, p, {
+        kind: 'recta_salto',
+        inicio: startM,
+        salto: dur,
+        op: 'suma',
+        etiquetaInicio: `${startM} min`,
+        etiquetaSalto: `+ ${dur} min`,
+        etiquetaFin: `${startM + dur} min`,
+      }, 2, locale);
     }
 
     default: {
@@ -1010,10 +1056,10 @@ export function makeGrade2IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} ya guardó ${objCountLabel(baseQty, c, locale)} por la mañana y por la tarde añadió una caja nueva. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} tiene al terminar el día?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${objCountLabel(baseQty, c, locale)} gorde ditu goizean eta arratsaldean kaxa berri bat gehitu du. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ditu eguna amaitzean?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} ja va desar ${objCountLabel(baseQty, c, locale)} al matí i a la tarda hi va afegir una caixa nova. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} té en acabar el dia?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} xa gardou ${objCountLabel(baseQty, c, locale)} pola mañá e pola tarde engadiu unha caixa nova. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ten ao rematar o día?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} ya guardó ${objCountLabel(baseQty, c, locale)} por la mañana y por la tarde añadió una caja nueva. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} tiene al terminar el día?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${objCountLabel(baseQty, c, locale)} gorde ditu goizean eta arratsaldean kaxa berri bat gehitu du. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ditu eguna amaitzean?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} ja va desar ${objCountLabel(baseQty, c, locale)} al matí i a la tarda hi va afegir una caixa nova. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} té en acabar el dia?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} xa gardou ${objCountLabel(baseQty, c, locale)} pola mañá e pola tarde engadiu unha caixa nova. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ten ao rematar o día?`,
           },
           locale
         ),
@@ -1058,7 +1104,7 @@ export function makeGrade2IdealCase(
           },
           locale
         ),
-        estructuraOpciones: [`${baseQty} + ${sup} (supuesto)`, `${baseQty} − ${sup}`, `${baseQty} × 2`],
+        estructuraOpciones: [`${baseQty} + ${sup} (supuesto)`, `${baseQty} − ${sup}`, allowMult ? `${baseQty} × 2` : `${baseQty} + ${baseQty}`],
         estructuraCorrectaIndex: 0,
         esquemaCorrecto: 'barras_parte_todo',
         esquemaEtiquetas: { total: '?', parteA: `${baseQty}`, parteB: `${sup} (?)` },
@@ -1121,10 +1167,10 @@ export function makeGrade3IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} organizamos ${objCountLabel(total, c, locale)} en ${contCountLabel(grupos, c, locale)} iguales. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} colocamos en cada ${c.contSingular}?`,
-            eu: `${capFirst(c.lugar)} ${objCountLabel(total, c, locale)} antolatzen ditugu ${contCountLabel(grupos, c, locale)} berdinetan. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} jartzen ditugu ${c.contSingular} bakoitzean?`,
-            ca: `${capFirst(c.lugar)} organitzem ${objCountLabel(total, c, locale)} en ${contCountLabel(grupos, c, locale)} iguals. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} col·loquem a cada ${c.contSingular}?`,
-            gl: `${capFirst(c.lugar)} organizamos ${objCountLabel(total, c, locale)} en ${contCountLabel(grupos, c, locale)} iguais. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} colocamos en cada ${c.contSingular}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} organizamos ${objCountLabel(total, c, locale)} en ${contCountLabel(grupos, c, locale)} iguales. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} colocamos en cada ${c.contSingular}?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${objCountLabel(total, c, locale)} antolatzen ditugu ${contCountLabel(grupos, c, locale)} berdinetan. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} jartzen ditugu ${c.contSingular} bakoitzean?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} organitzem ${objCountLabel(total, c, locale)} en ${contCountLabel(grupos, c, locale)} iguals. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} col·loquem a cada ${c.contSingular}?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} organizamos ${objCountLabel(total, c, locale)} en ${contCountLabel(grupos, c, locale)} iguais. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} colocamos en cada ${c.contSingular}?`,
           },
           locale
         ),
@@ -1181,10 +1227,10 @@ export function makeGrade3IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, el grupo de ${nombre} reúne ${objCountLabel(mayor, c, locale)}, que son ${formatEsNumber(diff)} MÁS que el grupo de ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} reúne ${nombre2}?`,
-            eu: `${capFirst(c.lugar)}, ${euGen(nombre)} taldeak ${objCountLabel(mayor, c, locale)} bildu ditu, ${euGen(nombre2)} taldeak baino ${formatEsNumber(diff)} GEHIAGO. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} bildu ditu ${euErg(nombre2)}?`,
-            ca: `${capFirst(c.lugar)}, el grup ${formatCatalanDe(nombre)} reuneix ${objCountLabel(mayor, c, locale)}, que són ${formatEsNumber(diff)} MÉS que el grup ${formatCatalanDe(nombre2)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} reuneix ${nombre2}?`,
-            gl: `${capFirst(c.lugar)}, o grupo de ${nombre} reúne ${objCountLabel(mayor, c, locale)}, que son ${formatEsNumber(diff)} MÁIS ca o grupo de ${nombre2}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} reúne ${nombre2}?`,
+            es: `${pickPlaceIntro(c, slot, locale)} el grupo de ${nombre} reúne ${objCountLabel(mayor, c, locale)}, que son ${formatEsNumber(diff)} MÁS que el grupo de ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} reúne ${nombre2}?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euGen(nombre)} taldeak ${objCountLabel(mayor, c, locale)} bildu ditu, ${euGen(nombre2)} taldeak baino ${formatEsNumber(diff)} GEHIAGO. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} bildu ditu ${euErg(nombre2)}?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} el grup ${formatCatalanDe(nombre)} reuneix ${objCountLabel(mayor, c, locale)}, que són ${formatEsNumber(diff)} MÉS que el grup ${formatCatalanDe(nombre2)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} reuneix ${nombre2}?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} o grupo de ${nombre} reúne ${objCountLabel(mayor, c, locale)}, que son ${formatEsNumber(diff)} MÁIS ca o grupo de ${nombre2}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} reúne ${nombre2}?`,
           },
           locale
         ),
@@ -1236,10 +1282,10 @@ export function makeGrade3IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} llegan ${contCountLabel(lotes, c, locale)} completos. En cada ${c.contSingular} caben exactamente ${objCountLabel(porLote, c, locale)}. ${formatIntrusosText(c, true)} ${howManyPlural(c, locale)} llegan en total?`,
-            eu: `${capFirst(c.lugar)} ${contCountLabel(lotes, c, locale)} oso iritsi dira. ${capFirst(c.contEuStem)} bakoitzean ${objCountLabel(porLote, c, locale)} sartzen dira. ${formatIntrusosText(c, true)} ${howManyPlural(c, locale)} iritsi dira guztira?`,
-            ca: `${capFirst(c.lugar)} arriben ${contCountLabel(lotes, c, locale)} complets. A cada ${c.contSingular} hi caben exactament ${objCountLabel(porLote, c, locale)}. ${formatIntrusosText(c, true)} ${howManyPlural(c, locale)} arriben en total?`,
-            gl: `${capFirst(c.lugar)} chegan ${contCountLabel(lotes, c, locale)} completos. En cada ${c.contSingular} caben exactamente ${objCountLabel(porLote, c, locale)}. ${formatIntrusosText(c, true)} ${howManyPlural(c, locale)} chegan en total?`,
+            es: `${pickPlaceIntro(c, slot, locale)} llegan ${contCountLabel(lotes, c, locale)} completos. En cada ${c.contSingular} caben exactamente ${objCountLabel(porLote, c, locale)}. ${formatIntrusosVaried(c, slot, true)} ${howManyPlural(c, locale)} llegan en total?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${contCountLabel(lotes, c, locale)} oso iritsi dira. ${capFirst(c.contEuStem)} bakoitzean ${objCountLabel(porLote, c, locale)} sartzen dira. ${formatIntrusosVaried(c, slot, true)} ${howManyPlural(c, locale)} iritsi dira guztira?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} arriben ${contCountLabel(lotes, c, locale)} complets. A cada ${c.contSingular} hi caben exactament ${objCountLabel(porLote, c, locale)}. ${formatIntrusosVaried(c, slot, true)} ${howManyPlural(c, locale)} arriben en total?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} chegan ${contCountLabel(lotes, c, locale)} completos. En cada ${c.contSingular} caben exactamente ${objCountLabel(porLote, c, locale)}. ${formatIntrusosVaried(c, slot, true)} ${howManyPlural(c, locale)} chegan en total?`,
           },
           locale
         ),
@@ -1296,10 +1342,10 @@ export function makeGrade3IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, el objetivo para ${c.itemA} son ${objCountLabel(meta, c, locale)}. Llevamos reunidos ${formatEsNumber(actual)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} nos faltan aún?`,
-            eu: `${capFirst(c.lugar)}, helburua ${objCountLabel(meta, c, locale)} biltzea da. Dagoeneko ${formatEsNumber(actual)} bildu ditugu. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} falta zaizkigu oraindik?`,
-            ca: `${capFirst(c.lugar)}, l’objectiu ${caPerA(c.itemA)} són ${objCountLabel(meta, c, locale)}. Ja en portem reunits ${formatEsNumber(actual)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} ens falten encara?`,
-            gl: `${capFirst(c.lugar)}, o obxectivo para ${c.itemA} son ${objCountLabel(meta, c, locale)}. Levamos reunidos ${formatEsNumber(actual)}. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} nos faltan aínda?`,
+            es: `${pickPlaceIntro(c, slot, locale)} el objetivo para ${c.itemA} son ${objCountLabel(meta, c, locale)}. Llevamos reunidos ${formatEsNumber(actual)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} nos faltan aún?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} helburua ${objCountLabel(meta, c, locale)} biltzea da. Dagoeneko ${formatEsNumber(actual)} bildu ditugu. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} falta zaizkigu oraindik?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} l’objectiu ${caPerA(c.itemA)} són ${objCountLabel(meta, c, locale)}. Ja en portem reunits ${formatEsNumber(actual)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} ens falten encara?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} o obxectivo para ${c.itemA} son ${objCountLabel(meta, c, locale)}. Levamos reunidos ${formatEsNumber(actual)}. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} nos faltan aínda?`,
           },
           locale
         ),
@@ -1341,7 +1387,7 @@ export function makeGrade3IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'canjes',
       };
-      return buildIdealChallenge('g3_cuanto_falta', `g3_m${mision.numero}_s${slot}_cf_${actual}_${meta}`, p, { kind: 'recta_salto', inicio: actual, salto: falta, op: 'suma' }, 2, locale);
+      return buildIdealChallenge('g3_cuanto_falta', `g3_m${mision.numero}_s${slot}_cf_${actual}_${meta}`, p, { kind: 'recta_salto', inicio: actual, salto: falta, op: 'suma', ocultar: 'salto' }, 2, locale);
     }
 
     case 4: {
@@ -1354,10 +1400,10 @@ export function makeGrade3IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} queremos rodear ${c.medidaCtx} con forma rectangular de ${largo} m de largo y ${ancho} m de ancho. ${formatIntrusosText(c)} ¿Cuántos metros de cinta necesitamos para todo el borde?`,
-            eu: `${capFirst(c.lugar)} ${c.medidaCtx} zintaz inguratu nahi dugu, laukizuzen itxura duena eta ${largo} m luze zein ${ancho} m zabal neurtzen duena. ${formatIntrusosText(c)} Zenbat metro zinta behar ditugu ertz osorako?`,
-            ca: `${capFirst(c.lugar)} volem envoltar ${c.medidaCtx} de forma rectangular de ${largo} m de llarg i ${ancho} m d’ample. ${formatIntrusosText(c)} Quants metres de cinta necessitem per a tota la vora?`,
-            gl: `${capFirst(c.lugar)} queremos rodear ${c.medidaCtx} con forma rectangular de ${largo} m de longo e ${ancho} m de ancho. ${formatIntrusosText(c)} Cantos metros de cinta necesitamos para todo o bordo?`,
+            es: `${pickPlaceIntro(c, slot, locale)} queremos rodear ${c.medidaCtx} con forma rectangular de ${largo} m de largo y ${ancho} m de ancho. ${formatIntrusosVaried(c, slot)} ¿Cuántos metros de cinta necesitamos para todo el borde?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${c.medidaCtx} zintaz inguratu nahi dugu, laukizuzen itxura duena eta ${largo} m luze zein ${ancho} m zabal neurtzen duena. ${formatIntrusosVaried(c, slot)} Zenbat metro zinta behar ditugu ertz osorako?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} volem envoltar ${c.medidaCtx} de forma rectangular de ${largo} m de llarg i ${ancho} m d’ample. ${formatIntrusosVaried(c, slot)} Quants metres de cinta necessitem per a tota la vora?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} queremos rodear ${c.medidaCtx} con forma rectangular de ${largo} m de longo e ${ancho} m de ancho. ${formatIntrusosVaried(c, slot)} Cantos metros de cinta necesitamos para todo o bordo?`,
           },
           locale
         ),
@@ -1399,7 +1445,7 @@ export function makeGrade3IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g3_perimetro', `g3_m${mision.numero}_s${slot}_per_${largo}_${ancho}`, p, { kind: 'geometria_grid', base: largo, altura: ancho, unidad: 'm' }, 2, locale);
+      return buildIdealChallenge('g3_perimetro', `g3_m${mision.numero}_s${slot}_per_${largo}_${ancho}`, p, { kind: 'geometria_grid', base: largo, altura: ancho, unidad: 'm', esPerimetro: true }, 2, locale);
     }
 
     case 5: {
@@ -1416,10 +1462,10 @@ export function makeGrade3IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} la actividad empieza a las ${startStr} y dura exactamente ${dur} minutos. ${formatIntrusosText(c)} ¿A qué hora termina?`,
-            eu: `${capFirst(c.lugar)} jarduera ${startStr}ean hasten da eta zehazki ${formatBasqueNoun(dur, 'minutu')} irauten du. ${formatIntrusosText(c)} Zer ordutan amaitzen da?`,
-            ca: `${capFirst(c.lugar)} l’activitat comença a les ${startStr} i dura exactament ${dur} minuts. ${formatIntrusosText(c)} A quina hora acaba?`,
-            gl: `${capFirst(c.lugar)} a actividade comeza ás ${startStr} e dura exactamente ${dur} minutos. ${formatIntrusosText(c)} A que hora remata?`,
+            es: `${pickPlaceIntro(c, slot, locale)} la actividad empieza a las ${startStr} y dura exactamente ${dur} minutos. ${formatIntrusosVaried(c, slot)} ¿A qué hora termina?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} jarduera ${startStr}ean hasten da eta zehazki ${formatBasqueNoun(dur, 'minutu')} irauten du. ${formatIntrusosVaried(c, slot)} Zer ordutan amaitzen da?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} l’activitat comença a les ${startStr} i dura exactament ${dur} minuts. ${formatIntrusosVaried(c, slot)} A quina hora acaba?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} a actividade comeza ás ${startStr} e dura exactamente ${dur} minutos. ${formatIntrusosVaried(c, slot)} A que hora remata?`,
           },
           locale
         ),
@@ -1469,7 +1515,13 @@ export function makeGrade3IdealCase(
         verificacionCorrectaIndex: 0,
         errorAsociado: 'unidades',
       };
-      return buildIdealChallenge('g3_horario', `g3_m${mision.numero}_s${slot}_hor_${startTot}_${dur}`, p, { kind: 'reloj', hora: Math.floor(endTot / 60) % 12 || 12, minuto: endTot % 60, textoHora: endStr }, 2, locale);
+      return buildIdealChallenge('g3_horario', `g3_m${mision.numero}_s${slot}_hor_${startTot}_${dur}`, p, {
+        kind: 'reloj',
+        hora: Math.floor(startTot / 60) % 12 || 12,
+        minuto: startTot % 60,
+        textoHora: endStr,
+        etiquetaPista: `${startStr} + ${dur} min → ?`,
+      }, 2, locale);
     }
 
     case 6: {
@@ -1484,10 +1536,10 @@ export function makeGrade3IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)}, ${nombre} compra ${c.itemA} por ${pA} € y ${c.itemB} por ${pB} €. Paga con un billete de ${billete} €. ${formatIntrusosText(c)} ¿Cuánto dinero le devuelven?`,
-            eu: `${capFirst(c.lugar)}, ${euErg(nombre)} ${c.itemA} ${pA} €-an eta ${c.itemB} ${pB} €-an erosi ditu. ${billete} €-ko billeteaz ordaindu du. ${formatIntrusosText(c)} Zenbat diru itzuli diote?`,
-            ca: `${capFirst(c.lugar)}, ${nombre} compra ${c.itemA} per ${pA} € i ${c.itemB} per ${pB} €. Paga amb un bitllet de ${billete} €. ${formatIntrusosText(c)} Quants diners li tornen?`,
-            gl: `${capFirst(c.lugar)}, ${nombre} compra ${c.itemA} por ${pA} € e ${c.itemB} por ${pB} €. Paga cun billete de ${billete} €. ${formatIntrusosText(c)} Cantos cartos lle devolven?`,
+            es: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${c.itemA} por ${pA} € y ${c.itemB} por ${pB} €. Paga con un billete de ${billete} €. ${formatIntrusosVaried(c, slot)} ¿Cuánto dinero le devuelven?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${euErg(nombre)} ${c.itemA} ${pA} €-an eta ${c.itemB} ${pB} €-an erosi ditu. ${billete} €-ko billeteaz ordaindu du. ${formatIntrusosVaried(c, slot)} Zenbat diru itzuli diote?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${c.itemA} per ${pA} € i ${c.itemB} per ${pB} €. Paga amb un bitllet de ${billete} €. ${formatIntrusosVaried(c, slot)} Quants diners li tornen?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} ${nombre} compra ${c.itemA} por ${pA} € e ${c.itemB} por ${pB} €. Paga cun billete de ${billete} €. ${formatIntrusosVaried(c, slot)} Cantos cartos lle devolven?`,
           },
           locale
         ),
@@ -1539,10 +1591,10 @@ export function makeGrade3IdealCase(
         ...base,
         enunciado: pickL(
           {
-            es: `${capFirst(c.lugar)} hemos preparado ${contCountLabel(cajas, c, locale)} iguales con ${c.objPlural} dentro. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} hemos guardado en total?`,
-            eu: `${capFirst(c.lugar)} ${contCountLabel(cajas, c, locale)} berdin prestatu ditugu ${c.objEuStem}ekin barruan. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} gorde ditugu guztira?`,
-            ca: `${capFirst(c.lugar)} hem preparat ${contCountLabel(cajas, c, locale)} iguals amb ${c.objPlural} a dins. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} hem desat en total?`,
-            gl: `${capFirst(c.lugar)} preparamos ${contCountLabel(cajas, c, locale)} iguais con ${c.objPlural} dentro. ${formatIntrusosText(c)} ${howManyPlural(c, locale)} gardamos en total?`,
+            es: `${pickPlaceIntro(c, slot, locale)} hemos preparado ${contCountLabel(cajas, c, locale)} iguales con ${c.objPlural} dentro. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} hemos guardado en total?`,
+            eu: `${pickPlaceIntro(c, slot, locale)} ${contCountLabel(cajas, c, locale)} berdin prestatu ditugu ${c.objEuStem}ekin barruan. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} gorde ditugu guztira?`,
+            ca: `${pickPlaceIntro(c, slot, locale)} hem preparat ${contCountLabel(cajas, c, locale)} iguals amb ${c.objPlural} a dins. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} hem desat en total?`,
+            gl: `${pickPlaceIntro(c, slot, locale)} preparamos ${contCountLabel(cajas, c, locale)} iguais con ${c.objPlural} dentro. ${formatIntrusosVaried(c, slot)} ${howManyPlural(c, locale)} gardamos en total?`,
           },
           locale
         ),

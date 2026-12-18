@@ -22,6 +22,7 @@ import type {
 import { getAdaptiveLevelMeta } from '../../engine/AdaptiveEngine';
 import { getConceptualErrorLabels } from '../../data/math';
 import { formatNumberLocale, getMathGlossary, useTranslation } from '../../i18n';
+import { getTangramPiecePoints } from './games/TangramGame';
 
 // ============================================================================
 // 1. BARRA DE PROGRESO Y RACHA DE DOMINIO (Verde / Ámbar / Rojo)
@@ -237,6 +238,30 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
   const g = getMathGlossary(locale);
 
   if (scaffold.kind === 'numeracion') {
+    if (concealAnswer && scaffold.concealBreakdown) {
+      return (
+        <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1 font-mono text-[10px] font-black">
+            {['CM', 'DM', 'UM', 'C', 'D', 'U'].map((col, idx) => (
+              <span
+                key={col}
+                className={`px-1.5 py-1 rounded border ${
+                  idx < 3
+                    ? 'bg-violet-950/70 border-violet-500/40 text-violet-200'
+                    : 'bg-slate-900 border-slate-700 text-cyan-200'
+                }`}
+              >
+                {col}
+              </span>
+            ))}
+          </div>
+          <span className="font-mono text-xs font-black text-amber-300">
+            {scaffold.label || `${g.valorPosicional.centenas} · ${g.valorPosicional.decenas} · ${g.valorPosicional.unidades}`}
+          </span>
+        </div>
+      );
+    }
+
     const num = Math.max(0, Math.min(9999, Math.round(scaffold.numero)));
     const um = Math.floor(num / 1000);
     const c = Math.floor((num % 1000) / 100);
@@ -245,15 +270,15 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
     return (
       <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-end gap-2">
-          {Array.from({ length: Math.min(4, um) }).map((_, i) => (
+          {Array.from({ length: Math.min(9, um) }).map((_, i) => (
             <div
               key={`um-${i}`}
-              className="w-9 h-9 rounded-lg bg-violet-500 border border-violet-200 flex items-center justify-center text-[9px] font-black text-white"
+              className="w-8 h-8 rounded-lg bg-violet-500 border border-violet-200 flex items-center justify-center text-[9px] font-black text-white"
             >
               1000
             </div>
           ))}
-          {Array.from({ length: Math.min(6, c) }).map((_, i) => (
+          {Array.from({ length: Math.min(9, c) }).map((_, i) => (
             <div
               key={`c-${i}`}
               className="w-7 h-7 rounded bg-emerald-500 border border-emerald-200 flex items-center justify-center text-[9px] font-black text-slate-950"
@@ -271,7 +296,8 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
         <div className="font-mono tabular-nums text-xs font-black text-white">
           {concealAnswer ? (
             <span className="text-amber-300">
-              {g.valorPosicional.centenas} (100) + {g.valorPosicional.decenas} (10) + {g.valorPosicional.unidades} (1) → ?
+              {scaffold.label ||
+                `${g.valorPosicional.centenas} (100) + ${g.valorPosicional.decenas} (10) + ${g.valorPosicional.unidades} (1) → ?`}
             </span>
           ) : (
             <>
@@ -286,8 +312,9 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
   }
 
   if (scaffold.kind === 'recta_salto') {
+    const ocultar = scaffold.ocultar || 'fin';
     const fin = scaffold.op === 'suma' ? scaffold.inicio + scaffold.salto : scaffold.inicio - scaffold.salto;
-    const isComp = typeof scaffold.ajuste === 'number' && scaffold.ajuste !== 0;
+    const isComp = typeof scaffold.ajuste === 'number' && scaffold.ajuste !== 0 && !(concealAnswer && ocultar === 'salto');
     const saltoRedondo = scaffold.salto + (scaffold.ajuste || 0);
     const intermedio =
       scaffold.op === 'suma' ? scaffold.inicio + saltoRedondo : scaffold.inicio - saltoRedondo;
@@ -373,11 +400,28 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
     const arc1Color = scaffold.op === 'suma' ? '#38bdf8' : '#fb7185';
     const arc1LabelColor = scaffold.op === 'suma' ? '#7dd3fc' : '#fda4af';
     const arc1 = buildArrowArc(xInicio, axisY - 5, cx1, 4, xTarget1, axisY - 5, 6.5);
-    const step1Label = `${step1Delta >= 0 ? '+' : '−'}${formatNumberLocale(Math.abs(step1Delta), locale)}`;
+    const defaultStep1Label = `${step1Delta >= 0 ? '+' : '−'}${formatNumberLocale(Math.abs(step1Delta), locale)}`;
+    const step1Label =
+      concealAnswer && ocultar === 'salto'
+        ? scaffold.etiquetaSalto || (scaffold.op === 'suma' ? '+ ?' : '− ?')
+        : scaffold.etiquetaSalto && !concealAnswer
+        ? scaffold.etiquetaSalto
+        : !isComp && scaffold.etiquetaSalto
+        ? scaffold.etiquetaSalto
+        : defaultStep1Label;
 
     const cx2 = (xInter + xFin) / 2;
     const arc2 = isComp ? buildArrowArc(xInter, axisY + 5, cx2, 74, xFin, axisY + 5, 6) : null;
     const step2Label = `${step2Delta >= 0 ? '+' : '−'}${formatNumberLocale(Math.abs(step2Delta), locale)}`;
+
+    const inicioText =
+      concealAnswer && ocultar === 'inicio'
+        ? '?'
+        : scaffold.etiquetaInicio || formatNumberLocale(scaffold.inicio, locale);
+    const finText =
+      concealAnswer && ocultar === 'fin'
+        ? '?'
+        : scaffold.etiquetaFin || formatNumberLocale(fin, locale);
 
     return (
       <svg viewBox="0 0 340 96" className="w-full h-24 bg-slate-950 rounded-xl border border-slate-800">
@@ -407,12 +451,12 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
 
         <circle cx={xInicio} cy={axisY} r={4.5} fill="#38bdf8" />
         <text x={xInicio} y={76} textAnchor="middle" fill="#cbd5e1" fontSize={10} fontWeight="bold">
-          {formatNumberLocale(scaffold.inicio, locale)}
+          {inicioText}
         </text>
 
         <circle cx={xFin} cy={axisY} r={4.5} fill="#34d399" />
         <text x={xFin} y={76} textAnchor="middle" fill="#6ee7b7" fontSize={10.5} fontWeight="bold">
-          {concealAnswer ? '?' : formatNumberLocale(fin, locale)}
+          {finText}
         </text>
       </svg>
     );
@@ -436,10 +480,16 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
         </div>
         <div className="flex items-center justify-between text-xs font-mono tabular-nums font-bold text-slate-200">
           {concealAnswer ? (
-            <>
-              <span>{t('cpa.fractions.denominator')}: <strong className="text-cyan-300">{den}</strong></span>
-              <span className="text-amber-300">{t('cpa.fractions.numerator')}: {num}</span>
-            </>
+            scaffold.ocultarEtiquetas ? (
+              <span className="text-amber-300">
+                {scaffold.etiqueta || `${t('cpa.fractions.numerator')} / ${t('cpa.fractions.denominator')} → ?`}
+              </span>
+            ) : (
+              <>
+                <span>{t('cpa.fractions.denominator')}: <strong className="text-cyan-300">{den}</strong></span>
+                <span className="text-amber-300">{scaffold.etiqueta || `${t('cpa.fractions.numerator')}: ${num}`}</span>
+              </>
+            )
           ) : (
             <>
               <span>
@@ -461,29 +511,52 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
       <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-center gap-4">
         <svg viewBox="0 0 100 100" className="w-16 h-16 shrink-0">
           <circle cx={50} cy={50} r={44} fill="#0f172a" stroke="#fbbf24" strokeWidth={3} />
-          <line
-            x1={50}
-            y1={50}
-            x2={50 + 24 * Math.sin((hourAngle * Math.PI) / 180)}
-            y2={50 - 24 * Math.cos((hourAngle * Math.PI) / 180)}
-            stroke="#fbbf24"
-            strokeWidth={3.5}
-            strokeLinecap="round"
-          />
-          <line
-            x1={50}
-            y1={50}
-            x2={50 + 34 * Math.sin((minAngle * Math.PI) / 180)}
-            y2={50 - 34 * Math.cos((minAngle * Math.PI) / 180)}
-            stroke="#38bdf8"
-            strokeWidth={2}
-            strokeLinecap="round"
-          />
+          {Array.from({ length: 12 }).map((_, idx) => {
+            const ang = (idx * 30 * Math.PI) / 180;
+            const x1 = 50 + 36 * Math.sin(ang);
+            const y1 = 50 - 36 * Math.cos(ang);
+            const x2 = 50 + 41 * Math.sin(ang);
+            const y2 = 50 - 41 * Math.cos(ang);
+            return (
+              <line
+                key={idx}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke={idx % 3 === 0 ? '#fde68a' : '#64748b'}
+                strokeWidth={idx % 3 === 0 ? 2 : 1.2}
+                strokeLinecap="round"
+              />
+            );
+          })}
+          {!scaffold.ocultarManecillas && (
+            <>
+              <line
+                x1={50}
+                y1={50}
+                x2={50 + 22 * Math.sin((hourAngle * Math.PI) / 180)}
+                y2={50 - 22 * Math.cos((hourAngle * Math.PI) / 180)}
+                stroke="#fbbf24"
+                strokeWidth={3.5}
+                strokeLinecap="round"
+              />
+              <line
+                x1={50}
+                y1={50}
+                x2={50 + 32 * Math.sin((minAngle * Math.PI) / 180)}
+                y2={50 - 32 * Math.cos((minAngle * Math.PI) / 180)}
+                stroke="#38bdf8"
+                strokeWidth={2}
+                strokeLinecap="round"
+              />
+            </>
+          )}
           <circle cx={50} cy={50} r={3} fill="#ffffff" />
         </svg>
-        <div className="font-mono tabular-nums text-sm font-black text-cyan-300">
+        <div className="font-mono tabular-nums text-xs sm:text-sm font-black text-cyan-300">
           {concealAnswer
-            ? `${t('cpa.clock.hours')} · ${t('cpa.clock.minutes')}`
+            ? scaffold.etiquetaPista || `${t('cpa.clock.hours')} · ${t('cpa.clock.minutes')}`
             : scaffold.textoHora ||
               `${String(scaffold.hora).padStart(2, '0')}:${String(scaffold.minuto).padStart(2, '0')}`}
         </div>
@@ -492,30 +565,117 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
   }
 
   if (scaffold.kind === 'geometria_grid') {
-    const cols = Math.max(1, Math.min(9, scaffold.base));
-    const rows = Math.max(1, Math.min(6, scaffold.altura));
+    const figura = scaffold.figura || 'rectangulo';
+    const bVal = Math.max(1, scaffold.base);
+    const hVal = Math.max(1, scaffold.altura);
+    const canGrid = figura === 'rectangulo' && Number.isInteger(bVal) && Number.isInteger(hVal) && bVal <= 10 && hVal <= 10;
+
     return (
       <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="grid gap-0.5 p-1 rounded border-2 border-cyan-400"
-          style={{ gridTemplateColumns: `repeat(${cols}, 14px)` }}
-        >
-          {Array.from({ length: cols * rows }).map((_, i) => (
-            <div key={i} className="w-3.5 h-3.5 rounded-xs bg-emerald-500/80 border border-emerald-200/70" />
-          ))}
-        </div>
+        {figura === 'prisma' ? (
+          <svg viewBox="0 0 116 74" className="w-24 h-16 shrink-0" aria-hidden="true">
+            <polygon points="18,22 68,22 88,10 38,10" fill="#10b981" fillOpacity={0.35} stroke="#34d399" strokeWidth={1.8} />
+            <polygon points="68,22 88,10 88,46 68,58" fill="#059669" fillOpacity={0.55} stroke="#34d399" strokeWidth={1.8} />
+            <rect x={18} y={22} width={50} height={36} fill="#34d399" fillOpacity={0.28} stroke="#38bdf8" strokeWidth={2} />
+            <text x={43} y={69} textAnchor="middle" fill="#cbd5e1" fontSize={8} fontWeight="bold">{bVal} {scaffold.unidad}</text>
+            <text x={96} y={36} fill="#6ee7b7" fontSize={8} fontWeight="bold">{hVal}</text>
+            {typeof scaffold.fondo === 'number' && (
+              <text x={82} y={14} fill="#7dd3fc" fontSize={8} fontWeight="bold">{scaffold.fondo}</text>
+            )}
+          </svg>
+        ) : figura === 'triangulo' ? (
+          <svg viewBox="0 0 120 74" className="w-24 h-16 shrink-0" aria-hidden="true">
+            <rect x={14} y={10} width={76} height={46} fill="none" stroke="#334155" strokeDasharray="3 2" strokeWidth={1.2} />
+            <polygon points="14,56 90,56 52,10" fill="#10b981" fillOpacity={0.45} stroke="#38bdf8" strokeWidth={2} />
+            <line x1={52} y1={10} x2={52} y2={56} stroke="#fbbf24" strokeDasharray="3 2" strokeWidth={1.6} />
+            <text x={52} y={68} textAnchor="middle" fill="#cbd5e1" fontSize={8.5} fontWeight="bold">{bVal} {scaffold.unidad}</text>
+            <text x={96} y={36} fill="#fde68a" fontSize={8.5} fontWeight="bold">h:{hVal}</text>
+          </svg>
+        ) : canGrid ? (
+          <div
+            className="grid gap-0.5 p-1 rounded border-2 border-cyan-400"
+            style={{ gridTemplateColumns: `repeat(${bVal}, ${bVal > 7 || hVal > 7 ? 10 : 13}px)` }}
+          >
+            {Array.from({ length: bVal * hVal }).map((_, i) => (
+              <div
+                key={i}
+                className={`${bVal > 7 || hVal > 7 ? 'w-2.5 h-2.5' : 'w-3 h-3'} rounded-xs ${
+                  scaffold.esPerimetro ? 'bg-emerald-500/35 border border-emerald-400/45' : 'bg-emerald-500/80 border border-emerald-200/70'
+                }`}
+              />
+            ))}
+          </div>
+        ) : (
+          <svg viewBox="0 0 124 72" className="w-24 h-16 shrink-0" aria-hidden="true">
+            {(() => {
+              const maxSide = Math.max(bVal, hVal);
+              const rw = Math.max(24, Math.round((bVal / maxSide) * 76));
+              const rh = Math.max(20, Math.round((hVal / maxSide) * 44));
+              const rx = 14 + (76 - rw) / 2;
+              const ry = 8 + (44 - rh) / 2;
+              return (
+                <>
+                  <rect
+                    x={rx}
+                    y={ry}
+                    width={rw}
+                    height={rh}
+                    fill={scaffold.esPerimetro ? 'rgba(16,185,129,0.18)' : 'rgba(16,185,129,0.45)'}
+                    stroke="#38bdf8"
+                    strokeWidth={2.2}
+                    rx={2}
+                  />
+                  <text x={rx + rw / 2} y={ry + rh + 12} textAnchor="middle" fill="#cbd5e1" fontSize={8.5} fontWeight="bold">
+                    {bVal} {scaffold.unidad}
+                  </text>
+                  <text x={rx + rw + 5} y={ry + rh / 2 + 3} fill="#7dd3fc" fontSize={8.5} fontWeight="bold">
+                    {hVal}
+                  </text>
+                </>
+              );
+            })()}
+          </svg>
+        )}
+
         <div className="text-xs font-mono tabular-nums space-y-0.5 text-slate-200">
           {concealAnswer ? (
+            figura === 'prisma' ? (
+              <div>
+                <strong className="text-cyan-300">
+                  {bVal} {scaffold.unidad} · {hVal} {scaffold.unidad}
+                  {typeof scaffold.fondo === 'number' ? ` · ${scaffold.fondo} ${scaffold.unidad}` : ''}
+                </strong>
+              </div>
+            ) : figura === 'triangulo' ? (
+              <div>
+                <strong className="text-cyan-300">
+                  {t('cpa.geometry.base')}: {bVal} {scaffold.unidad} · {t('cpa.geometry.height')}: {hVal} {scaffold.unidad}
+                </strong>{' '}
+                ({g.geometriaMedida.area})
+              </div>
+            ) : (
+              <div>
+                <strong className="text-cyan-300">
+                  {bVal} {scaffold.unidad} · {hVal} {scaffold.unidad}
+                </strong>{' '}
+                ({scaffold.esPerimetro ? g.geometriaMedida.perimetro : `${g.geometriaMedida.area} · ${g.geometriaMedida.perimetro}`})
+              </div>
+            )
+          ) : figura === 'prisma' ? (
             <div>
-              <strong className="text-cyan-300">{scaffold.base} × {scaffold.altura} {scaffold.unidad}</strong> ({g.geometriaMedida.area} · {g.geometriaMedida.perimetro})
+              Vol: <strong className="text-emerald-300">{bVal * hVal * (scaffold.fondo ?? 1)} {scaffold.unidad}³</strong>
+            </div>
+          ) : figura === 'triangulo' ? (
+            <div>
+              {g.geometriaMedida.area}: <strong className="text-emerald-300">{(bVal * hVal) / 2} {scaffold.unidad}²</strong>
             </div>
           ) : (
             <>
               <div>
-                {g.geometriaMedida.area}: <strong className="text-emerald-300">{scaffold.base * scaffold.altura} {scaffold.unidad}²</strong>
+                {g.geometriaMedida.area}: <strong className="text-emerald-300">{bVal * hVal} {scaffold.unidad}²</strong>
               </div>
               <div>
-                {g.geometriaMedida.perimetro}: <strong className="text-cyan-300">{2 * (scaffold.base + scaffold.altura)} {scaffold.unidad}</strong>
+                {g.geometriaMedida.perimetro}: <strong className="text-cyan-300">{2 * (bVal + hVal)} {scaffold.unidad}</strong>
               </div>
             </>
           )}
@@ -524,13 +684,99 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
     );
   }
 
+  if (scaffold.kind === 'cuadricula_100') {
+    const total = Math.max(0, Math.min(100, Math.round(scaffold.cantidad)));
+    return (
+      <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+        <svg viewBox="0 0 110 110" className="w-16 h-16 shrink-0 rounded border border-slate-700" aria-hidden="true">
+          {Array.from({ length: 100 }).map((_, idx) => {
+            const col = idx % 10;
+            const row = Math.floor(idx / 10);
+            const filled = idx < total;
+            return (
+              <rect
+                key={idx}
+                x={col * 11}
+                y={row * 11}
+                width={10}
+                height={10}
+                rx={1}
+                fill={filled ? '#38bdf8' : '#0f172a'}
+                stroke={filled ? '#7dd3fc' : '#334155'}
+                strokeWidth={0.7}
+              />
+            );
+          })}
+        </svg>
+        <div className="text-xs font-mono tabular-nums font-bold text-slate-200 space-y-1">
+          {concealAnswer ? (
+            <span className="text-amber-300">{scaffold.etiqueta || '10 × 10 = 100'}</span>
+          ) : (
+            <>
+              <div className="text-cyan-300">{total} / 100</div>
+              <div className="text-emerald-300">
+                {formatNumberLocale(Number((total / 100).toFixed(2)), locale, 2)} · {total}%
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (scaffold.kind === 'tangram') {
+    const pts = getTangramPiecePoints(scaffold.formaTipo, 0.72);
+    return (
+      <div className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
+          <svg viewBox="-42 -42 84 84" className="w-12 h-12 rounded-lg bg-slate-900 border border-slate-700" aria-hidden="true">
+            <polygon
+              points={pts}
+              transform={`rotate(${scaffold.rotacionObjetivo})`}
+              fill="rgba(255,255,255,0.14)"
+              stroke="#fbbf24"
+              strokeWidth={2}
+              strokeDasharray="4 2"
+            />
+          </svg>
+          <ArrowRight className="w-4 h-4 text-amber-300 shrink-0" />
+          <svg viewBox="-42 -42 84 84" className="w-12 h-12 rounded-lg bg-slate-900 border border-slate-700" aria-hidden="true">
+            <polygon
+              points={pts}
+              transform={`rotate(${scaffold.rotacionInicial})`}
+              fill={scaffold.formaColor || '#3b82f6'}
+              fillOpacity={0.9}
+              stroke="#ffffff"
+              strokeWidth={1.8}
+            />
+          </svg>
+        </div>
+        <div className="text-[11px] font-mono font-bold text-slate-200 leading-snug">
+          <div className="text-amber-300">{scaffold.formaNombre}</div>
+          <div className="text-cyan-300">
+            {scaffold.hideDegrees
+              ? pick({
+                  es: 'Gira hasta encajar con la silueta',
+                  eu: 'Biratu siluetan ahokatu arte',
+                  ca: 'Gira fins encaixar amb la silueta',
+                  gl: 'Xira ata encaixar coa silueta',
+                })
+              : `${scaffold.rotacionInicial}° → ${scaffold.rotacionObjetivo}°`}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (scaffold.kind === 'medida_equivalencia') {
+    const izqText = concealAnswer && scaffold.ocultarIzq ? '?' : scaffold.valIzq;
+    const derText = concealAnswer && !scaffold.ocultarIzq ? '?' : scaffold.valDer;
     return (
       <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3 text-xs font-mono tabular-nums">
         <span className="text-slate-400">{scaffold.etiqueta}</span>
         <span className="font-black text-white">
-          <span className="text-cyan-300">{scaffold.valIzq}</span> ={' '}
-          <span className="text-amber-300">{concealAnswer ? '?' : scaffold.valDer}</span>
+          <span className={concealAnswer && scaffold.ocultarIzq ? 'text-amber-300' : 'text-cyan-300'}>{izqText}</span> ={' '}
+          <span className={concealAnswer && !scaffold.ocultarIzq ? 'text-amber-300' : 'text-emerald-300'}>{derText}</span>
         </span>
       </div>
     );
@@ -608,7 +854,7 @@ export const CpaMiniSvg: React.FC<{ scaffold: CpaScaffoldSpec; concealAnswer?: b
   }
 
   const displayText = concealAnswer
-    ? `${scaffold.resumen.split(/[=→]/)[0].trim()} = ?`
+    ? scaffold.pista || `${scaffold.resumen.split(/[=→]/)[0].trim()} = ?`
     : scaffold.resumen;
 
   return (
@@ -657,10 +903,10 @@ export const AdaptiveScaffoldPanel: React.FC<{
       <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 shrink-0">
         <span className="text-[11px] text-slate-400 truncate">
           {pick({
-            es: '¿Necesitas apoyo visual CPA?',
-            eu: 'CPA laguntza bisuala behar duzu?',
-            ca: 'Necessites suport visual CPA?',
-            gl: 'Necesitas apoio visual CPA?',
+            es: '¿Necesitas una pista visual?',
+            eu: 'Pista bisuala behar duzu?',
+            ca: 'Necessites una pista visual?',
+            gl: 'Necesitas unha pista visual?',
           })}
         </span>
         <button

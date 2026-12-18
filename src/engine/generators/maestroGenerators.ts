@@ -25,6 +25,11 @@ export interface MaestroChallengePayload {
   reto: MaestroReto;
 }
 
+function getMaestroGradeNum(curso?: string): number {
+  const n = Number(String(curso || '').charAt(0));
+  return Number.isFinite(n) && n >= 1 && n <= 6 ? n : 4;
+}
+
 function buildMaestroChallenge(
   templateId: string,
   signature: string,
@@ -100,12 +105,13 @@ function genNumeracion(mision: MaestroNumeroMision, salt: number): GeneratedChal
       {
         kind: 'numeracion',
         numero: c * 100 + u,
+        concealBreakdown: true,
         label: pickL(
           {
-            es: `Órdenes sin DM/UM → 0 en su columna (${formatEsNumber(num)})`,
-            eu: `Hutsik dauden ordenak → 0 bere zutabean (${formatEsNumber(num)})`,
-            ca: `Ordres buits → 0 a la seva columna (${formatEsNumber(num)})`,
-            gl: `Ordes baleiros → 0 na súa columna (${formatEsNumber(num)})`,
+            es: 'Órdenes vacíos → 0 en su columna',
+            eu: 'Hutsik dauden ordenak → 0 bere zutabean',
+            ca: 'Ordres buits → 0 a la seva columna',
+            gl: 'Ordes baleiros → 0 na súa columna',
           },
           loc
         ),
@@ -154,7 +160,31 @@ function genNumeracion(mision: MaestroNumeroMision, salt: number): GeneratedChal
         explicacion: exp,
         errorSiFalla: 'valor_posicional',
       },
-      { kind: 'numeracion', numero: Math.min(9999, total) }
+      total > 9999
+        ? {
+            kind: 'flash_patron',
+            resumen: `${formatEsNumber(total)} ÷ ${askCentenas ? 100 : 10} = ${mult}`,
+            pista: askCentenas
+              ? pickL(
+                  {
+                    es: '1 centena = 100 unidades → divide entre 100 (quita 2 ceros).',
+                    eu: 'Ehuneko 1 = 100 unitate → zatitu 100ez (kendu 2 zero).',
+                    ca: '1 centena = 100 unitats → divideix entre 100 (treu 2 zeros).',
+                    gl: '1 centena = 100 unidades → divide entre 100 (quita 2 ceros).',
+                  },
+                  loc
+                )
+              : pickL(
+                  {
+                    es: '1 decena = 10 unidades → divide entre 10 (quita 1 cero).',
+                    eu: 'Hamarreko 1 = 10 unitate → zatitu 10ez (kendu zero 1).',
+                    ca: '1 desena = 10 unitats → divideix entre 10 (treu 1 zero).',
+                    gl: '1 decena = 10 unidades → divide entre 10 (quita 1 cero).',
+                  },
+                  loc
+                ),
+          }
+        : { kind: 'numeracion', numero: total }
     );
   }
 
@@ -308,7 +338,30 @@ function genCalculo(mision: MaestroNumeroMision, salt: number): GeneratedChallen
         explicacion: exp,
         errorSiFalla: 'valor_posicional',
       },
-      { kind: 'numeracion', numero: Math.min(9999, ans), label: `${base} × ${mult}` }
+      {
+        kind: 'flash_patron',
+        resumen: `${base} × ${mult} = ${formatEsNumber(ans)}`,
+        pista:
+          mult === 10
+            ? pickL(
+                {
+                  es: 'Multiplicar ×10 desplaza las cifras 1 lugar a la izquierda (añade un 0).',
+                  eu: '×10 biderkatzeak zifrak toki 1 mugitzen ditu ezkerrera (0 bat gehitu).',
+                  ca: 'Multiplicar ×10 desplaça les xifres 1 lloc a l’esquerra (afegeix un 0).',
+                  gl: 'Multiplicar ×10 despraza as cifras 1 lugar á esquerda (engade un 0).',
+                },
+                loc
+              )
+            : pickL(
+                {
+                  es: 'Multiplicar ×100 desplaza las cifras 2 lugares a la izquierda (añade 00).',
+                  eu: '×100 biderkatzeak zifrak 2 toki mugitzen ditu ezkerrera (00 gehitu).',
+                  ca: 'Multiplicar ×100 desplaça les xifres 2 llocs a l’esquerra (afegeix 00).',
+                  gl: 'Multiplicar ×100 despraza as cifras 2 lugares á esquerda (engade 00).',
+                },
+                loc
+              ),
+      }
     );
   }
 
@@ -540,7 +593,7 @@ function genFracciones(mision: MaestroNumeroMision, salt: number): GeneratedChal
         explicacion: exp,
         errorSiFalla: 'estimacion',
       },
-      { kind: 'fraccion', numerador: n2, denominador: d2 }
+      { kind: 'fraccion', numerador: n1, denominador: d1 }
     );
   }
 
@@ -667,7 +720,13 @@ function genTiempo(mision: MaestroNumeroMision, salt: number): GeneratedChalleng
         explicacion: exp,
         errorSiFalla: 'unidades',
       },
-      { kind: 'reloj', hora: ((Math.floor(endTotal / 60) - 1 + 12) % 12) + 1, minuto: endTotal % 60, textoHora: ans }
+      {
+        kind: 'reloj',
+        hora: ((Math.floor(startTotal / 60) - 1 + 12) % 12) + 1,
+        minuto: startTotal % 60,
+        textoHora: ans,
+        etiquetaPista: `${formatTimeHHMM(startTotal)} + ${dur} min → ?`,
+      }
     );
   }
 
@@ -707,7 +766,12 @@ function genTiempo(mision: MaestroNumeroMision, salt: number): GeneratedChalleng
         explicacion: exp,
         errorSiFalla: 'unidades',
       },
-      { kind: 'reloj', hora: 12, minuto: mins, textoHora: `${mins} min = ${segs} s` }
+      {
+        kind: 'medida_equivalencia',
+        valIzq: `${mins} min`,
+        valDer: `${segs} s`,
+        etiqueta: '1 min = 60 s',
+      }
     );
   }
 
@@ -767,6 +831,323 @@ function genMedidaPura(mision: MaestroNumeroMision, salt: number): GeneratedChal
   const loc = getActiveLocale();
   const cap = mision.capsulaCpa.topic === 'longitud_masa_capacidad' ? mision.capsulaCpa : null;
   const magnitud = cap?.magnitud || 'masa';
+  const grade = getMaestroGradeNum(mision.curso);
+  const isLower = grade <= 2;
+
+  if (isLower) {
+    if (magnitud === 'masa') {
+      const mode = salt % 3;
+      if (mode === 0) {
+        const kg = randInt(1, 5);
+        const half = salt % 2 === 1;
+        const gramos = kg * 1000 + (half ? 500 : 0);
+        const label = half
+          ? pickL({ es: `${kg} kg y medio`, eu: `${kg} kg eta erdi`, ca: `${kg} kg i mig`, gl: `${kg} kg e medio` }, loc)
+          : `${kg} kg`;
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          gramos,
+          [kg * 100, gramos + 500, Math.max(250, gramos - 500), kg * 1000 + 250],
+          (v) => `${formatEsNumber(v)} g`
+        );
+        return buildMaestroChallenge(
+          'med_masa_kg_g_c1',
+          `masa_c1_kgg_${gramos}`,
+          {
+            id: nextInstanceId('mr'),
+            enunciado: pickL(
+              {
+                es: `¿Cuántos gramos hay en ${label}?`,
+                eu: `Zenbat gramo daude ${label}an?`,
+                ca: `Quants grams hi ha en ${label}?`,
+                gl: `Cantos gramos hai en ${label}?`,
+              },
+              loc
+            ),
+            opciones,
+            correctaIndex,
+            explicacion: `1 kg = 1.000 g${half ? ', medio kilo = 500 g' : ''} → ${formatEsNumber(gramos)} g.`,
+            errorSiFalla: 'unidades',
+          },
+          {
+            kind: 'medida_equivalencia',
+            valIzq: label,
+            valDer: `${formatEsNumber(gramos)} g`,
+            etiqueta: pickL({ es: '1 kg = 1.000 g', eu: '1 kg = 1.000 g', ca: '1 kg = 1.000 g', gl: '1 kg = 1.000 g' }, loc),
+          }
+        );
+      }
+      if (mode === 1) {
+        const kg = randInt(2, 6);
+        const gramos = kg * 1000;
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          kg,
+          [kg * 10, kg + 2, Math.max(1, kg - 1), kg * 100],
+          (v) => `${v} kg`
+        );
+        return buildMaestroChallenge(
+          'med_masa_g_kg_c1',
+          `masa_c1_gkg_${gramos}`,
+          {
+            id: nextInstanceId('mr'),
+            enunciado: pickL(
+              {
+                es: `Si una bolsa pesa ${formatEsNumber(gramos)} gramos, ¿cuántos kilogramos enteros son?`,
+                eu: `Poltsa batek ${formatEsNumber(gramos)} gramo pisatzen badu, zenbat kilogramo oso dira?`,
+                ca: `Si una bossa pesa ${formatEsNumber(gramos)} grams, quants quilograms sencers són?`,
+                gl: `Se unha bolsa pesa ${formatEsNumber(gramos)} gramos, cantos quilogramos enteiros son?`,
+              },
+              loc
+            ),
+            opciones,
+            correctaIndex,
+            explicacion: `Cada 1.000 g forman 1 kg → ${formatEsNumber(gramos)} g = ${kg} kg.`,
+            errorSiFalla: 'unidades',
+          },
+          {
+            kind: 'medida_equivalencia',
+            valIzq: `${formatEsNumber(gramos)} g`,
+            valDer: `${kg} kg`,
+            etiqueta: pickL({ es: '1.000 g = 1 kg', eu: '1.000 g = 1 kg', ca: '1.000 g = 1 kg', gl: '1.000 g = 1 kg' }, loc),
+          }
+        );
+      }
+      const usado = pickOne([250, 300, 400, 500, 600, 750, 800]);
+      const falta = 1000 - usado;
+      const { opciones, correctaIndex } = buildUniqueNumericOptions(
+        falta,
+        [falta + 100, Math.max(100, falta - 100), falta + 50],
+        (v) => `${v} g`
+      );
+      return buildMaestroChallenge(
+        'med_masa_comp_c1',
+        `masa_c1_comp_${usado}`,
+        {
+          id: nextInstanceId('mr'),
+          enunciado: pickL(
+            {
+              es: `¿Cuántos gramos faltan a ${usado} g para completar 1 kilogramo?`,
+              eu: `Zenbat gramo falta zaizkio ${usado} g-ri kilogramo 1 osatzeko?`,
+              ca: `Quants grams falten a ${usado} g per completar 1 quilogram?`,
+              gl: `Cantos gramos faltan a ${usado} g para completar 1 quilogramo?`,
+            },
+            loc
+          ),
+          opciones,
+          correctaIndex,
+          explicacion: `1 kg = 1.000 g. 1.000 − ${usado} = ${falta} g.`,
+          errorSiFalla: 'unidades',
+        },
+        {
+          kind: 'medida_equivalencia',
+          valIzq: `1.000 g − ${usado} g`,
+          valDer: `${falta} g`,
+          etiqueta: pickL({ es: '1 kg = 1.000 g', eu: '1 kg = 1.000 g', ca: '1 kg = 1.000 g', gl: '1 kg = 1.000 g' }, loc),
+        }
+      );
+    }
+
+    if (magnitud === 'capacidad') {
+      const mode = salt % 2;
+      if (mode === 0) {
+        const l = randInt(1, 4);
+        const half = salt % 4 === 2;
+        const ml = l * 1000 + (half ? 500 : 0);
+        const label = half
+          ? pickL({ es: `${l} litros y medio`, eu: `${l} litro eta erdi`, ca: `${l} litres i mig`, gl: `${l} litros e medio` }, loc)
+          : `${l} ${l === 1 ? 'litro' : 'litros'}`;
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          ml,
+          [l * 100, ml + 500, Math.max(250, ml - 500), ml + 1000],
+          (v) => `${formatEsNumber(v)} mL`
+        );
+        return buildMaestroChallenge(
+          'med_cap_l_ml_c1',
+          `cap_c1_lml_${ml}`,
+          {
+            id: nextInstanceId('mr'),
+            enunciado: pickL(
+              {
+                es: `¿Cuántos mililitros caben en ${label}?`,
+                eu: `Zenbat mililitro kabitzen dira ${label}tan?`,
+                ca: `Quants mil·lilitres caben en ${label}?`,
+                gl: `Cantos mililitros caben en ${label}?`,
+              },
+              loc
+            ),
+            opciones,
+            correctaIndex,
+            explicacion: `1 L = 1.000 mL${half ? ', medio litro = 500 mL' : ''} → ${formatEsNumber(ml)} mL.`,
+            errorSiFalla: 'unidades',
+          },
+          {
+            kind: 'medida_equivalencia',
+            valIzq: `${l} L${half ? ' + 500 mL' : ''}`,
+            valDer: `${formatEsNumber(ml)} mL`,
+            etiqueta: pickL({ es: '1 L = 1.000 mL', eu: '1 L = 1.000 mL', ca: '1 L = 1.000 mL', gl: '1 L = 1.000 mL' }, loc),
+          }
+        );
+      }
+      const envase = pickOne([250, 500]);
+      const litrosObj = randInt(1, 3);
+      const totalEnvases = (litrosObj * 1000) / envase;
+      const { opciones, correctaIndex } = buildUniqueNumericOptions(
+        totalEnvases,
+        [totalEnvases + 2, Math.max(1, totalEnvases - 1), totalEnvases * 2],
+        (v) => (loc === 'eu' ? formatBasqueNoun(v, 'edalontzi') : `${v} ${loc === 'ca' ? 'gots' : 'vasos'}`)
+      );
+      return buildMaestroChallenge(
+        'med_cap_env_c1',
+        `cap_c1_env_${litrosObj}_${envase}`,
+        {
+          id: nextInstanceId('mr'),
+          enunciado: pickL(
+            {
+              es: `¿Cuántos vasos de ${envase} mL se llenan con ${litrosObj} ${litrosObj === 1 ? 'litro' : 'litros'}?`,
+              eu: `${envase} mL-ko zenbat edalontzi betetzen dira ${formatBasqueNoun(litrosObj, 'litro')}rekin?`,
+              ca: `Quants gots de ${envase} mL s’omplen amb ${litrosObj} ${litrosObj === 1 ? 'litre' : 'litres'}?`,
+              gl: `Cantos vasos de ${envase} mL se enchen con ${litrosObj} ${litrosObj === 1 ? 'litro' : 'litros'}?`,
+            },
+            loc
+          ),
+          opciones,
+          correctaIndex,
+          explicacion: `${litrosObj} L = ${formatEsNumber(litrosObj * 1000)} mL; caben ${totalEnvases} vasos de ${envase} mL.`,
+          errorSiFalla: 'unidades',
+        },
+        {
+          kind: 'medida_equivalencia',
+          valIzq: `${formatEsNumber(litrosObj * 1000)} mL ÷ ${envase} mL`,
+          valDer: `${totalEnvases}`,
+          etiqueta: pickL({ es: `${litrosObj} L = ${formatEsNumber(litrosObj * 1000)} mL`, eu: `${litrosObj} L = ${formatEsNumber(litrosObj * 1000)} mL`, ca: `${litrosObj} L = ${formatEsNumber(litrosObj * 1000)} mL`, gl: `${litrosObj} L = ${formatEsNumber(litrosObj * 1000)} mL` }, loc),
+        }
+      );
+    }
+
+    // longitud para 1.º y 2.º EP (sin decimales)
+    if (grade === 1) {
+      const a = randInt(4, 14);
+      const b = randInt(2, 6);
+      const isSub = salt % 2 === 1;
+      const res = isSub ? a - b : a + b;
+      const { opciones, correctaIndex } = buildUniqueNumericOptions(
+        res,
+        [isSub ? a + b : Math.max(1, a - b), res + 2, Math.max(1, res - 1)],
+        (v) => `${v} cm`
+      );
+      return buildMaestroChallenge(
+        'med_long_cm_c1',
+        `long_c1_cm_${a}_${b}_${isSub ? 's' : 'a'}`,
+        {
+          id: nextInstanceId('mr'),
+          enunciado: isSub
+            ? pickL(
+                {
+                  es: `De una cinta de ${a} cm cortamos un trozo de ${b} cm. ¿Cuántos centímetros quedan?`,
+                  eu: `${a} cm-ko zinta batetik ${b} cm mozten ditugu. Zenbat zentimetro geratzen dira?`,
+                  ca: `D’una cinta de ${a} cm en tallem un tros de ${b} cm. Quants centímetres queden?`,
+                  gl: `Dunha cinta de ${a} cm cortamos un anaco de ${b} cm. Cantos centímetros quedan?`,
+                },
+                loc
+              )
+            : pickL(
+                {
+                  es: `Un lápiz mide ${a} cm y una goma mide ${b} cm. ¿Cuántos centímetros miden juntos?`,
+                  eu: `Arkatz batek ${a} cm neurtzen du eta borragoma batek ${b} cm. Zenbat zentimetro neurtzen dute elkarrekin?`,
+                  ca: `Un llapis mesura ${a} cm i una goma mesura ${b} cm. Quants centímetres mesuren junts?`,
+                  gl: `Un lapis mide ${a} cm e unha goma mide ${b} cm. Cantos centímetros miden xuntos?`,
+                },
+                loc
+              ),
+          opciones,
+          correctaIndex,
+          explicacion: isSub ? `${a} cm − ${b} cm = ${res} cm.` : `${a} cm + ${b} cm = ${res} cm.`,
+          errorSiFalla: 'unidades',
+        },
+        {
+          kind: 'medida_equivalencia',
+          valIzq: isSub ? `${a} cm − ${b} cm` : `${a} cm + ${b} cm`,
+          valDer: `${res} cm`,
+          etiqueta: pickL({ es: 'Medida en centímetros', eu: 'Zentimetrotan neurtu', ca: 'Mesura en centímetres', gl: 'Medida en centímetros' }, loc),
+        }
+      );
+    }
+
+    // 2.º EP: metros y centímetros enteros (sin decimales)
+    const mode = salt % 2;
+    if (mode === 0) {
+      const metros = randInt(1, 5);
+      const cmExtra = pickOne([0, 20, 25, 40, 50, 75]);
+      const totalCm = metros * 100 + cmExtra;
+      const expr = cmExtra > 0
+        ? pickL({ es: `${metros} m y ${cmExtra} cm`, eu: `${metros} m eta ${cmExtra} cm`, ca: `${metros} m i ${cmExtra} cm`, gl: `${metros} m e ${cmExtra} cm` }, loc)
+        : `${metros} m`;
+      const { opciones, correctaIndex } = buildUniqueNumericOptions(
+        totalCm,
+        [metros * 10 + cmExtra, totalCm + 100, Math.max(50, totalCm - 50)],
+        (v) => `${v} cm`
+      );
+      return buildMaestroChallenge(
+        'med_long_m_cm_c1',
+        `long_c1_mcm_${totalCm}`,
+        {
+          id: nextInstanceId('mr'),
+          enunciado: pickL(
+            {
+              es: `¿Cuántos centímetros mide una mesa de ${expr}?`,
+              eu: `Zenbat zentimetro neurtzen du ${expr}-ko mahai batek?`,
+              ca: `Quants centímetres mesura una taula de ${expr}?`,
+              gl: `Cantos centímetros mide unha mesa de ${expr}?`,
+            },
+            loc
+          ),
+          opciones,
+          correctaIndex,
+          explicacion: `1 m = 100 cm → ${metros * 100} cm${cmExtra > 0 ? ` + ${cmExtra} cm` : ''} = ${totalCm} cm.`,
+          errorSiFalla: 'unidades',
+        },
+        {
+          kind: 'medida_equivalencia',
+          valIzq: expr,
+          valDer: `${totalCm} cm`,
+          etiqueta: pickL({ es: '1 m = 100 cm', eu: '1 m = 100 cm', ca: '1 m = 100 cm', gl: '1 m = 100 cm' }, loc),
+        }
+      );
+    }
+
+    const metrosExactos = randInt(2, 7);
+    const totalCm = metrosExactos * 100;
+    const { opciones, correctaIndex } = buildUniqueNumericOptions(
+      metrosExactos,
+      [metrosExactos * 10, metrosExactos + 2, Math.max(1, metrosExactos - 1)],
+      (v) => `${v} m`
+    );
+    return buildMaestroChallenge(
+      'med_long_cm_m_c1',
+      `long_c1_cmm_${totalCm}`,
+      {
+        id: nextInstanceId('mr'),
+        enunciado: pickL(
+          {
+            es: `¿Cuántos metros enteros mide una cuerda de ${totalCm} cm?`,
+            eu: `Zenbat metro oso neurtzen du ${totalCm} cm-ko soka batek?`,
+            ca: `Quants metres sencers mesura una corda de ${totalCm} cm?`,
+            gl: `Cantos metros enteiros mide unha corda de ${totalCm} cm?`,
+          },
+          loc
+        ),
+        opciones,
+        correctaIndex,
+        explicacion: `Cada 100 cm son 1 metro → ${totalCm} cm = ${metrosExactos} m.`,
+        errorSiFalla: 'unidades',
+      },
+      {
+        kind: 'medida_equivalencia',
+        valIzq: `${totalCm} cm`,
+        valDer: `${metrosExactos} m`,
+        etiqueta: pickL({ es: '100 cm = 1 m', eu: '100 cm = 1 m', ca: '100 cm = 1 m', gl: '100 cm = 1 m' }, loc),
+      }
+    );
+  }
 
   if (magnitud === 'masa') {
     const mode = salt % 3;
@@ -895,14 +1276,14 @@ function genMedidaPura(mision: MaestroNumeroMision, salt: number): GeneratedChal
       },
       {
         kind: 'medida_equivalencia',
-        valIzq: `${usado} g + ${falta} g`,
-        valDer: '1.000 g (1 kg)',
+        valIzq: `1.000 g − ${usado} g`,
+        valDer: `${falta} g`,
         etiqueta: pickL(
           {
-            es: 'Complemento al Kilogramo',
-            eu: 'Kilogramorako osagarria',
-            ca: 'Complement al Quilogram',
-            gl: 'Complemento ao Quilogramo',
+            es: '1 kg = 1.000 g',
+            eu: '1 kg = 1.000 g',
+            ca: '1 kg = 1.000 g',
+            gl: '1 kg = 1.000 g',
           },
           loc
         ),
@@ -992,14 +1373,14 @@ function genMedidaPura(mision: MaestroNumeroMision, salt: number): GeneratedChal
       },
       {
         kind: 'medida_equivalencia',
-        valIzq: `${litrosObj} L (${formatEsNumber(litrosObj * 1000)} mL)`,
-        valDer: `${totalEnvases} × ${envase} mL`,
+        valIzq: `${formatEsNumber(litrosObj * 1000)} mL ÷ ${envase} mL`,
+        valDer: `${totalEnvases}`,
         etiqueta: pickL(
           {
-            es: 'Reparto en Capacidad',
-            eu: 'Edukiera-banaketa',
-            ca: 'Repartiment en Capacitat',
-            gl: 'Reparto en Capacidade',
+            es: `${litrosObj} L = ${formatEsNumber(litrosObj * 1000)} mL`,
+            eu: `${litrosObj} L = ${formatEsNumber(litrosObj * 1000)} mL`,
+            ca: `${litrosObj} L = ${formatEsNumber(litrosObj * 1000)} mL`,
+            gl: `${litrosObj} L = ${formatEsNumber(litrosObj * 1000)} mL`,
           },
           loc
         ),
@@ -1160,16 +1541,17 @@ function genGeometria(mision: MaestroNumeroMision, salt: number): GeneratedChall
   const g = getMathGlossary(loc);
   const cap = mision.capsulaCpa.topic === 'geometria' ? mision.capsulaCpa : null;
   const unit = cap?.unidad || 'cm';
-  const onlyPerim = cap?.enfocarPerimetroSolo ?? false;
+  const isLower = getMaestroGradeNum(mision.curso) <= 2;
+  const onlyPerim = isLower || (cap?.enfocarPerimetroSolo ?? false);
   const maxL = cap?.maxLado || 9;
 
   const base = randInt(3, maxL);
   const altura = randInt(2, maxL);
   const area = base * altura;
   const perimetro = 2 * (base + altura);
-  const mode = onlyPerim ? 1 : salt % 3;
+  const mode = onlyPerim ? (salt % 2 === 0 ? 1 : 2) : salt % 3;
 
-  if (mode === 0) {
+  if (mode === 0 && !onlyPerim) {
     const { opciones, correctaIndex } = buildUniqueNumericOptions(
       area,
       [perimetro, base + altura, area + base, Math.max(2, area - altura)],
@@ -1241,11 +1623,11 @@ function genGeometria(mision: MaestroNumeroMision, salt: number): GeneratedChall
         explicacion: exp,
         errorSiFalla: 'unidades',
       },
-      { kind: 'geometria_grid', base, altura, unidad: unit }
+      { kind: 'geometria_grid', base, altura, unidad: unit, esPerimetro: true }
     );
   }
 
-  const useAreaMissing = salt % 2 === 0;
+  const useAreaMissing = !onlyPerim && salt % 2 === 0;
   if (useAreaMissing) {
     const { opciones, correctaIndex } = buildUniqueNumericOptions(
       altura,
@@ -1289,15 +1671,25 @@ function genGeometria(mision: MaestroNumeroMision, salt: number): GeneratedChall
     [perimetro - altura, perimetro, base + 2],
     (v) => `${v} ${unit}`
   );
-  const exp = pickL(
-    {
-      es: `Semiperímetro = ${perimetro} ÷ 2 = ${base + altura} ${unit}; ${base + altura} − ${altura} = ${base} ${unit}.`,
-      eu: `Perimetro erdia = ${perimetro} ÷ 2 = ${base + altura} ${unit}; ${base + altura} − ${altura} = ${base} ${unit}.`,
-      ca: `Semiperímetre = ${perimetro} ÷ 2 = ${base + altura} ${unit}; ${base + altura} − ${altura} = ${base} ${unit}.`,
-      gl: `Semiperímetro = ${perimetro} ÷ 2 = ${base + altura} ${unit}; ${base + altura} − ${altura} = ${base} ${unit}.`,
-    },
-    loc
-  );
+  const exp = isLower
+    ? pickL(
+        {
+          es: `2 lados de ${altura} ${unit} suman ${altura} + ${altura} = ${2 * altura} ${unit}; quedan ${2 * base} ${unit} para los otros 2 lados iguales → ${base} + ${base} = ${2 * base} ${unit}.`,
+          eu: `${altura} ${unit}-ko 2 aldek ${altura} + ${altura} = ${2 * altura} ${unit} batzen dute; beste 2 alde berdinetarako ${2 * base} ${unit} geratzen dira → ${base} + ${base} = ${2 * base} ${unit}.`,
+          ca: `2 costats de ${altura} ${unit} sumen ${altura} + ${altura} = ${2 * altura} ${unit}; queden ${2 * base} ${unit} per als altres 2 costats iguals → ${base} + ${base} = ${2 * base} ${unit}.`,
+          gl: `2 lados de ${altura} ${unit} suman ${altura} + ${altura} = ${2 * altura} ${unit}; quedan ${2 * base} ${unit} para os outros 2 lados iguais → ${base} + ${base} = ${2 * base} ${unit}.`,
+        },
+        loc
+      )
+    : pickL(
+        {
+          es: `Semiperímetro = ${perimetro} ÷ 2 = ${base + altura} ${unit}; ${base + altura} − ${altura} = ${base} ${unit}.`,
+          eu: `Perimetro erdia = ${perimetro} ÷ 2 = ${base + altura} ${unit}; ${base + altura} − ${altura} = ${base} ${unit}.`,
+          ca: `Semiperímetre = ${perimetro} ÷ 2 = ${base + altura} ${unit}; ${base + altura} − ${altura} = ${base} ${unit}.`,
+          gl: `Semiperímetro = ${perimetro} ÷ 2 = ${base + altura} ${unit}; ${base + altura} − ${altura} = ${base} ${unit}.`,
+        },
+        loc
+      );
   return buildMaestroChallenge(
     'geo_lado_perim',
     `geo_lp_${base}_${altura}`,
@@ -1317,7 +1709,7 @@ function genGeometria(mision: MaestroNumeroMision, salt: number): GeneratedChall
       explicacion: exp,
       errorSiFalla: 'unidades',
     },
-    { kind: 'geometria_grid', base, altura, unidad: unit }
+    { kind: 'geometria_grid', base, altura, unidad: unit, esPerimetro: true }
   );
 }
 
@@ -1354,10 +1746,10 @@ function genNumeracionLevel(
         id: nextInstanceId('mr'),
         enunciado: pickL(
           {
-            es: `Observa los bloques: ¿qué número se forma con ${expr}?`,
-            eu: `Behatu blokeak: zer zenbaki osatzen da ${expr} batuketarekin?`,
-            ca: `Observa els blocs: quin nombre es forma amb ${expr}?`,
-            gl: `Observa os bloques: que número se forma con ${expr}?`,
+            es: `Coloca los bloques y elige: ¿qué número se forma con ${expr}?`,
+            eu: `Jarri blokeak eta aukeratu: zer zenbaki osatzen da ${expr} batuketarekin?`,
+            ca: `Col·loca els blocs i tria: quin nombre es forma amb ${expr}?`,
+            gl: `Coloca os bloques e elixe: que número se forma con ${expr}?`,
           },
           loc
         ),
@@ -1384,7 +1776,9 @@ function genNumeracionLevel(
   }
 
   if (level === 3) {
-    const um = mision.capsulaCpa.topic === 'numeracion' && mision.capsulaCpa.maxMillares > 0 ? randInt(2, 8) : 0;
+    const maxUmAllowed =
+      mision.capsulaCpa.topic === 'numeracion' ? mision.capsulaCpa.maxMillares : 0;
+    const um = maxUmAllowed > 0 ? randInt(1, Math.min(8, maxUmAllowed)) : 0;
     const c = randInt(1, 9);
     const d = randInt(1, 9);
     const u = randInt(1, 9);
@@ -1530,7 +1924,7 @@ function genCalculoLevel(
         explicacion: exp,
         errorSiFalla: 'canjes',
       },
-      { kind: 'recta_salto', inicio: safeIni, salto, op: isResta ? 'resta' : 'suma' },
+      { kind: 'recta_salto', inicio: safeIni, salto, op: isResta ? 'resta' : 'suma', ocultar: 'salto' },
       3
     );
   }
@@ -1581,7 +1975,21 @@ function genFraccionesLevel(
         explicacion: exp,
         errorSiFalla: 'estimacion',
       },
-      { kind: 'fraccion', numerador: num, denominador: den },
+      {
+        kind: 'fraccion',
+        numerador: num,
+        denominador: den,
+        ocultarEtiquetas: true,
+        etiqueta: pickL(
+          {
+            es: `Fracción: ? / ${den}`,
+            eu: `Zatikia: ? / ${den}`,
+            ca: `Fracció: ? / ${den}`,
+            gl: `Fracción: ? / ${den}`,
+          },
+          loc
+        ),
+      },
       1
     );
   }
@@ -1630,7 +2038,12 @@ function genFraccionesLevel(
         explicacion: exp,
         errorSiFalla: 'estimacion',
       },
-      { kind: 'fraccion', numerador: n, denominador: d },
+      {
+        kind: 'cuadricula_100',
+        cantidad: pct,
+        modo: 'porcentaje',
+        etiqueta: `${pct}% = ${pct} / 100 → ?`,
+      },
       3
     );
   }
@@ -1727,7 +2140,13 @@ function genTiempoLevel(
         explicacion: exp,
         errorSiFalla: 'unidades',
       },
-      { kind: 'reloj', hora: ((Math.floor(startTotal / 60) - 1 + 12) % 12) + 1, minuto: startTotal % 60, textoHora: ans },
+      {
+        kind: 'reloj',
+        hora: ((Math.floor(endTotal / 60) - 1 + 12) % 12) + 1,
+        minuto: endTotal % 60,
+        textoHora: ans,
+        etiquetaPista: `${formatTimeHHMM(endTotal)} − ${dur} min → ?`,
+      },
       3
     );
   }
@@ -1889,10 +2308,10 @@ function genMedidaLevel(
         },
         {
           kind: 'medida_equivalencia',
-          valIzq: `${bolsaG} g + ?`,
-          valDer: `${metaKg} kg (${formatEsNumber(metaKg * 1000)} g)`,
+          valIzq: `${formatEsNumber(metaKg * 1000)} g − ${bolsaG} g`,
+          valDer: `${formatEsNumber(faltaG)} g`,
           etiqueta: pickL(
-            { es: 'Reto de Masa inversa', eu: 'Alderantzizko Masa erronka', ca: 'Repte de Massa inversa', gl: 'Reto de Masa inversa' },
+            { es: `${metaKg} kg = ${formatEsNumber(metaKg * 1000)} g`, eu: `${metaKg} kg = ${formatEsNumber(metaKg * 1000)} g`, ca: `${metaKg} kg = ${formatEsNumber(metaKg * 1000)} g`, gl: `${metaKg} kg = ${formatEsNumber(metaKg * 1000)} g` },
             loc
           ),
         },
@@ -1934,10 +2353,10 @@ function genMedidaLevel(
         },
         {
           kind: 'medida_equivalencia',
-          valIzq: `${vertidoMl} mL + ?`,
-          valDer: `${metaL} L (${formatEsNumber(metaL * 1000)} mL)`,
+          valIzq: `${formatEsNumber(metaL * 1000)} mL − ${vertidoMl} mL`,
+          valDer: `${formatEsNumber(faltaMl)} mL`,
           etiqueta: pickL(
-            { es: 'Reto de Capacidad inversa', eu: 'Alderantzizko Edukiera erronka', ca: 'Repte de Capacitat inversa', gl: 'Reto de Capacidade inversa' },
+            { es: `${metaL} L = ${formatEsNumber(metaL * 1000)} mL`, eu: `${metaL} L = ${formatEsNumber(metaL * 1000)} mL`, ca: `${metaL} L = ${formatEsNumber(metaL * 1000)} mL`, gl: `${metaL} L = ${formatEsNumber(metaL * 1000)} mL` },
             loc
           ),
         },
@@ -1970,10 +2389,10 @@ function genMedidaLevel(
       },
       {
         kind: 'medida_equivalencia',
-        valIzq: `${usadoCm} cm + ?`,
-        valDer: `${metaM} m (${metaM * 100} cm)`,
+        valIzq: `${metaM * 100} cm − ${usadoCm} cm`,
+        valDer: `${faltaCm} cm`,
         etiqueta: pickL(
-          { es: 'Reto de Longitud inversa', eu: 'Alderantzizko Luzera erronka', ca: 'Repte de Longitud inversa', gl: 'Reto de Lonxitude inversa' },
+          { es: `${metaM} m = ${metaM * 100} cm`, eu: `${metaM} m = ${metaM * 100} cm`, ca: `${metaM} m = ${metaM * 100} cm`, gl: `${metaM} m = ${metaM * 100} cm` },
           loc
         ),
       },
@@ -1993,7 +2412,8 @@ function genGeometriaLevel(
   if (level === 1) {
     const cap = mision.capsulaCpa.topic === 'geometria' ? mision.capsulaCpa : null;
     const unit = cap?.unidad || 'cm';
-    const onlyPerim = cap?.enfocarPerimetroSolo ?? false;
+    const isLower = getMaestroGradeNum(mision.curso) <= 2;
+    const onlyPerim = isLower || (cap?.enfocarPerimetroSolo ?? false);
     const base = randInt(2, 5);
     const altura = randInt(2, 4);
     const val = onlyPerim ? 2 * (base + altura) : base * altura;
@@ -2029,10 +2449,10 @@ function genGeometriaLevel(
         enunciado: onlyPerim
           ? pickL(
               {
-                es: `Con ayuda de la cuadrícula (${base} × ${altura} ${unit}), calcula su perímetro:`,
-                eu: `Sarearen laguntzarekin (${base} × ${altura} ${unit}), kalkulatu bere perimetroa:`,
-                ca: `Amb ajuda de la quadrícula (${base} × ${altura} ${unit}), calcula’n el perímetre:`,
-                gl: `Con axuda da cuadrícula (${base} × ${altura} ${unit}), calcula o seu perímetro:`,
+                es: `Con ayuda de la cuadrícula (${base} ${unit} de base y ${altura} ${unit} de altura), calcula su perímetro:`,
+                eu: `Sarearen laguntzarekin (${base} ${unit}-ko oinarria eta ${altura} ${unit}-ko altuera), kalkulatu bere perimetroa:`,
+                ca: `Amb ajuda de la quadrícula (${base} ${unit} de base i ${altura} ${unit} d’altura), calcula’n el perímetre:`,
+                gl: `Con axuda da cuadrícula (${base} ${unit} de base e ${altura} ${unit} de altura), calcula o seu perímetro:`,
               },
               loc
             )
@@ -2050,7 +2470,7 @@ function genGeometriaLevel(
         explicacion: exp,
         errorSiFalla: 'unidades',
       },
-      { kind: 'geometria_grid', base, altura, unidad: unit },
+      { kind: 'geometria_grid', base, altura, unidad: unit, esPerimetro: onlyPerim },
       1
     );
   }

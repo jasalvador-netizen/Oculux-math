@@ -7,9 +7,7 @@ import {
   CheckCircle2,
   XCircle,
   ChevronLeft,
-  Star,
   ShieldCheck,
-  Lock,
   PieChart,
   Clock,
   RotateCcw,
@@ -36,6 +34,13 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import {
+  InGameHelpBubble,
+  MissionCard,
+  MissionTopicIcon,
+  ModuleHeader,
+  resolveDetectiveTopicIcon,
+} from './math/MissionCardChrome';
 import {
   getDetectiveMissions,
   normalizeCursoPrimaria,
@@ -69,7 +74,6 @@ import { useTranslation } from '../i18n/I18nContext';
 import type { SupportedLocale } from '../i18n/types';
 import {
   describeClockTime,
-  formatCursoLabel,
   formatNumberLocale,
   getFractionReading,
   getMathGlossary,
@@ -248,6 +252,39 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
 
   const currentEntry = session && !session.completed ? session.queue[session.currentIndex] : null;
   const activeCaso = currentEntry?.challenge.payload.caso || activeMission;
+
+  const detectiveTip = useMemo(() => {
+    switch (activeCaso.herramientaRecomendada) {
+      case 'balanza_logica':
+        return pick({
+          es: 'Comprueba en la Balanza Lógica si ambos lados coinciden con los números del caso.',
+          eu: 'Egiaztatu Balantza Logikoan bi aldeak kasuko zenbakiekin bat datozen.',
+          ca: 'Comprova a la Balança Lògica si tots dos costats coincideixen amb les dades del cas.',
+          gl: 'Comproba na Balanza Lóxica se ambos lados coinciden cos datos do caso.',
+        });
+      case 'conversor_unidades':
+        return pick({
+          es: 'Pasa todas las cantidades a la misma unidad en el Conversor antes de decidir.',
+          eu: 'Bihurtu neurri guztiak unitate berera Bihurtzailean erabaki aurretik.',
+          ca: 'Passa totes les quantitats a la mateixa unitat al Conversor abans de decidir.',
+          gl: 'Pasa todas as cantidades á mesma unidade no Conversor antes de decidir.',
+        });
+      case 'comprobador_magnitudes':
+        return pick({
+          es: 'Compara esta medida con objetos reales que conoces (puerta, botella, mano…).',
+          eu: 'Alderatu neurri hau ezagutzen dituzun objektu errealekin (atea, botila, eskua…).',
+          ca: 'Compara aquesta mesura amb objectes reals coneguts (porta, ampolla, mà…).',
+          gl: 'Compara esta medida con obxectos reais coñecidos (porta, botella, man…).',
+        });
+      default:
+        return pick({
+          es: 'Fíjate bien en los números y unidades: ¿podría ocurrir en la vida real?',
+          eu: 'Begiratu arretaz zenbaki eta unitateei: gerta al daiteke bizitza errealean?',
+          ca: 'Fixa’t bé en els números i les unitats: podria passar a la vida real?',
+          gl: 'Fíxate ben nos números e nas unidades: podería ocorrer na vida real?',
+        });
+    }
+  }, [activeCaso.herramientaRecomendada, pick]);
 
   const syncToolsToCase = (caso: DetectiveImposiblesMision) => {
     setActiveTool(caso.herramientaRecomendada);
@@ -938,6 +975,13 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
                     {activeCaso.textoCaso}
                   </p>
 
+                  <InGameHelpBubble
+                    tip={detectiveTip}
+                    cycle={activeCycle}
+                    isDarkStage={isDarkStage}
+                    compact
+                  />
+
                   {renderToolWorkbench()}
                 </div>
 
@@ -1135,51 +1179,21 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
       )}
 
       {vista === 'mapa' ? (
-        <div className="space-y-5">
-          <div className="oculux-stage-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div
-                className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
-                  isDarkStage ? 'text-rose-300' : 'text-rose-700'
-                }`}
-              >
-                <Search className="w-4 h-4" />
-                <span>
-                  {pick({
-                    es: `Detective de Imposibles · Sentido Crítico (${formatCursoLabel(cursoNorm, locale)})`,
-                    eu: `Ezinezkoen Detektibea · Pentsamendu Kritikoa (${formatCursoLabel(cursoNorm, locale)})`,
-                    ca: `Detectiu d’Impossibles · Sentit Crític (${formatCursoLabel(cursoNorm, locale)})`,
-                    gl: `Detective de Imposibles · Sentido Crítico (${formatCursoLabel(cursoNorm, locale)})`,
-                  })}
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black">
-                {pick({
-                  es: '12 Expedientes para Dictaminar POSIBLE o IMPOSIBLE',
-                  eu: 'POSIBLE ala EZINEZKOA erabakitzeko 12 espediente',
-                  ca: '12 Expedients per Dictaminar POSSIBLE o IMPOSSIBLE',
-                  gl: '12 Expedientes para Ditaminar POSIBLE ou IMPOSIBLE',
-                })}
-              </h2>
-            </div>
-            <div className="oculux-stage-subcard rounded-2xl px-4 py-3 text-right">
-              <span
-                className="text-[11px] font-bold block"
-                style={{ color: 'var(--stage-muted)' }}
-              >
-                {pick({ es: 'Dominados', eu: 'Menderatuak', ca: 'Dominats', gl: 'Dominados' })}
-              </span>
-              <span
-                className={`text-2xl font-black font-mono tabular-nums ${
-                  isDarkStage ? 'text-rose-300' : 'text-rose-700'
-                }`}
-              >
-                {studentProgress.completedByModule.detective_imposibles.length} / 12
-              </span>
-            </div>
-          </div>
+        <div className="space-y-4">
+          <ModuleHeader
+            title={pick({
+              es: 'Detective de Imposibles',
+              eu: 'Ezinezkoen Detektibea',
+              ca: 'Detectiu d’Impossibles',
+              gl: 'Detective de Imposibles',
+            })}
+            icon={<Search className="w-5 h-5" />}
+            accent="red"
+            completedCount={studentProgress.completedByModule.detective_imposibles.length}
+            isDarkStage={isDarkStage}
+          />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {misiones.map((m) => {
               const mKey = `detective_imposibles_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
@@ -1187,103 +1201,26 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
               const unlocked = isMissionUnlocked(studentProgress, 'detective_imposibles', m.numero, isDocente);
 
               return (
-                <button
+                <MissionCard
                   key={m.id}
-                  type="button"
-                  disabled={!unlocked}
-                  onClick={() => unlocked && launchSession(m)}
-                  style={{ borderRadius: 'var(--stage-radius)' }}
-                  className={`group text-left p-4 flex flex-col justify-between gap-3 ${
-                    !unlocked
-                      ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
-                      : status === 'dominada'
-                      ? 'oculux-stage-option !border-rose-500 cursor-pointer'
-                      : status === 'en_progreso'
-                      ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
-                      : 'oculux-stage-option cursor-pointer'
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`text-[11px] font-black uppercase tracking-wide ${
-                          isDarkStage ? 'text-rose-300' : 'text-rose-700'
-                        }`}
-                      >
-                        {tipoCasoLabels[m.tipoCaso]}
-                      </span>
-                      <span
-                        className="text-xs font-mono font-black tabular-nums"
-                        style={{ color: 'var(--stage-muted)' }}
-                      >
-                        M{m.numero}
-                      </span>
-                    </div>
-                    <h3
-                      className={`text-base font-black transition-colors ${
-                        isDarkStage ? 'group-hover:text-rose-300' : 'group-hover:text-rose-700'
-                      }`}
-                    >
-                      {m.titulo}
-                    </h3>
-                    <p className="text-xs line-clamp-2" style={{ color: 'var(--stage-muted)' }}>
-                      {m.textoCaso}
-                    </p>
-                  </div>
-
-                  <div
-                    className="flex items-center justify-between pt-3 border-t"
-                    style={{ borderColor: 'var(--stage-border-subtle)' }}
-                  >
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-4 h-4 ${
-                            s <= stars
-                              ? 'text-amber-400 fill-amber-400'
-                              : isDarkStage
-                              ? 'text-slate-700'
-                              : 'text-slate-300'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    {!unlocked ? (
-                      <span
-                        className="inline-flex items-center gap-1 text-xs font-bold"
-                        style={{ color: 'var(--stage-muted)' }}
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>
-                          {pick({
-                            es: `Domina M${m.numero - 1}`,
-                            eu: `Menderatu M${m.numero - 1}`,
-                            ca: `Domina M${m.numero - 1}`,
-                            gl: `Domina M${m.numero - 1}`,
-                          })}
-                        </span>
-                      </span>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-b-2 text-xs font-black transition-colors ${
-                          status === 'dominada'
-                            ? 'bg-amber-400 border-amber-600 text-slate-950'
-                            : 'bg-rose-600 group-hover:bg-rose-500 border-rose-800 text-white'
-                        }`}
-                      >
-                        <Search className="w-3.5 h-3.5" />
-                        <span>
-                          {status === 'dominada'
-                            ? pick({ es: 'Dominada', eu: 'Menderatua', ca: 'Dominada', gl: 'Dominada' })
-                            : status === 'en_progreso'
-                            ? pick({ es: 'En progreso', eu: 'Martxan', ca: 'En progrés', gl: 'En progreso' })
-                            : pick({ es: 'Investigar', eu: 'Ikertu', ca: 'Investigar', gl: 'Investigar' })}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                </button>
+                  badge={`M${m.numero}`}
+                  lockLabel={`M${m.numero - 1}`}
+                  title={m.titulo}
+                  topicIcon={
+                    <MissionTopicIcon
+                      topic={resolveDetectiveTopicIcon(m)}
+                      isDarkStage={isDarkStage}
+                      size="sm"
+                    />
+                  }
+                  stars={stars}
+                  status={status}
+                  unlocked={unlocked}
+                  activeCycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                  accent="red"
+                  onClick={() => launchSession(m)}
+                />
               );
             })}
           </div>
@@ -1355,6 +1292,8 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
                     {activeCaso.textoCaso}
                   </p>
                 </div>
+
+                <InGameHelpBubble tip={detectiveTip} cycle={activeCycle} isDarkStage={true} />
 
                 <AdaptiveScaffoldPanel
                   session={session}

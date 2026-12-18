@@ -12,22 +12,22 @@ export interface EvidenceInterpretation {
 
 const CRITERION_TITLES: Record<CicloType, Record<CriterionId, string>> = {
   1: {
-    CE2: 'CE2 (Ciclo 1): Reconocimiento y decodificación de sílabas directas, inversas y sinfones simples.',
-    CE3: 'CE3 (Ciclo 1): Comprensión literal de textos breves y extracción de información explícita.',
-    CE4: 'CE4 (Ciclo 1): Fluidez lectora inicial (PCPM 40-70) con prosodia en lectura guiada.',
-    CE9: 'CE9 (Ciclo 1): Hábito lector y escucha activa en lecturas compartidas (Copiloto).'
+    CE2: 'CE2 (Ciclo 1): Sentido numérico inicial, conteo, descomposición y cálculo mental básico hasta 100.',
+    CE3: 'CE3 (Ciclo 1): Comprensión de enunciados cotidianos y modelado manipulativo (Concreto-Pictórico).',
+    CE4: 'CE4 (Ciclo 1): Orden, trazado correcto de cifras y representación gráfica de sumas y restas en cuaderno.',
+    CE9: 'CE9 (Ciclo 1): Participación cooperativa (Copiloto), escucha de estrategias y disfrute del reto matemático.'
   },
   2: {
-    CE2: 'CE2 (Ciclo 2): Análisis léxico, familias de palabras y sinónimos/antónimos en textos narrativos.',
-    CE3: 'CE3 (Ciclo 2): Comprensión inferencial y deducción de causas e intenciones no explícitas.',
-    CE4: 'CE4 (Ciclo 2): Fluidez lectora consolidada (PCPM 80-120) con automatización visual.',
-    CE9: 'CE9 (Ciclo 2): Valoración crítica de obras literarias infantiles y registro en diario lector.'
+    CE2: 'CE2 (Ciclo 2): Estrategias de cálculo mental, tablas multiplicativas, fracciones simples y estimación.',
+    CE3: 'CE3 (Ciclo 2): Resolución de problemas de 1 y 2 pasos con modelo de barras e IDEAL.',
+    CE4: 'CE4 (Ciclo 2): Uso riguroso de algoritmos, unidades de medida y registro estructurado en cuaderno.',
+    CE9: 'CE9 (Ciclo 2): Argumentación de procesos en grupo y autorrevisión de misiones en bitácora.'
   },
   3: {
-    CE2: 'CE2 (Ciclo 3): Dominio de cultismos, palabras polisílabas y grupos consonánticos complejos.',
-    CE3: 'CE3 (Ciclo 3): Comprensión global, síntesis y análisis crítico de textos expositivos y científicos.',
-    CE4: 'CE4 (Ciclo 3): Eficiencia lectora avanzada (>130 PCPM) y modulación de la velocidad según la tarea.',
-    CE9: 'CE9 (Ciclo 3): Autonomía lectora, hábitos de investigación y formulación de hipótesis literarias.'
+    CE2: 'CE2 (Ciclo 3): Dominio de cálculo con decimales, fracciones, porcentajes y proporcionalidad.',
+    CE3: 'CE3 (Ciclo 3): Modelización autónoma de problemas multipaso, patrones algebraicos y verificación crítica.',
+    CE4: 'CE4 (Ciclo 3): Comunicación matemática formal, precisión geométrica y justificación completa por escrito.',
+    CE9: 'CE9 (Ciclo 3): Autonomía estratégica, contraste de soluciones alternativas y liderazgo cooperativo.'
   }
 };
 
@@ -45,34 +45,34 @@ export function interpretEvidence(
 
   switch (level) {
     case 'ADQUIRIDO':
-      meaning = `El alumno demuestra un dominio sólido y autónomo de los descriptores operativos asociados al criterio ${criterionId}. Su evolución muestra una tendencia ${trend.toLowerCase()}, consolidando los aprendizajes esperados para su etapa educativa.`;
+      meaning = `El alumno demuestra un dominio sólido y autónomo de los descriptores matemáticos asociados al criterio ${criterionId}. Su evolución muestra una tendencia ${trend.toLowerCase()}, consolidando los aprendizajes esperados para su ciclo.`;
       capabilities = [
-        'Precisión superior al 95% en decodificación y reconocimiento léxico rápido.',
-        'Capacidad consolidada de integración semántica y respuesta a preguntas complejas.',
-        'Excelente modulación rítmica y gestión del tiempo de lectura.'
+        'Precisión superior al 90% en cálculo mental y selección de estrategia.',
+        'Capacidad consolidada para representar problemas en modelo CPA y comprobar resultados.',
+        'Excelente orden lógico y comunicación clara de sus razonamientos.'
       ];
-      recommendation = 'Proponer retos de profundización con textos expositivos más complejos y fomento de la tutoría entre iguales (modalidad Copiloto).';
+      recommendation = 'Proponer retos de profundización multipaso, problemas abiertos y tutoría entre iguales (modalidad Copiloto).';
       break;
 
     case 'EN_PROCESO':
-      meaning = `El alumno se encuentra en fase de consolidación para el criterio ${criterionId}. Presenta logros parciales con tendencia ${trend.toLowerCase()}, requiriendo andamiaje ocasional en estructuras complejas.`;
+      meaning = `El alumno se encuentra en fase de consolidación matemática para el criterio ${criterionId}. Presenta logros parciales con tendencia ${trend.toLowerCase()}, requiriendo andamiaje visual en problemas complejos.`;
       capabilities = [
-        'Resolución correcta de ítems literales y directos.',
-        'Vacilaciones puntuales en palabras polisílabas o sinfones avanzados.',
-        'Comprensión inferencial en desarrollo que se beneficia de pistas visuales.'
+        'Resolución correcta de operaciones directas y extracción de datos explícitos.',
+        'Vacilaciones puntuales en llevadas, conversiones de medida o pasos intermedios.',
+        'Uso progresivo del esquema pictórico que se beneficia de guías visuales.'
       ];
-      recommendation = 'Reforzar mediante el módulo de Estrategias Lectoras y Taquitoscopio con intervalos de 250ms para automatizar el acceso léxico.';
+      recommendation = 'Reforzar mediante el módulo de Laboratorio IDEAL y sesiones breves de Flash Numérico y Salón de Juegos para automatizar hechos básicos.';
       break;
 
     case 'INICIADO':
     default:
-      meaning = `El alumno muestra dificultades iniciales o desempeño incipiente en el criterio ${criterionId}. Su evolución (${trend.toLowerCase()}) aconseja un plan de apoyo específico y seguimiento continuado.`;
+      meaning = `El alumno muestra dificultades iniciales o desempeño incipiente en el criterio ${criterionId}. Su evolución (${trend.toLowerCase()}) aconseja un plan de apoyo manipulativo específico y seguimiento continuado.`;
       capabilities = [
-        'Silabeo frecuente o velocidad lectora por debajo del umbral del ciclo.',
-        'Dificultad en la extracción de inferencias globales sin apoyo guiado.',
-        'Necesidad de refuerzo en discriminación fonológica y vocabulario base.'
+        'Conteo 1 a 1 persistente o ritmo por debajo de la referencia del ciclo.',
+        'Dificultad para identificar la operación adecuada en enunciados sin apoyo visual.',
+        'Necesidad de refuerzo con material concreto (regletas, bloques base-10) y descomposición.'
       ];
-      recommendation = 'Activar itinerario adaptado con misiones de refuerzo del ciclo anterior y sesiones guiadas diarias de lectura en voz baja.';
+      recommendation = 'Activar itinerario adaptado con misiones manipulativas guiadas y práctica diaria en parejas con apoyo visual CPA.';
       break;
   }
 

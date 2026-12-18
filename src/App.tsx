@@ -44,9 +44,16 @@ const OidoMaestroView = lazy(() =>
 const DetectiveMainView = lazy(() =>
   import('./components/DetectiveMainView').then((m) => ({ default: m.DetectiveMainView }))
 );
+const GimnasioView = lazy(() =>
+  import('./components/GimnasioView').then((m) => ({ default: m.GimnasioView }))
+);
 import { StudentDuaSettingsModal } from './components/StudentDuaSettingsModal';
 import { LoginModal } from './components/LoginModal';
 import { TeacherModeGateModal } from './components/TeacherModeGateModal';
+import {
+  WorkbookQrAssistantModal,
+  type WorkbookAssistantSyncPayload,
+} from './components/WorkbookQrAssistantModal';
 import { EvaluacionLecturaCompleta, TipoMicrohabilidad, Usuario, AlertaDificultadDocente, Aula, Colegio, GradoSemaforo } from './types/assessment';
 import { ALUMNOS_DEMO, TEXTOS_LECTURA_DEFAULT } from './data/lomloeData';
 import { generarEvaluacionRespaldo } from './utils/pedagogicalEngine';
@@ -194,6 +201,7 @@ const TEACHER_TAB_LABELS: Record<string, string> = {
 };
 
 const STUDENT_GAME_TABS: MainTabType[] = [
+  'gimnasio',
   'eleva',
   'evaluador',
   'taquitoscopio',
@@ -234,6 +242,29 @@ export default function App() {
     motivo?: string;
     minutosUsadosHoy?: number;
   } | null>(null);
+  const [qrAssistantTokenFromUrl, setQrAssistantTokenFromUrl] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('workbook') || params.get('wb_qr') || null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('workbook') || url.searchParams.has('wb_qr')) {
+        url.searchParams.delete('workbook');
+        url.searchParams.delete('wb_qr');
+        const nextSearch = url.searchParams.toString();
+        const cleanedUrl = `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${url.hash}`;
+        window.history.replaceState({}, document.title, cleanedUrl);
+      }
+    } catch {}
+  }, []);
 
   const bridge = useOculuxBridge();
   const initialSessionLandingAppliedRef = useRef<string | null>(null);
@@ -1498,6 +1529,29 @@ export default function App() {
     handleRegistrarEvidenciaModulo(alumnoNombre, targetCriterio, 0, grado);
   };
 
+  // Asistente de Cuaderno Impreso: registra evidencia en la competencia correspondiente al módulo
+  const handleSyncWorkbookAssistantResult = (params: WorkbookAssistantSyncPayload) => {
+    const { compId, evIndex } =
+      params.modId === 'laboratorio_ideal'
+        ? { compId: 'lengua_ce3', evIndex: 0 }
+        : params.modId === 'salon_juegos'
+        ? { compId: 'lengua_ce3', evIndex: 1 }
+        : params.modId === 'flash_numerico'
+        ? { compId: 'lengua_ce6', evIndex: 0 }
+        : params.modId === 'detective_imposibles'
+        ? { compId: 'lengua_ce6', evIndex: 1 }
+        : { compId: 'lengua_ce5', evIndex: 0 };
+
+    const targets =
+      params.studentNames.length > 0
+        ? params.studentNames
+        : [currentUser ? `${currentUser.nombre} ${currentUser.apellidos || ''}`.trim() : 'Alumno'];
+
+    targets.forEach((studentName) => {
+      handleRegistrarEvidenciaModulo(studentName, compId, evIndex, params.grado);
+    });
+  };
+
   // Cargar una evaluación de ejemplo para el inspector JSON
   const handleEjecutarEvaluacionEjemplo = () => {
     const demo = ALUMNOS_DEMO[0];
@@ -1619,6 +1673,16 @@ export default function App() {
           isOpen={true}
           onLoginSuccess={handleUserLoggedIn}
           availableUsers={availableUsers}
+        />
+        <WorkbookQrAssistantModal
+          isOpen={Boolean(qrAssistantTokenFromUrl)}
+          onClose={() => setQrAssistantTokenFromUrl(null)}
+          initialToken={qrAssistantTokenFromUrl}
+          defaultCurso={cursoActual}
+          availableStudents={availableUsers.filter((u) => u.rol === 'alumno')}
+          trimestreActual={trimestreActual}
+          activeAulaId={activeAulaId}
+          onSyncWorkbookResult={handleSyncWorkbookAssistantResult}
         />
       </div>
     );
@@ -1784,7 +1848,45 @@ export default function App() {
             allowedCourses={allowedCoursesForWorkbook}
             schoolName={activeSchoolName}
             classroomName={activeClassroomName}
+            availableStudents={accessibleStudents}
+            activeAulaId={activeAulaId}
+            onSyncWorkbookResult={handleSyncWorkbookAssistantResult}
           />
+        )}
+
+        {/* PESTAÑA: MISIÓN 0 GIMNASIO ADAPTATIVO */}
+        {currentTab === 'gimnasio' && (
+          <DedicatedConsoleLayout
+            currentTab="gimnasio"
+            title={pick({
+              es: 'Misión 0 · Gimnasio',
+              eu: '0. Misioa · Gimnasioa',
+              ca: 'Missió 0 · Gimnàs',
+              gl: 'Misión 0 · Ximnasio',
+            })}
+            subtitle={pick({
+              es: 'Entrenamiento diario CPA en 8 escalones',
+              eu: 'Eguneroko CPA entrenamendua 8 mailatan',
+              ca: 'Entrenament diari CPA en 8 esglaons',
+              gl: 'Adestramento diario CPA en 8 chanzos',
+            })}
+            emoji="🏋️"
+            theme="arcade"
+            onVolverAlMenuPrincipal={() => handleGuardedTabChange('inicio')}
+            onTabChange={handleGuardedTabChange}
+            currentUser={currentUser}
+            cursoActual={cursoActual}
+            onCursoChange={setCursoActual}
+            alertasCount={alertas.filter((a) => !a.atendida).length}
+            onAbrirAlertasModal={() => setMostrarAlertasModal(true)}
+            allowedStudentModules={effectiveAuthorizedModules}
+          >
+            <GimnasioView
+              cursoActual={cursoActual}
+              currentUser={currentUser}
+              onExitToHub={() => handleGuardedTabChange('inicio')}
+            />
+          </DedicatedConsoleLayout>
         )}
 
         {/* PESTAÑA UNIFICADA: SALÓN DE JUEGOS MATEMÁTICOS */}
@@ -2297,9 +2399,21 @@ export default function App() {
         }}
       />
 
+      <WorkbookQrAssistantModal
+        isOpen={Boolean(qrAssistantTokenFromUrl)}
+        onClose={() => setQrAssistantTokenFromUrl(null)}
+        initialToken={qrAssistantTokenFromUrl}
+        defaultCurso={cursoActual}
+        currentUser={currentUser}
+        availableStudents={accessibleStudents}
+        trimestreActual={trimestreActual}
+        activeAulaId={activeAulaId}
+        onSyncWorkbookResult={handleSyncWorkbookAssistantResult}
+      />
+
       <footer className="bg-white border-t border-slate-200 py-4 mt-auto text-center text-xs text-slate-500">
         <p>
-          {t('app.name')} • {t('app.subtitle')}
+          {t('app.name')}
         </p>
       </footer>
     </div>

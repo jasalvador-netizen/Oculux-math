@@ -2741,35 +2741,41 @@ class Database {
       switch (tipo) {
         case 'eleva':
           return 'eleva';
+        case 'oido_matematico':
         case 'oido_maestro':
-          return 'oido_maestro';
+          return 'oido_matematico';
+        case 'laboratorio_ideal':
         case 'estrategias_lectoras':
         case 'minijuego_silencioso':
-          return 'estrategias_lectoras';
+          return 'laboratorio_ideal';
+        case 'maestro_numero':
         case 'subo_nivel':
-          return 'subo_nivel';
+          return 'maestro_numero';
+        case 'flash_numerico':
         case 'taquitoscopio':
-          return 'taquitoscopio';
+          return 'flash_numerico';
+        case 'detective_imposibles':
         case 'detective':
-          return 'detective';
+          return 'detective_imposibles';
         case 'diario_lector':
           return 'diario_lector';
+        case 'salon_juegos':
         case 'evaluacion_oral':
         case 'lectura_adaptativa':
         default:
-          return 'evaluacion_oral';
+          return 'salon_juegos';
       }
     };
 
     const MODULE_CATALOG: { key: string; nombre: string; criterio: string }[] = [
-      { key: 'eleva', nombre: 'ELEVA (Expresión Oral)', criterio: 'CE3 · CE5' },
-      { key: 'evaluacion_oral', nombre: 'Misiones Lectura Oral', criterio: 'CE2 · CE3' },
-      { key: 'oido_maestro', nombre: 'Oído Maestro', criterio: 'CE2 (E1)' },
-      { key: 'estrategias_lectoras', nombre: 'Estrategias Lectoras', criterio: 'CE3 (E1)' },
-      { key: 'subo_nivel', nombre: 'Subo de Nivel', criterio: 'CE5 (E1)' },
-      { key: 'taquitoscopio', nombre: 'Taquitoscopio', criterio: 'CE6 (E1)' },
-      { key: 'detective', nombre: 'Detective Informacional', criterio: 'CE6 (E2)' },
-      { key: 'diario_lector', nombre: 'Mi Diario Lector', criterio: 'CE7 (E1)' },
+      { key: 'laboratorio_ideal', nombre: 'Laboratorio IDEAL (Problemas)', criterio: 'CE1 · CE3' },
+      { key: 'oido_matematico', nombre: 'Oído Matemático (Dictado)', criterio: 'CE2 (E1)' },
+      { key: 'salon_juegos', nombre: 'Salón de Juegos (CPA)', criterio: 'CE3 (E2)' },
+      { key: 'maestro_numero', nombre: 'Maestro del Número (Geom. y Medida)', criterio: 'CE5 (E1)' },
+      { key: 'flash_numerico', nombre: 'Flash Numérico (Subitización)', criterio: 'CE6 (E1)' },
+      { key: 'detective_imposibles', nombre: 'Detective de Imposibles', criterio: 'CE6 (E2)' },
+      { key: 'eleva', nombre: 'Registro Salón / Copiloto', criterio: 'CE3 · CE5' },
+      { key: 'diario_lector', nombre: 'Bitácora de Misiones Math', criterio: 'CE7 (E1)' },
     ];
 
     const gradeToNumeric = (g?: string): number | null => {

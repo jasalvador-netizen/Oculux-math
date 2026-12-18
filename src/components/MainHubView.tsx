@@ -15,6 +15,7 @@ import {
   ArrowRight,
   RotateCcw,
   Printer,
+  QrCode,
   Lock,
   Volume2,
   Flame,
@@ -23,6 +24,7 @@ import {
   Sun,
   Moon,
   Eye,
+  Dumbbell,
 } from 'lucide-react';
 import { MainTabType } from './Header';
 import { ModuloAlumnoId, Usuario } from '../types/assessment';
@@ -30,17 +32,24 @@ import { ALL_STUDENT_MODULES } from '../utils/moduleAccess';
 import { gameAudio } from '../utils/gameAudioAndEffects';
 import { isSuperAdminEmail } from '../config/superAdmins';
 import {
+  getGimnasioStep,
   getMathModulesMeta,
   type ModuloMatematicasId,
   normalizeCursoPrimaria,
 } from '../data/math';
 import {
+  getGimnasioProgress,
   getStudentMathProgress,
   normalizeStudentKey,
   subscribeToMasterySettings,
 } from '../utils/mathProgressStore';
+import { MissionCard, MissionTopicIcon, ModuleHeader } from './math/MissionCardChrome';
 import { BrujulaInicialModal } from './math/BrujulaInicialModal';
 import { WorkbookPrintModal } from './WorkbookPrintModal';
+import {
+  WorkbookQrAssistantModal,
+  type WorkbookAssistantSyncPayload,
+} from './WorkbookQrAssistantModal';
 import { ALL_MATH_MODULES, getAuthorizedMathModules } from '../utils/workbookPrintBuilder';
 import { formatCursoLabel, MODULE_TEXTS, useTranslation, type SupportedLocale } from '../i18n';
 import {
@@ -63,6 +72,9 @@ interface MainHubViewProps {
   allowedCourses?: string[];
   schoolName?: string;
   classroomName?: string;
+  availableStudents?: Usuario[];
+  activeAulaId?: string;
+  onSyncWorkbookResult?: (params: WorkbookAssistantSyncPayload) => void;
 }
 
 interface ModuleCardDef {
@@ -81,6 +93,7 @@ interface ModuleCardDef {
   cycle2Accent: string;
   cycle3Accent: string;
   esDocente?: boolean;
+  customAction?: () => void;
 }
 
 const MODULE_TO_TAB: Record<ModuloMatematicasId, MainTabType> = {
@@ -102,11 +115,15 @@ const SPEECH_LANG_MAP: Record<SupportedLocale, string> = {
 export const MainHubView: React.FC<MainHubViewProps> = ({
   currentUser,
   cursoActual,
+  trimestreActual,
   onSelectTab,
   allowedStudentModules = ALL_STUDENT_MODULES,
   allowedCourses,
   schoolName,
   classroomName,
+  availableStudents = [],
+  activeAulaId,
+  onSyncWorkbookResult,
 }) => {
   const { locale, t, pick } = useTranslation();
   const bridge = useOculuxBridgeOptional();
@@ -131,6 +148,7 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
   const studentKey = normalizeStudentKey(currentUser?.id, currentUser?.nombre);
   const [showBrujula, setShowBrujula] = useState(false);
   const [showWorkbookPrint, setShowWorkbookPrint] = useState(false);
+  const [showQrAssistant, setShowQrAssistant] = useState(false);
   const [diagTick, setDiagTick] = useState(0);
   const [speakingModuleId, setSpeakingModuleId] = useState<MainTabType | null>(null);
 
@@ -161,6 +179,20 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [studentKey, cursoNorm, diagTick]
   );
+  const gimnasioProgress = useMemo(
+    () =>
+      getGimnasioProgress({
+        alumnoId: currentUser?.id,
+        alumnoNombre: currentUser?.nombre,
+        curso: cursoNorm,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentUser?.id, currentUser?.nombre, cursoNorm, diagTick]
+  );
+  const gimnasioStepMeta = useMemo(
+    () => getGimnasioStep(cursoNorm, gimnasioProgress.currentStep, locale),
+    [cursoNorm, gimnasioProgress.currentStep, locale]
+  );
   const diagnostic = studentProgress.diagnosticResult;
   const modulesMeta = useMemo(() => getMathModulesMeta(locale), [locale]);
   const recommendedMeta = diagnostic
@@ -183,6 +215,15 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
       onEnd: () => setSpeakingModuleId((cur) => (cur === mod.id ? null : cur)),
       onError: () => setSpeakingModuleId((cur) => (cur === mod.id ? null : cur)),
     });
+  };
+
+  const handleCardClick = (mod: ModuleCardDef) => {
+    gameAudio.playPop();
+    if (mod.customAction) {
+      mod.customAction();
+    } else {
+      onSelectTab(mod.id);
+    }
   };
 
   const progressMetrics = useMemo(() => {
@@ -278,8 +319,8 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
         gl: 'Cálculo Mental · Flash',
       }),
       icono: Zap,
-      gradient: 'from-[#38bdf8] via-[#0ea5e9] to-[#0284c7]',
-      shadowColor: 'shadow-sky-500/20',
+      gradient: 'from-[#3b82f6] via-[#2563eb] to-[#1d4ed8]',
+      shadowColor: 'shadow-blue-500/20',
       cycle1Surface: 'bg-[#FFFFFF] border-[#FFD93D]',
       cycle1Border: 'border-b-[#EAB308]',
       cycle1IconBg: 'bg-[#FFD93D]/30 text-[#92400E]',
@@ -299,14 +340,14 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
         gl: 'Resolución · IDEAL',
       }),
       icono: Compass,
-      gradient: 'from-[#6366f1] via-[#4f46e5] to-[#4338ca]',
-      shadowColor: 'shadow-indigo-500/20',
+      gradient: 'from-[#a855f7] via-[#9333ea] to-[#7e22ce]',
+      shadowColor: 'shadow-purple-500/20',
       cycle1Surface: 'bg-[#FFFFFF] border-[#FF6B6B]',
       cycle1Border: 'border-b-[#E04848]',
       cycle1IconBg: 'bg-[#FF6B6B]/15 text-[#BE123C]',
       cycle1BtnBg: 'bg-[#FF6B6B] hover:bg-[#FA5252] text-white border-[#C92A2A]',
-      cycle2Accent: '#2563EB',
-      cycle3Accent: '#6366F1',
+      cycle2Accent: '#9333EA',
+      cycle3Accent: '#A855F7',
     },
     {
       id: 'oido_maestro',
@@ -320,13 +361,13 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
         gl: 'Escoita · Bloc',
       }),
       icono: Headphones,
-      gradient: 'from-[#a78bfa] via-[#8b5cf6] to-[#7c3aed]',
-      shadowColor: 'shadow-violet-500/20',
+      gradient: 'from-[#6366f1] via-[#4f46e5] to-[#4338ca]',
+      shadowColor: 'shadow-indigo-500/20',
       cycle1Surface: 'bg-[#FFFFFF] border-[#A78BFA]',
       cycle1Border: 'border-b-[#7C3AED]',
       cycle1IconBg: 'bg-[#A78BFA]/20 text-[#5B21B6]',
       cycle1BtnBg: 'bg-[#8B5CF6] hover:bg-[#7C3AED] text-white border-[#6D28D9]',
-      cycle2Accent: '#6366F1',
+      cycle2Accent: '#4F46E5',
       cycle3Accent: '#6366F1',
     },
     {
@@ -335,10 +376,10 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
       titulo: modTexts.maestro_numero.titulo,
       subtitulo: modTexts.maestro_numero.subtitulo,
       categoria: pick({
-        es: 'Numeración · CPA',
-        eu: 'Zenbakikuntza · CPA',
-        ca: 'Numeració · CPA',
-        gl: 'Numeración · CPA',
+        es: 'Numeración · Bloques',
+        eu: 'Zenbakikuntza · Blokeak',
+        ca: 'Numeració · Blocs',
+        gl: 'Numeración · Bloques',
       }),
       icono: Calculator,
       gradient: 'from-[#fbbf24] via-[#f59e0b] to-[#d97706]',
@@ -410,6 +451,32 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
       cycle1BtnBg: 'bg-[#FFD93D] hover:bg-[#FACC15] text-slate-900 border-[#CA8A04]',
       cycle2Accent: '#F59E0B',
       cycle3Accent: '#6366F1',
+    },
+    {
+      id: 'brujula',
+      titulo: pick({
+        es: 'Brújula Inicial',
+        eu: 'Hasierako Iparrorratza',
+        ca: 'Brúixola Inicial',
+        gl: 'Compás Inicial',
+      }),
+      subtitulo: diagnostic ? diagnostic.resumenAlumno : t('hub.diagnosticBannerDesc'),
+      categoria: pick({
+        es: 'Diagnóstico · Nivel',
+        eu: 'Diagnostikoa · Maila',
+        ca: 'Diagnòstic · Nivell',
+        gl: 'Diagnóstico · Nivel',
+      }),
+      icono: diagnostic ? RotateCcw : Compass,
+      gradient: 'from-[#06b6d4] via-[#0284c7] to-[#0e7490]',
+      shadowColor: 'shadow-cyan-500/20',
+      cycle1Surface: 'bg-[#FFFFFF] border-[#06B6D4]',
+      cycle1Border: 'border-b-[#0891B2]',
+      cycle1IconBg: 'bg-[#06B6D4]/20 text-[#0E7490]',
+      cycle1BtnBg: 'bg-[#06B6D4] hover:bg-[#0891B2] text-white border-[#0E7490]',
+      cycle2Accent: '#06B6D4',
+      cycle3Accent: '#22D3EE',
+      customAction: () => setShowBrujula(true),
     },
   ];
 
@@ -717,149 +784,7 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
         </div>
       )}
 
-      {/* BRÚJULA INICIAL (DIAGNÓSTICO OPCIONAL TRANSVERSAL) */}
-      <div
-        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
-          activeCycle === 1
-            ? 'bg-white border-2 border-[#FFD93D] border-b-4 rounded-[28px] p-4 sm:p-5 text-slate-900 shadow-[0_5px_0_rgba(0,0,0,0.12)]'
-            : activeCycle === 2
-            ? 'bg-gradient-to-r from-[#1E3A8A] to-[#2563EB] border border-blue-500/30 rounded-[20px] p-4 text-white shadow-[0_4px_12px_rgba(37,99,235,0.16)]'
-            : isDarkCycle3
-            ? 'bg-[#1E293B] border border-slate-400/25 rounded-[12px] p-3.5 text-slate-100'
-            : 'bg-white border border-slate-400/25 rounded-[12px] p-3.5 text-slate-900'
-        }`}
-      >
-        <div className="flex items-start sm:items-center gap-3">
-          <div
-            className={`w-11 h-11 flex items-center justify-center shrink-0 ${
-              activeCycle === 1
-                ? 'rounded-2xl bg-[#FFD93D]/35 text-[#92400E]'
-                : activeCycle === 2
-                ? 'rounded-xl bg-white/15 text-[#FDE68A]'
-                : 'rounded-lg bg-[#06B6D4]/15 border border-[#06B6D4]/30 text-[#06B6D4]'
-            }`}
-          >
-            <Compass className="w-5 h-5" />
-          </div>
-          <div className="space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`text-xs font-extrabold tracking-wide ${
-                  activeCycle === 1
-                    ? 'text-[#E11D48] text-sm'
-                    : activeCycle === 2
-                    ? 'text-[#FDE68A] uppercase'
-                    : 'text-[#06B6D4] uppercase oculux-mono'
-                }`}
-              >
-                {t('hub.diagnosticBannerTitle')} · {cursoDisplay}
-              </span>
-              {diagnostic && activeCycle !== 1 && (
-                <span
-                  className={`oculux-mono text-[11px] font-bold ${
-                    activeCycle === 2
-                      ? 'text-emerald-200'
-                      : isDarkCycle3
-                      ? 'text-[#84CC16]'
-                      : 'text-emerald-700'
-                  }`}
-                >
-                  {diagnostic.aciertos}/{diagnostic.total} ({diagnostic.porcentaje}%) ·{' '}
-                  {pick({ es: 'Grupo', eu: 'Taldea', ca: 'Grup', gl: 'Grupo' })}{' '}
-                  {diagnostic.grupoSugerido}
-                </span>
-              )}
-            </div>
-            <p
-              className={`leading-snug ${
-                activeCycle === 1
-                  ? 'text-sm text-slate-600 font-semibold'
-                  : activeCycle === 2
-                  ? 'text-xs text-blue-100'
-                  : isDarkCycle3
-                  ? 'text-xs text-slate-300'
-                  : 'text-xs text-slate-600'
-              }`}
-            >
-              {diagnostic ? diagnostic.resumenAlumno : t('hub.diagnosticBannerDesc')}
-            </p>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {diagnostic &&
-            recommendedMeta &&
-            (() => {
-              const recTab = MODULE_TO_TAB[diagnostic.moduloRecomendado];
-              const recLocked = isModuleLockedByPolicy(recTab);
-              return (
-                <button
-                  type="button"
-                  disabled={recLocked}
-                  onClick={() => {
-                    if (recLocked) return;
-                    gameAudio.playPop();
-                    onSelectTab(recTab);
-                  }}
-                  className={`oculux-cycle-btn px-4 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 ${
-                    recLocked
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : activeCycle === 1
-                      ? 'bg-[#4ECDC4] hover:bg-[#38BDB4] text-slate-900 border-[#289E96] cursor-pointer min-h-[56px] text-sm'
-                      : activeCycle === 2
-                      ? 'bg-[#F59E0B] hover:bg-[#D97706] text-slate-950 cursor-pointer'
-                      : 'bg-[#06B6D4] hover:bg-[#0891B2] text-slate-950 cursor-pointer'
-                  }`}
-                >
-                  {recLocked && <Lock className="w-3.5 h-3.5" />}
-                  <span>
-                    {recommendedMeta.nombreCorto}
-                    {activeCycle !== 1 ? ` (M${diagnostic.misionRecomendada})` : ''}
-                  </span>
-                  {!recLocked && <ArrowRight className="w-3.5 h-3.5" />}
-                </button>
-              );
-            })()}
-          <button
-            type="button"
-            onClick={() => {
-              gameAudio.playPop();
-              setShowBrujula(true);
-            }}
-            title={
-              diagnostic
-                ? t('common.replay')
-                : pick({
-                    es: 'Iniciar Brújula Inicial',
-                    eu: 'Hasierako Iparrorratza Hasi',
-                    ca: 'Iniciar Brúixola Inicial',
-                    gl: 'Iniciar Compás Inicial',
-                  })
-            }
-            aria-label={
-              diagnostic
-                ? t('common.replay')
-                : pick({
-                    es: 'Iniciar Brújula Inicial',
-                    eu: 'Hasierako Iparrorratza Hasi',
-                    ca: 'Iniciar Brúixola Inicial',
-                    gl: 'Iniciar Compás Inicial',
-                  })
-            }
-            className={`oculux-cycle-btn inline-flex items-center justify-center cursor-pointer ${
-              activeCycle === 1
-                ? 'min-h-[56px] min-w-[56px] px-4 bg-[#FFD93D] hover:bg-[#FACC15] text-slate-900 border-[#CA8A04]'
-                : activeCycle === 2
-                ? 'min-h-[42px] w-11 p-2 bg-white/15 hover:bg-white/25 text-white border-white/25'
-                : isDarkCycle3
-                ? 'min-h-[40px] w-10 p-2 bg-slate-900 hover:bg-slate-800 text-[#06B6D4] border-slate-400/25'
-                : 'min-h-[40px] w-10 p-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-400/25'
-            }`}
-          >
-            {diagnostic ? <RotateCcw className="w-4 h-4" /> : <Compass className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
 
       {/* SECCIÓN 1: MISIONES Y MÓDULOS DEL ALUMNO */}
       <div className="space-y-3">
@@ -877,38 +802,155 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
               {cursoDisplay}
               {classroomName ? ` · ${classroomName}` : ''}
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                gameAudio.playPop();
-                setShowWorkbookPrint(true);
-              }}
-              title={pick({
-                es: 'Imprimir Cuaderno',
-                eu: 'Koadernoa Inprimatu',
-                ca: 'Imprimir Quadern',
-                gl: 'Imprimir Caderno',
-              })}
-              aria-label={pick({
-                es: 'Imprimir Cuaderno',
-                eu: 'Koadernoa Inprimatu',
-                ca: 'Imprimir Quadern',
-                gl: 'Imprimir Caderno',
-              })}
-              className={`inline-flex items-center justify-center transition-colors cursor-pointer ${
-                activeCycle === 1
-                  ? 'min-h-[56px] min-w-[56px] px-4 rounded-2xl bg-white hover:bg-amber-50 text-slate-800 border-2 border-b-4 border-slate-300 shadow-[0_5px_0_rgba(0,0,0,0.08)]'
-                  : activeCycle === 2
-                  ? 'min-h-[42px] w-11 p-2.5 rounded-xl bg-white hover:bg-blue-50 text-[#2563EB] border border-blue-200 shadow-xs'
-                  : isDarkCycle3
-                  ? 'min-h-[40px] w-10 p-2 rounded-[10px] bg-[#1E293B] hover:bg-slate-800 text-[#06B6D4] border border-slate-400/25'
-                  : 'min-h-[40px] w-10 p-2 rounded-[10px] bg-white hover:bg-slate-100 text-slate-700 border border-slate-400/25'
-              }`}
-            >
-              <Printer className="w-4 h-4 shrink-0" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  gameAudio.playPop();
+                  setShowQrAssistant(true);
+                }}
+                title={pick({
+                  es: 'Asistente de Cuaderno Impreso (Vincular Cuaderno A4)',
+                  eu: 'Inprimatutako Koadernoaren Laguntzailea (A4 lotu)',
+                  ca: 'Assistent de Quadern Imprès (Vincular Quadern A4)',
+                  gl: 'Asistente de Caderno Impreso (Vincular Caderno A4)',
+                })}
+                aria-label={pick({
+                  es: 'Asistente de Cuaderno Impreso',
+                  eu: 'Inprimatutako Koadernoaren Laguntzailea',
+                  ca: 'Assistent de Quadern Imprès',
+                  gl: 'Asistente de Caderno Impreso',
+                })}
+                className={`inline-flex items-center justify-center gap-1.5 font-extrabold text-xs whitespace-nowrap transition-colors cursor-pointer ${
+                  activeCycle === 1
+                    ? 'min-h-[56px] px-4 rounded-2xl bg-white hover:bg-teal-50 text-teal-800 border-2 border-b-4 border-slate-300 shadow-[0_5px_0_rgba(0,0,0,0.08)]'
+                    : activeCycle === 2
+                    ? 'min-h-[42px] px-3.5 rounded-xl bg-white hover:bg-teal-50 text-teal-800 border border-teal-200 shadow-xs'
+                    : isDarkCycle3
+                    ? 'min-h-[40px] px-3 rounded-[10px] bg-[#1E293B] hover:bg-slate-800 text-teal-300 border border-slate-400/25'
+                    : 'min-h-[40px] px-3 rounded-[10px] bg-white hover:bg-slate-100 text-teal-800 border border-slate-400/25'
+                }`}
+              >
+                <QrCode className="w-4 h-4 shrink-0" />
+                <span>
+                  {pick({
+                    es: 'Asistente de Cuaderno',
+                    eu: 'Koadernoaren Laguntzailea',
+                    ca: 'Assistent de Quadern',
+                    gl: 'Asistente de Caderno',
+                  })}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  gameAudio.playPop();
+                  setShowWorkbookPrint(true);
+                }}
+                title={pick({
+                  es: 'Imprimir Cuaderno',
+                  eu: 'Koadernoa Inprimatu',
+                  ca: 'Imprimir Quadern',
+                  gl: 'Imprimir Caderno',
+                })}
+                aria-label={pick({
+                  es: 'Imprimir Cuaderno',
+                  eu: 'Koadernoa Inprimatu',
+                  ca: 'Imprimir Quadern',
+                  gl: 'Imprimir Caderno',
+                })}
+                className={`inline-flex items-center justify-center transition-colors cursor-pointer ${
+                  activeCycle === 1
+                    ? 'min-h-[56px] min-w-[56px] px-4 rounded-2xl bg-white hover:bg-amber-50 text-slate-800 border-2 border-b-4 border-slate-300 shadow-[0_5px_0_rgba(0,0,0,0.08)]'
+                    : activeCycle === 2
+                    ? 'min-h-[42px] w-11 p-2.5 rounded-xl bg-white hover:bg-blue-50 text-[#2563EB] border border-blue-200 shadow-xs'
+                    : isDarkCycle3
+                    ? 'min-h-[40px] w-10 p-2 rounded-[10px] bg-[#1E293B] hover:bg-slate-800 text-[#06B6D4] border border-slate-400/25'
+                    : 'min-h-[40px] w-10 p-2 rounded-[10px] bg-white hover:bg-slate-100 text-slate-700 border border-slate-400/25'
+                }`}
+              >
+                <Printer className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
           </div>
         )}
+
+        {/* MISIÓN 0: GIMNASIO ADAPTATIVO CPA (Integrado arriba del selector de módulos) */}
+        <div
+          data-stage-cycle={activeCycle}
+          data-stage-light={activeCycle === 3 && !isDarkCycle3 ? 'true' : undefined}
+          className="space-y-2.5"
+        >
+          <ModuleHeader
+            title={pick({
+              es: 'Misión 0 · Gimnasio Adaptativo CPA',
+              eu: '0. Misioa · CPA Gimnasio Egokitua',
+              ca: 'Missió 0 · Gimnàs Adaptatiu CPA',
+              gl: 'Misión 0 · Ximnasio Adaptativo CPA',
+            })}
+            icon={<Dumbbell className="w-5 h-5" />}
+            accent="yellow"
+            completedCount={gimnasioProgress.unlockedStep}
+            totalCount={8}
+            isDarkStage={isDarkCycle3}
+            rightSlot={
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="oculux-stage-subcard rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-black font-mono tabular-nums text-orange-600 dark:text-orange-400">
+                  <Flame className="w-3.5 h-3.5 fill-orange-400 text-orange-500 shrink-0" />
+                  <span>
+                    {gimnasioProgress.streakDays}{' '}
+                    {pick({
+                      es: gimnasioProgress.streakDays === 1 ? 'día' : 'días',
+                      eu: 'egun',
+                      ca: gimnasioProgress.streakDays === 1 ? 'dia' : 'dies',
+                      gl: gimnasioProgress.streakDays === 1 ? 'día' : 'días',
+                    })}
+                  </span>
+                </div>
+                <div className="oculux-stage-subcard rounded-xl px-3 py-1.5 flex items-center gap-2 shrink-0">
+                  <span className="text-xs sm:text-sm font-black font-mono tabular-nums">
+                    {pick({
+                      es: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
+                      eu: `${gimnasioProgress.unlockedStep}. maila / 8`,
+                      ca: `Nivell ${gimnasioProgress.unlockedStep} de 8`,
+                      gl: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
+                    })}
+                  </span>
+                </div>
+              </div>
+            }
+          />
+
+          <MissionCard
+            badge="M0"
+            title={gimnasioStepMeta.titulo}
+            subtitle={gimnasioStepMeta.subtitulo}
+            topicIcon={
+              <MissionTopicIcon topic={gimnasioStepMeta.topicIcon} isDarkStage={isDarkCycle3} />
+            }
+            stars={0}
+            status={gimnasioProgress.steps[gimnasioProgress.currentStep]?.completed ? 'dominada' : 'en_progreso'}
+            unlocked
+            activeCycle={activeCycle}
+            isDarkStage={isDarkCycle3}
+            accent="yellow"
+            streakDays={gimnasioProgress.streakDays}
+            progressBar={{
+              value: gimnasioProgress.unlockedStep,
+              max: 8,
+              label: pick({
+                es: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
+                eu: `${gimnasioProgress.unlockedStep}. maila / 8`,
+                ca: `Nivell ${gimnasioProgress.unlockedStep} de 8`,
+                gl: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
+              }),
+            }}
+            onClick={() => {
+              gameAudio.playPop();
+              onSelectTab('gimnasio');
+            }}
+          />
+        </div>
 
         {visibleModulosAlumno.length === 0 ? (
           <div className="oculux-cycle-card p-6 text-center">
@@ -940,7 +982,7 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
              título corto en negrita, borde inferior grueso, botón de audio
              grande (browserSpeechPlayer) y SIN estadísticas numéricas complejas.
              ================================================================ */
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {visibleModulosAlumno.map((mod) => {
               const IconComponent = mod.icono;
               const locked = isModuleLockedByPolicy(mod.id);
@@ -948,8 +990,8 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
               const lockTooltip = pick({
                 es: 'Módulo bloqueado por la política de tu clase',
                 eu: 'Zure gelako politikak blokeatutako modulua',
-                ca: 'Mòdul bloquejat per la política de la classe',
-                gl: 'Módulo bloqueado pola política da clase',
+                ca: 'Mòdul bloquejat per la classe',
+                gl: 'Módulo bloqueado pola clase',
               });
               const audioLabel = pick({
                 es: `Escuchar ${mod.titulo}`,
@@ -964,17 +1006,12 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                   role="button"
                   tabIndex={locked ? -1 : 0}
                   aria-disabled={locked}
-                  onClick={() => {
-                    if (locked) return;
-                    gameAudio.playPop();
-                    onSelectTab(mod.id);
-                  }}
+                  onClick={() => handleCardClick(mod)}
                   onKeyDown={(e) => {
                     if (locked) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      gameAudio.playPop();
-                      onSelectTab(mod.id);
+                      handleCardClick(mod);
                     }
                   }}
                   title={locked ? `${mod.titulo} · 🔒 ${lockTooltip}` : mod.titulo}
@@ -1049,7 +1086,7 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
              Grid de 3-4 tarjetas de misión con etiqueta de categoría,
              barra de progreso visual de dominio y distintivo de XP/insignia.
              ================================================================ */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {visibleModulosAlumno.map((mod) => {
               const IconComponent = mod.icono;
               const locked = isModuleLockedByPolicy(mod.id);
@@ -1070,11 +1107,7 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                   key={mod.id}
                   type="button"
                   disabled={locked}
-                  onClick={() => {
-                    if (locked) return;
-                    gameAudio.playPop();
-                    onSelectTab(mod.id);
-                  }}
+                  onClick={() => handleCardClick(mod)}
                   title={locked ? `${mod.titulo} · 🔒 ${lockTooltip}` : mod.titulo}
                   className={`group text-left rounded-[20px] p-4 flex flex-col justify-between gap-3.5 transition-all duration-150 border ${
                     locked
@@ -1152,7 +1185,7 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
              Grid compacto tipo panel de control (grid-cols-2 lg:grid-cols-4 gap-4)
              con estética HUD/Tech, bordes finos y tipografía monoespaciada.
              ================================================================ */
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {visibleModulosAlumno.map((mod) => {
               const IconComponent = mod.icono;
               const locked = isModuleLockedByPolicy(mod.id);
@@ -1172,11 +1205,7 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                   key={mod.id}
                   type="button"
                   disabled={locked}
-                  onClick={() => {
-                    if (locked) return;
-                    gameAudio.playPop();
-                    onSelectTab(mod.id);
-                  }}
+                  onClick={() => handleCardClick(mod)}
                   title={locked ? `${mod.titulo} · 🔒 ${lockTooltip}` : mod.titulo}
                   className={`group text-left rounded-[12px] p-3.5 flex flex-col justify-between gap-3 border transition-colors cursor-pointer ${
                     locked
@@ -1340,6 +1369,24 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
         allowedCourses={allowedCourses}
         classroomName={classroomName}
         schoolName={schoolName}
+        availableStudents={availableStudents}
+        trimestreActual={trimestreActual}
+        activeAulaId={activeAulaId}
+        onSyncWorkbookResult={onSyncWorkbookResult}
+      />
+
+      <WorkbookQrAssistantModal
+        isOpen={showQrAssistant}
+        onClose={() => setShowQrAssistant(false)}
+        defaultCurso={cursoNorm}
+        defaultModulo={authorizedMathModules[0] || 'maestro_numero'}
+        defaultMissionNumber={1}
+        authorizedModules={authorizedMathModules}
+        currentUser={currentUser}
+        availableStudents={availableStudents}
+        trimestreActual={trimestreActual}
+        activeAulaId={activeAulaId}
+        onSyncWorkbookResult={onSyncWorkbookResult}
       />
     </div>
   );

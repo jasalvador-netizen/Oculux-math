@@ -158,7 +158,7 @@ function buildOido2(loc: NonDefaultLocale): Record<string, OidoTextPatch> {
           : `Itsasontzia goizeko hamar eta erdietan itsasoratu zen. 3 kutxa zeramatzan, bakoitzean 10 iparrorratzekin, eta 4 iparrorratz solte lemaren ondoan.`,
         pistasBlocNotas: even
           ? [`Sardinak: ${12 + n}`, `Antxoak: ${8 + n}`, 'Ordainketa: 20 € · Itzulia: 5 €']
-          : ['Irteera: 10:30', '3 kutxa × 10 iparrorratz', '4 solte'],
+          : ['Irteera: 10:30', n >= 10 ? '3 kutxa × 10 iparrorratz' : '3 kutxa: 10 + 10 + 10', '4 solte'],
         preguntas: even
           ? [
               { enunciado: 'Zenbat euro kostatu zen benetan erosketa?', explicacion: '20 € ordaindu eta 5 € itzuli bazizkioten, 20 - 5 = 15 € gastatu zituen.' },
@@ -166,7 +166,7 @@ function buildOido2(loc: NonDefaultLocale): Record<string, OidoTextPatch> {
               { enunciado: 'Zein datu EZ da beharrezkoa arrainen guztizkoa jakiteko?', opciones: ['Sardinak', '20 euroko billetea', 'Antxoak'], explicacion: 'Ordaindutako diruak ez du arrain kopurua aldatzen.' },
             ]
           : [
-              { enunciado: 'Zenbat iparrorratz zeuden 3 kutxen barruan?', explicacion: '10eko 3 kutxa = 3 × 10 = 30.' },
+              { enunciado: 'Zenbat iparrorratz zeuden 3 kutxen barruan?', explicacion: n >= 10 ? '10eko 3 kutxa = 3 × 10 = 30.' : 'Kutxa bakoitzean 10: 10 + 10 + 10 = 30.' },
               { enunciado: 'Lemako 4 solteak batuta, zenbat iparrorratz daude guztira?', explicacion: '30 + 4 = 34 iparrorratz.' },
               { enunciado: 'Bidaiak ordu 1 irauten badu, zein ordutan iritsiko da 10:30ean atera bazen?', explicacion: '10:30 + ordu 1 = 11:30.' },
             ],
@@ -180,7 +180,7 @@ function buildOido2(loc: NonDefaultLocale): Record<string, OidoTextPatch> {
           : `El vaixell va salpar a dos quarts d’onze del matí. Portava 3 caixes amb 10 brúixoles a cada caixa, i 4 brúixoles soltes al timó.`,
         pistasBlocNotas: even
           ? [`Sardines: ${12 + n}`, `Seitons: ${8 + n}`, 'Pagament: 20 € · Canvi: 5 €']
-          : ['Sortida: 10:30', '3 caixes × 10 brúixoles', '4 soltes'],
+          : ['Sortida: 10:30', n >= 10 ? '3 caixes × 10 brúixoles' : '3 caixes: 10 + 10 + 10', '4 soltes'],
         preguntas: even
           ? [
               { enunciado: 'Quants euros va costar realment la compra?', explicacion: 'Si va pagar 20 € i li’n van tornar 5 €, va gastar 20 - 5 = 15 €.' },
@@ -188,7 +188,7 @@ function buildOido2(loc: NonDefaultLocale): Record<string, OidoTextPatch> {
               { enunciado: 'Quina dada NO cal per saber el total de peixos?', opciones: ['Les sardines', 'El bitllet de 20 euros', 'Els seitons'], explicacion: 'Els diners pagats no canvien la quantitat de peixos.' },
             ]
           : [
-              { enunciado: 'Quantes brúixoles hi havia dins de les 3 caixes?', explicacion: '3 caixes de 10 són 3 × 10 = 30.' },
+              { enunciado: 'Quantes brúixoles hi havia dins de les 3 caixes?', explicacion: n >= 10 ? '3 caixes de 10 són 3 × 10 = 30.' : '3 caixes amb 10 cadascuna: 10 + 10 + 10 = 30.' },
               { enunciado: 'Sumant les 4 soltes del timó, quantes brúixoles hi ha en total?', explicacion: '30 + 4 = 34 brúixoles.' },
               { enunciado: 'Si el viatge dura 1 hora, a quina hora arribarà si va sortir a les 10:30?', explicacion: '10:30 + 1 hora = 11:30.' },
             ],
@@ -202,7 +202,7 @@ function buildOido2(loc: NonDefaultLocale): Record<string, OidoTextPatch> {
           : `O barco zarpou ás dez e media da mañá. Levaba 3 caixas con 10 compases en cada caixa, e 4 compases soltos no temón.`,
         pistasBlocNotas: even
           ? [`Sardiñas: ${12 + n}`, `Bocartes: ${8 + n}`, 'Pago: 20 € · Volta: 5 €']
-          : ['Saída: 10:30', '3 caixas × 10 compases', '4 soltos'],
+          : ['Saída: 10:30', n >= 10 ? '3 caixas × 10 compases' : '3 caixas: 10 + 10 + 10', '4 soltos'],
         preguntas: even
           ? [
               { enunciado: 'Cantos euros custou realmente a compra?', explicacion: 'Se pagou 20 € e lle devolveron 5 €, gastou 20 - 5 = 15 €.' },
@@ -210,7 +210,7 @@ function buildOido2(loc: NonDefaultLocale): Record<string, OidoTextPatch> {
               { enunciado: 'Que dato NON fai falta para saber o total de peixes?', opciones: ['As sardiñas', 'O billete de 20 euros', 'Os bocartes'], explicacion: 'O diñeiro pagado non cambia a cantidade de peixes.' },
             ]
           : [
-              { enunciado: 'Cantos compases había dentro das 3 caixas?', explicacion: '3 caixas de 10 son 3 × 10 = 30.' },
+              { enunciado: 'Cantos compases había dentro das 3 caixas?', explicacion: n >= 10 ? '3 caixas de 10 son 3 × 10 = 30.' : '3 caixas con 10 cada unha: 10 + 10 + 10 = 30.' },
               { enunciado: 'Sumando os 4 soltos do temón, cantos compases hai en total?', explicacion: '30 + 4 = 34 compases.' },
               { enunciado: 'Se a viaxe dura 1 hora, a que hora chegará se saíu ás 10:30?', explicacion: '10:30 + 1 hora = 11:30.' },
             ],
@@ -231,11 +231,13 @@ function buildDetective2(loc: NonDefaultLocale): Record<string, DetectiveTextPat
             textoCaso: 'Tiketa: 2 koaderno, bakoitza 3 €-koa, eta 6 €-ko estutxe 1. Ordaindutakoa guztira: 12 €.',
             ladoDerLabel: 'Tiketa guztira (12 €)',
             justificacionOpciones: [
-              'POSIBLE da: 2 × 3 = 6 €, eta 6 + 6 = 12 € zehatz.',
+              n >= 10 ? 'POSIBLE da: 2 × 3 = 6 €, eta 6 + 6 = 12 € zehatz.' : 'POSIBLE da: 3 + 3 = 6 € koadernoak, eta 6 + 6 = 12 € zehatz.',
               'EZINEZKOA da 3 + 6 = 9 € delako.',
               'EZINEZKOA da estutxeek gehiago balio dutelako.',
             ],
-            explicacionExperta: '2 × 3 = 6 biderketak gehi 6 €-k 12 € batzen dute zehazki.',
+            explicacionExperta: n >= 10
+              ? '2 × 3 = 6 biderketak gehi 6 €-k 12 € batzen dute zehazki.'
+              : 'Bi koadernoak (3 + 3 = 6 €) gehi estutxearen 6 €-ak 12 € batzen dute zehazki.',
           }
         : {
             titulo: `Baskularen Kasua #${n}`,
@@ -255,11 +257,13 @@ function buildDetective2(loc: NonDefaultLocale): Record<string, DetectiveTextPat
             textoCaso: 'Tiquet: 2 quaderns a 3 € cadascun i 1 estoig de 6 €. Total pagat: 12 €.',
             ladoDerLabel: 'Total tiquet (12 €)',
             justificacionOpciones: [
-              'ÉS POSSIBLE: 2 × 3 = 6 €, i 6 + 6 = 12 € exactes.',
+              n >= 10 ? 'ÉS POSSIBLE: 2 × 3 = 6 €, i 6 + 6 = 12 € exactes.' : 'ÉS POSSIBLE: 3 + 3 = 6 € pels 2 quaderns, i 6 + 6 = 12 € exactes.',
               'És IMPOSSIBLE perquè 3 + 6 = 9 €.',
               'És IMPOSSIBLE perquè els estoigs valen més.',
             ],
-            explicacionExperta: 'La multiplicació 2 × 3 = 6 més 6 € suma exactament 12 €.',
+            explicacionExperta: n >= 10
+              ? 'La multiplicació 2 × 3 = 6 més 6 € suma exactament 12 €.'
+              : 'Sumant els 2 quaderns (3 + 3 = 6 €) més 6 € de l’estoig suma exactament 12 €.',
           }
         : {
             titulo: `Cas de la Bàscula #${n}`,
@@ -279,11 +283,13 @@ function buildDetective2(loc: NonDefaultLocale): Record<string, DetectiveTextPat
             textoCaso: 'Tícket: 2 cadernos a 3 € cada un e 1 estoxo de 6 €. Total pagado: 12 €.',
             ladoDerLabel: 'Total tícket (12 €)',
             justificacionOpciones: [
-              'É POSIBLE: 2 × 3 = 6 €, e 6 + 6 = 12 € exactos.',
+              n >= 10 ? 'É POSIBLE: 2 × 3 = 6 €, e 6 + 6 = 12 € exactos.' : 'É POSIBLE: 3 + 3 = 6 € polos 2 cadernos, e 6 + 6 = 12 € exactos.',
               'É IMPOSIBLE porque 3 + 6 = 9 €.',
               'É IMPOSIBLE porque os estoxos valen máis.',
             ],
-            explicacionExperta: 'A multiplicación 2 × 3 = 6 máis 6 € suma exactamente 12 €.',
+            explicacionExperta: n >= 10
+              ? 'A multiplicación 2 × 3 = 6 máis 6 € suma exactamente 12 €.'
+              : 'Sumando os 2 cadernos (3 + 3 = 6 €) máis 6 € do estoxo suma exactamente 12 €.',
           }
         : {
             titulo: `Caso da Báscula #${n}`,
@@ -306,9 +312,9 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
     salon: {
       g2_salon_1: {
         titulo: 'Itxi Kutxa (1etik 9ra)',
-        subtitulo: 'Itxi 1etik 9ra +, −, ×, ÷ edo dado solteekin',
+        subtitulo: 'Itxi 1etik 9ra +, − edo dado solteekin',
         objetivoCurricular: 'Buruzko arintasuna 2 dado manipulatuz 1etik 9ra ixteko.',
-        reglaCopiloto: 'Probatu ea bi dadoak soltean ixtea edo +, −, ×, ÷ bidez konbinatzea komeni den.',
+        reglaCopiloto: 'Probatu ea bi dadoak soltean ixtea edo + eta − bidez konbinatzea komeni den.',
       },
       g2_salon_2: {
         titulo: '50erantz Kartekin',
@@ -331,15 +337,11 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.eu.cohete,
       },
       g2_salon_5: {
-        titulo: '2, 5 eta 10aren Taulak',
-        subtitulo: 'Sailkatu biderketen emaitzak',
-        objetivoCurricular: '2, 5 eta 10aren tauletarako sarrera erregulartasunen bidez.',
-        reglaCopiloto: 'Gogoratu zein zifrutan amaitzen diren 5aren eta 10aren multiploak.',
-        contenedores: [
-          { etiqueta: '2aren Taula Bakarrik', descripcion: '0an eta 5ean amaitzen ez diren bikoitiak' },
-          { etiqueta: '5aren Taula', descripcion: '0an edo 5ean amaitzen dira (5ekin zatigarriak)' },
-          { etiqueta: '10aren Taula (0an amaitua)', descripcion: 'Hamarreko zehatzak (10ekin zatigarriak)' },
-        ],
+        titulo: '18ko Karratu Magikoa',
+        subtitulo: 'Orekako batuketen erronka maisua',
+        objetivoCurricular: '18ra arteko batuketekin ebazpen estrategikoa.',
+        reglaCopiloto: 'Egiaztatu errenkada guztiak Egiaztatu sakatu aurretik.',
+        sudokuPistaVisual: SUDOKU_PISTAS_I18N.eu.cm3_18,
       },
       g2_salon_6: {
         titulo: 'Ehunekoen Zuzena 999ra arte',
@@ -349,9 +351,9 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
       },
       g2_salon_7: {
         titulo: 'Itxi Kutxa Taktikoa',
-        subtitulo: 'Konbinatu eragiketak edo dado solteak 1etik 9ra',
-        objetivoCurricular: 'Malgutasuna oinarrizko eragiketekin eta bi dadorekin.',
-        reglaCopiloto: 'Erabaki taldean dadoak operatzea edo biak bere horretan ixtea komeni den.',
+        subtitulo: 'Konbinatu batuketak, kenketak edo dado solteak 1etik 9ra',
+        objetivoCurricular: 'Malgutasuna batuketa eta kenketekin eta bi dadorekin.',
+        reglaCopiloto: 'Erabaki taldean dadoak batu, kendu edo biak bere horretan ixtea komeni den.',
       },
       g2_salon_8: {
         titulo: '15eko Karratu Magikoa',
@@ -386,11 +388,15 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         elementos: ['Hiruki ekilateroa', 'Erronboa', 'Pentagonoa', 'Trapezioa', 'Hexagonoa', 'Hiruki zuzena'],
       },
       g2_salon_12: {
-        titulo: '18ko Karratu Magikoa',
-        subtitulo: 'Orekako batuketen erronka maisua',
-        objetivoCurricular: '18ra arteko batuketekin ebazpen estrategikoa.',
-        reglaCopiloto: 'Egiaztatu errenkada guztiak Egiaztatu sakatu aurretik.',
-        sudokuPistaVisual: SUDOKU_PISTAS_I18N.eu.cm3_18,
+        titulo: '2, 5 eta 10aren Taulak',
+        subtitulo: 'Sailkatu biderketen emaitzak',
+        objetivoCurricular: '2, 5 eta 10aren tauletarako sarrera erregulartasunen bidez.',
+        reglaCopiloto: 'Gogoratu zein zifrutan amaitzen diren 5aren eta 10aren multiploak.',
+        contenedores: [
+          { etiqueta: '2aren Taula Bakarrik', descripcion: '0an eta 5ean amaitzen ez diren bikoitiak' },
+          { etiqueta: '5aren Taula', descripcion: '0an edo 5ean amaitzen dira (5ekin zatigarriak)' },
+          { etiqueta: '10aren Taula (0an amaitua)', descripcion: 'Hamarreko zehatzak (10ekin zatigarriak)' },
+        ],
       },
     },
     flash: buildFlash2('eu'),
@@ -403,9 +409,9 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
     salon: {
       g2_salon_1: {
         titulo: 'Tanca la Caixa (1 al 9)',
-        subtitulo: 'Tanca de l’1 al 9 amb +, −, ×, ÷ o daus sols',
+        subtitulo: 'Tanca de l’1 al 9 amb +, − o daus sols',
         objetivoCurricular: 'Agilitat mental manipulant 2 daus per tancar de l’1 al 9.',
-        reglaCopiloto: 'Proveu si convé tancar els dos daus sols o combinar-los amb +, −, ×, ÷.',
+        reglaCopiloto: 'Proveu si convé tancar els dos daus sols o combinar-los amb + o −.',
       },
       g2_salon_2: {
         titulo: 'Rumb al 50 amb Cartes',
@@ -428,15 +434,11 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.ca.cohete,
       },
       g2_salon_5: {
-        titulo: 'Taules del 2, 5 i 10',
-        subtitulo: 'Classifica resultats de multiplicar',
-        objetivoCurricular: 'Inici a les taules del 2, 5 i 10 mitjançant regularitats.',
-        reglaCopiloto: 'Recordeu en quina xifra acaben els múltiples de 5 i els de 10.',
-        contenedores: [
-          { etiqueta: 'Només Taula del 2', descripcion: 'Parells que no acaben en 0 ni 5' },
-          { etiqueta: 'Taula del 5', descripcion: 'Acaben en 0 o en 5 (divisibles per 5)' },
-          { etiqueta: 'Taula del 10 (acaba en 0)', descripcion: 'Desenes exactes (divisibles per 10)' },
-        ],
+        titulo: 'Quadrat Màgic del 18',
+        subtitulo: 'Repte mestre de sumes en equilibri',
+        objetivoCurricular: 'Resolució estratègica amb sumes fins a 18.',
+        reglaCopiloto: 'Verifiqueu totes les files abans de prémer Comprovar.',
+        sudokuPistaVisual: SUDOKU_PISTAS_I18N.ca.cm3_18,
       },
       g2_salon_6: {
         titulo: 'Recta de Centenes fins a 999',
@@ -446,9 +448,9 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
       },
       g2_salon_7: {
         titulo: 'Tanca la Caixa Tàctica',
-        subtitulo: 'Combina operacions o daus sols de l’1 al 9',
-        objetivoCurricular: 'Flexibilitat amb operacions bàsiques i dos daus.',
-        reglaCopiloto: 'Decidiu en equip si convé operar els daus o tancar-los tal qual.',
+        subtitulo: 'Combina sumes, restes o daus sols de l’1 al 9',
+        objetivoCurricular: 'Flexibilitat amb sumes, restes i dos daus.',
+        reglaCopiloto: 'Decidiu en equip si convé sumar, restar els daus o tancar-los tal qual.',
       },
       g2_salon_8: {
         titulo: 'Quadrat Màgic del 15',
@@ -483,11 +485,15 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         elementos: ['Triangle equilàter', 'Rombe', 'Pentàgon', 'Trapezi', 'Hexàgon', 'Triangle rectangle'],
       },
       g2_salon_12: {
-        titulo: 'Quadrat Màgic del 18',
-        subtitulo: 'Repte mestre de sumes en equilibri',
-        objetivoCurricular: 'Resolució estratègica amb sumes fins a 18.',
-        reglaCopiloto: 'Verifiqueu totes les files abans de prémer Comprovar.',
-        sudokuPistaVisual: SUDOKU_PISTAS_I18N.ca.cm3_18,
+        titulo: 'Taules del 2, 5 i 10',
+        subtitulo: 'Classifica resultats de multiplicar',
+        objetivoCurricular: 'Inici a les taules del 2, 5 i 10 mitjançant regularitats.',
+        reglaCopiloto: 'Recordeu en quina xifra acaben els múltiples de 5 i els de 10.',
+        contenedores: [
+          { etiqueta: 'Només Taula del 2', descripcion: 'Parells que no acaben en 0 ni 5' },
+          { etiqueta: 'Taula del 5', descripcion: 'Acaben en 0 o en 5 (divisibles per 5)' },
+          { etiqueta: 'Taula del 10 (acaba en 0)', descripcion: 'Desenes exactes (divisibles per 10)' },
+        ],
       },
     },
     flash: buildFlash2('ca'),
@@ -500,9 +506,9 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
     salon: {
       g2_salon_1: {
         titulo: 'Pecha a Caixa (1 ao 9)',
-        subtitulo: 'Pecha do 1 ao 9 con +, −, ×, ÷ ou dados soltos',
+        subtitulo: 'Pecha do 1 ao 9 con +, − ou dados soltos',
         objetivoCurricular: 'Axilidade mental manipulando 2 dados para pechar do 1 ao 9.',
-        reglaCopiloto: 'Probade se convén pechar os dous dados soltos ou combinalos con +, −, ×, ÷.',
+        reglaCopiloto: 'Probade se convén pechar os dous dados soltos ou combinalos con + ou −.',
       },
       g2_salon_2: {
         titulo: 'Rumbo ao 50 con Cartas',
@@ -525,15 +531,11 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         tangramSiluetaNombre: TANGRAM_NAMES_I18N.gl.cohete,
       },
       g2_salon_5: {
-        titulo: 'Táboas do 2, 5 e 10',
-        subtitulo: 'Clasifica resultados de multiplicar',
-        objetivoCurricular: 'Inicio ás táboas do 2, 5 e 10 mediante regularidades.',
-        reglaCopiloto: 'Lembrade en que cifra rematan os múltiplos de 5 e os de 10.',
-        contenedores: [
-          { etiqueta: 'Só Táboa do 2', descripcion: 'Pares que non rematan en 0 nin 5' },
-          { etiqueta: 'Táboa do 5', descripcion: 'Rematan en 0 ou en 5 (divisibles por 5)' },
-          { etiqueta: 'Táboa do 10 (remata en 0)', descripcion: 'Decenas exactas (divisibles por 10)' },
-        ],
+        titulo: 'Cadrado Máxico do 18',
+        subtitulo: 'Reto mestre de sumas en equilibrio',
+        objetivoCurricular: 'Resolución estratéxica con sumas ata 18.',
+        reglaCopiloto: 'Verificade todas as filas antes de premer Comprobar.',
+        sudokuPistaVisual: SUDOKU_PISTAS_I18N.gl.cm3_18,
       },
       g2_salon_6: {
         titulo: 'Recta de Centenas ata 999',
@@ -543,9 +545,9 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
       },
       g2_salon_7: {
         titulo: 'Pecha a Caixa Táctica',
-        subtitulo: 'Combina operacións ou dados soltos do 1 ao 9',
-        objetivoCurricular: 'Flexibilidade con operacións básicas e dous dados.',
-        reglaCopiloto: 'Decidide en equipo se convén operar os dados ou pechar ambos tal cal.',
+        subtitulo: 'Combina sumas, restas ou dados soltos do 1 ao 9',
+        objetivoCurricular: 'Flexibilidade con sumas, restas e dous dados.',
+        reglaCopiloto: 'Decidide en equipo se convén sumar, restar os dados ou pechar ambos tal cal.',
       },
       g2_salon_8: {
         titulo: 'Cadrado Máxico do 15',
@@ -580,11 +582,15 @@ export const GRADE_2_I18N: GradeMultiLocalePatch = {
         elementos: ['Triángulo equilátero', 'Rombo', 'Pentágono', 'Trapecio', 'Hexágono', 'Triángulo rectángulo'],
       },
       g2_salon_12: {
-        titulo: 'Cadrado Máxico do 18',
-        subtitulo: 'Reto mestre de sumas en equilibrio',
-        objetivoCurricular: 'Resolución estratéxica con sumas ata 18.',
-        reglaCopiloto: 'Verificade todas as filas antes de premer Comprobar.',
-        sudokuPistaVisual: SUDOKU_PISTAS_I18N.gl.cm3_18,
+        titulo: 'Táboas do 2, 5 e 10',
+        subtitulo: 'Clasifica resultados de multiplicar',
+        objetivoCurricular: 'Inicio ás táboas do 2, 5 e 10 mediante regularidades.',
+        reglaCopiloto: 'Lembrade en que cifra rematan os múltiplos de 5 e os de 10.',
+        contenedores: [
+          { etiqueta: 'Só Táboa do 2', descripcion: 'Pares que non rematan en 0 nin 5' },
+          { etiqueta: 'Táboa do 5', descripcion: 'Rematan en 0 ou en 5 (divisibles por 5)' },
+          { etiqueta: 'Táboa do 10 (remata en 0)', descripcion: 'Decenas exactas (divisibles por 10)' },
+        ],
       },
     },
     flash: buildFlash2('gl'),

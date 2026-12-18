@@ -1,12 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Dices,
-  Trophy,
   CheckCircle2,
-  Star,
-  Sparkles,
-  Layers,
-  Lock,
   Gamepad2,
   RotateCcw,
   RotateCw,
@@ -55,10 +50,16 @@ import {
   useStageTheme,
 } from './math/ChallengeArenaShell';
 import {
+  InGameHelpBubble,
+  MissionCard,
+  MissionTopicIcon,
+  ModuleHeader,
+  resolveSalonTopicIcon,
+} from './math/MissionCardChrome';
+import {
   getSalonMissions,
   normalizeCursoPrimaria,
   SalonMision,
-  MecanicaSalonJuegos,
   ErrorConceptualTipo,
 } from '../data/math';
 import {
@@ -83,14 +84,16 @@ import {
   type SalonChallengePayload,
 } from '../engine/ChallengeGenerator';
 import {
+  ALL_SHUT_BOX_OPS,
   SHUT_THE_BOX_TILES,
   findMatchingShutTheBoxMove,
   formatShutBoxMoveText,
   getShutTheBoxValidMoves,
+  type ShutBoxOp,
 } from '../engine/shutTheBoxRules';
 import { getPublicStudentAlias } from '../utils/elevaProgressPersistence';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
-import { formatCursoLabel, formatNumberLocale, useTranslation } from '../i18n';
+import { formatNumberLocale, useTranslation } from '../i18n';
 import type {
   Usuario,
   Aula,
@@ -154,58 +157,6 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
   const studentKey = normalizeStudentKey(currentUser.id, currentUser.nombre);
 
   const { activeCycle, isDarkStage } = useStageTheme(cursoNorm);
-
-  const mecanicaLabels: Record<MecanicaSalonJuegos, { label: string; color: string; icono: string }> =
-    useMemo(
-      () => ({
-        shut_the_box: {
-          label: 'Shut the Box',
-          color: isDarkStage ? 'text-emerald-300' : 'text-emerald-700',
-          icono: '🎲',
-        },
-        el_99: {
-          label: pick({
-            es: 'El 99 (Cartas)',
-            eu: '99a (Kartak)',
-            ca: 'El 99 (Cartes)',
-            gl: 'O 99 (Cartas)',
-          }),
-          color: isDarkStage ? 'text-indigo-300' : 'text-indigo-700',
-          icono: '🃏',
-        },
-        sudoku_magico: {
-          label: pick({
-            es: 'Sudoku / Mágico',
-            eu: 'Sudokua / Magikoa',
-            ca: 'Sudoku / Màgic',
-            gl: 'Sudoku / Máxico',
-          }),
-          color: isDarkStage ? 'text-cyan-300' : 'text-sky-700',
-          icono: '🔢',
-        },
-        tangram: {
-          label: pick({
-            es: 'Tangram / Mosaico',
-            eu: 'Tangrama / Mosaikoa',
-            ca: 'Tangram / Mosaic',
-            gl: 'Tangram / Mosaico',
-          }),
-          color: isDarkStage ? 'text-amber-300' : 'text-amber-700',
-          icono: '🔺',
-        },
-        clasificacion_orden: {
-          label: pick({
-            es: 'Clasifica y Ordena',
-            eu: 'Sailkatu eta Ordenatu',
-            ca: 'Classifica i Ordena',
-            gl: 'Clasifica e Ordena',
-          }),
-          color: isDarkStage ? 'text-violet-300' : 'text-violet-700',
-          icono: '📊',
-        },
-      }),
-      [isDarkStage, pick]
-    );
 
   const misiones = useMemo(() => getSalonMissions(cursoNorm, locale), [cursoNorm, locale]);
   const [selectedMissionNum, setSelectedMissionNum] = useState<number>(1);
@@ -354,15 +305,16 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
 
   const pickPlayableDiceForOpenTiles = (
     openTiles: number[],
-    preferred?: [number, number]
+    preferred?: [number, number],
+    allowedOps: ShutBoxOp[] = ALL_SHUT_BOX_OPS
   ): [number, number] => {
-    if (preferred && getShutTheBoxValidMoves(preferred, openTiles).length > 0) {
+    if (preferred && getShutTheBoxValidMoves(preferred, openTiles, allowedOps).length > 0) {
       return preferred;
     }
     const candidates: [number, number][] = [];
     for (let a = 1; a <= 6; a += 1) {
       for (let b = 1; b <= 6; b += 1) {
-        if (getShutTheBoxValidMoves([a, b], openTiles).length > 0) {
+        if (getShutTheBoxValidMoves([a, b], openTiles, allowedOps).length > 0) {
           candidates.push([a, b]);
         }
       }
@@ -376,6 +328,11 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
       ? shutBoxDiceOverride || [payload.shutBox.dados[0], payload.shutBox.dados[1]]
       : null;
 
+  const allowedShutBoxOps: ShutBoxOp[] =
+    payload?.kind === 'shut_the_box_round' && payload.shutBox?.operacionesPermitidas
+      ? ['nada', ...payload.shutBox.operacionesPermitidas]
+      : ALL_SHUT_BOX_OPS;
+
   const openShutBoxTiles = SHUT_THE_BOX_TILES.filter(
     (num) => !shutBoxClosedTiles.includes(num)
   );
@@ -386,11 +343,12 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
     const matched = findMatchingShutTheBoxMove(
       selectedTiles,
       [d1, d2],
-      openShutBoxTiles
+      openShutBoxTiles,
+      allowedShutBoxOps
     );
     const ok = matched !== null;
     const moveText = matched ? formatShutBoxMoveText(matched, locale) : '';
-    const fallbackMoves = getShutTheBoxValidMoves([d1, d2], openShutBoxTiles);
+    const fallbackMoves = getShutTheBoxValidMoves([d1, d2], openShutBoxTiles, allowedShutBoxOps);
     const exampleText =
       fallbackMoves.length > 0
         ? formatShutBoxMoveText(fallbackMoves[0], locale)
@@ -526,7 +484,10 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
       }
       const nextOpen = SHUT_THE_BOX_TILES.filter((n) => !currentClosed.includes(n));
       const [nd1, nd2] = nextPayload.shutBox.dados;
-      setShutBoxDiceOverride(pickPlayableDiceForOpenTiles(nextOpen, [nd1, nd2]));
+      const nextAllowedOps: ShutBoxOp[] = nextPayload.shutBox.operacionesPermitidas
+        ? ['nada', ...nextPayload.shutBox.operacionesPermitidas]
+        : ALL_SHUT_BOX_OPS;
+      setShutBoxDiceOverride(pickPlayableDiceForOpenTiles(nextOpen, [nd1, nd2], nextAllowedOps));
     } else {
       setShutBoxDiceOverride(null);
     }
@@ -857,11 +818,18 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
                 </div>
               }
               inlineHint={
-                <InlineVisualHintCard
-                  open={isVisualHintOpen}
-                  scaffold={currentEntry.challenge.cpaScaffold}
-                  onClose={() => setIsVisualHintOpen(false)}
-                />
+                <div className="space-y-2">
+                  <InGameHelpBubble
+                    tip={activeMission.subtitulo || activeMission.reglaCopiloto}
+                    cycle={activeCycle}
+                    isDarkStage={isDarkStage}
+                  />
+                  <InlineVisualHintCard
+                    open={isVisualHintOpen}
+                    scaffold={currentEntry.challenge.cpaScaffold}
+                    onClose={() => setIsVisualHintOpen(false)}
+                  />
+                </div>
               }
               onCorrectDrop={(containerId, item) => {
                 setClassifyContainerHistory((prev) => {
@@ -886,16 +854,23 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
           >
             {/* ZONA IZQUIERDA: Planteamiento + Elemento gráfico/manipulativo + Pista inline */}
             <div className="md:col-span-5 oculux-stage-card p-3 sm:p-5 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
-              <div className="shrink-0">
-                <span
-                  className="text-[11px] font-black uppercase tracking-wider block"
-                  style={{ color: 'var(--stage-accent)' }}
-                >
-                  {promptTitle}
-                </span>
-                <h3 className="text-[clamp(0.95rem,2.3vw,1.3rem)] font-black leading-snug mt-0.5">
-                  {promptText}
-                </h3>
+              <div className="shrink-0 space-y-2">
+                <div>
+                  <span
+                    className="text-[11px] font-black uppercase tracking-wider block"
+                    style={{ color: 'var(--stage-accent)' }}
+                  >
+                    {promptTitle}
+                  </span>
+                  <h3 className="text-[clamp(0.95rem,2.3vw,1.3rem)] font-black leading-snug mt-0.5">
+                    {promptText}
+                  </h3>
+                </div>
+                <InGameHelpBubble
+                  tip={activeMission.subtitulo || activeMission.reglaCopiloto}
+                  cycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                />
               </div>
 
               {/* Elemento gráfico según mecánica */}
@@ -999,97 +974,148 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
                 )}
 
                 {payload.kind === 'tangram_match' &&
-                  payload.tangram?.visualOnly &&
-                  payload.tangram.opcionesRotacion && (
-                    <div className="grid grid-cols-2 gap-2 w-full">
-                      <div className="oculux-stage-subcard rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center gap-1">
-                        <span
-                          className="text-[10px] font-black uppercase tracking-wider text-center"
-                          style={{ color: 'var(--stage-accent)' }}
-                        >
-                          {pick({
-                            es: 'Hueco silueta',
-                            eu: 'Hutsunea',
-                            ca: 'Buit silueta',
-                            gl: 'Oco silueta',
-                          })}
-                        </span>
-                        <svg
-                          viewBox="-55 -55 110 110"
-                          className="w-20 h-20 sm:w-24 sm:h-24 bg-slate-950 rounded-xl border border-slate-800"
-                          aria-hidden="true"
-                        >
-                          <polygon
-                            points={getTangramPiecePoints(payload.tangram.formaTipo, 1)}
-                            transform={`rotate(${payload.tangram.rotacionObjetivo})`}
-                            fill="rgba(255,255,255,0.14)"
-                            stroke="rgba(250,204,21,0.85)"
-                            strokeWidth={2.5}
-                            strokeDasharray="5 3"
-                          />
-                        </svg>
-                        <span
-                          className="text-[11px] font-bold truncate max-w-full"
-                          style={{ color: 'var(--stage-muted)' }}
-                        >
-                          {payload.tangram.formaNombre}
-                        </span>
-                      </div>
+                  payload.tangram &&
+                  (() => {
+                    const startRot = payload.tangram.rotacionInicial ?? 0;
+                    const targetRot = payload.tangram.rotacionObjetivo;
+                    const showDeg = !payload.tangram.visualOnly;
+                    const appliedCw = ((tangramProbeRot - startRot) % 360 + 360) % 360;
+                    return (
+                      <div className="w-full space-y-2">
+                        <div className="grid grid-cols-2 gap-2 w-full">
+                          <div className="oculux-stage-subcard rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center gap-1">
+                            <span
+                              className="text-[10px] font-black uppercase tracking-wider text-center"
+                              style={{ color: 'var(--stage-accent)' }}
+                            >
+                              {pick({
+                                es: showDeg ? `Hueco (${targetRot}°)` : 'Hueco silueta',
+                                eu: showDeg ? `Hutsunea (${targetRot}°)` : 'Hutsunea',
+                                ca: showDeg ? `Buit (${targetRot}°)` : 'Buit silueta',
+                                gl: showDeg ? `Oco (${targetRot}°)` : 'Oco silueta',
+                              })}
+                            </span>
+                            <svg
+                              viewBox="-55 -55 110 110"
+                              className="w-20 h-20 sm:w-24 sm:h-24 bg-slate-950 rounded-xl border border-slate-800"
+                              aria-hidden="true"
+                            >
+                              {showDeg && (
+                                <>
+                                  <line x1={-50} y1={0} x2={50} y2={0} stroke="rgba(148,163,184,0.22)" strokeDasharray="3 3" />
+                                  <line x1={0} y1={-50} x2={0} y2={50} stroke="rgba(148,163,184,0.22)" strokeDasharray="3 3" />
+                                </>
+                              )}
+                              <polygon
+                                points={getTangramPiecePoints(payload.tangram.formaTipo, 1)}
+                                transform={`rotate(${targetRot})`}
+                                fill="rgba(255,255,255,0.14)"
+                                stroke="rgba(250,204,21,0.85)"
+                                strokeWidth={2.5}
+                                strokeDasharray="5 3"
+                              />
+                            </svg>
+                            <span
+                              className="text-[11px] font-bold truncate max-w-full"
+                              style={{ color: 'var(--stage-muted)' }}
+                            >
+                              {payload.tangram.formaNombre}
+                            </span>
+                          </div>
 
-                      <div className="oculux-stage-subcard rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center gap-1">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-sky-500 text-center">
-                          {pick({
-                            es: 'Tu pieza',
-                            eu: 'Zure pieza',
-                            ca: 'La teva peça',
-                            gl: 'A túa peza',
-                          })}
-                        </span>
-                        <svg
-                          viewBox="-55 -55 110 110"
-                          className="w-20 h-20 sm:w-24 sm:h-24 bg-slate-950 rounded-xl border border-slate-800"
-                          aria-hidden="true"
-                        >
-                          <polygon
-                            points={getTangramPiecePoints(payload.tangram.formaTipo, 1)}
-                            transform={`rotate(${tangramProbeRot})`}
-                            fill={payload.tangram.formaColor || '#3b82f6'}
-                            fillOpacity={0.9}
-                            stroke="#ffffff"
-                            strokeWidth={2}
-                          />
-                        </svg>
-                        <div className="flex gap-1 w-full">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              gameAudio.playPop();
-                              setTangramProbeRot((r) => ((r - 45) % 360 + 360) % 360);
-                            }}
-                            className="oculux-stage-option flex-1 min-h-[30px] px-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <RotateCcw className="w-3 h-3" />
-                            <span>
-                              {pick({ es: 'Izq.', eu: 'Ezk.', ca: 'Esq.', gl: 'Esq.' })}
+                          <div className="oculux-stage-subcard rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center gap-1">
+                            <span className="text-[10px] font-black uppercase tracking-wider text-sky-400 text-center">
+                              {pick({
+                                es: showDeg ? `Tu pieza (${tangramProbeRot}°)` : 'Tu pieza',
+                                eu: showDeg ? `Zure pieza (${tangramProbeRot}°)` : 'Zure pieza',
+                                ca: showDeg ? `La teva peça (${tangramProbeRot}°)` : 'La teva peça',
+                                gl: showDeg ? `A túa peza (${tangramProbeRot}°)` : 'A túa peza',
+                              })}
                             </span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              gameAudio.playPop();
-                              setTangramProbeRot((r) => (r + 45) % 360);
-                            }}
-                            className="flex-1 min-h-[30px] px-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-2 text-slate-950 text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <RotateCw className="w-3 h-3" />
-                            <span>
-                              {pick({ es: 'Der.', eu: 'Esk.', ca: 'Dreta', gl: 'Der.' })}
-                            </span>
-                          </button>
+                            <svg
+                              viewBox="-55 -55 110 110"
+                              className="w-20 h-20 sm:w-24 sm:h-24 bg-slate-950 rounded-xl border border-slate-800"
+                              aria-hidden="true"
+                            >
+                              {showDeg && (
+                                <>
+                                  <line x1={-50} y1={0} x2={50} y2={0} stroke="rgba(148,163,184,0.22)" strokeDasharray="3 3" />
+                                  <line x1={0} y1={-50} x2={0} y2={50} stroke="rgba(148,163,184,0.22)" strokeDasharray="3 3" />
+                                </>
+                              )}
+                              <polygon
+                                points={getTangramPiecePoints(payload.tangram.formaTipo, 1)}
+                                transform={`rotate(${tangramProbeRot})`}
+                                fill={payload.tangram.formaColor || '#3b82f6'}
+                                fillOpacity={0.9}
+                                stroke="#ffffff"
+                                strokeWidth={2}
+                              />
+                            </svg>
+                            <div className="flex gap-1 w-full">
+                              <button
+                                type="button"
+                                aria-label="Girar 45 grados a la izquierda"
+                                onClick={() => {
+                                  gameAudio.playPop();
+                                  setTangramProbeRot((r) => ((r - 45) % 360 + 360) % 360);
+                                }}
+                                className="oculux-stage-option flex-1 min-h-[30px] px-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                <span>
+                                  {showDeg
+                                    ? '−45°'
+                                    : pick({ es: 'Izq.', eu: 'Ezk.', ca: 'Esq.', gl: 'Esq.' })}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Girar 45 grados a la derecha"
+                                onClick={() => {
+                                  gameAudio.playPop();
+                                  setTangramProbeRot((r) => (r + 45) % 360);
+                                }}
+                                className="flex-1 min-h-[30px] px-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-2 text-slate-950 text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer"
+                              >
+                                <RotateCw className="w-3 h-3" />
+                                <span>
+                                  {showDeg
+                                    ? '+45°'
+                                    : pick({ es: 'Der.', eu: 'Esk.', ca: 'Dreta', gl: 'Der.' })}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
                         </div>
+
+                        {showDeg && (
+                          <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/75 border border-slate-800 px-2.5 py-1.5 text-[11px] font-mono">
+                            <span className="text-slate-300">
+                              {pick({
+                                es: `Giro probado: +${appliedCw}° (inicio ${startRot}°)`,
+                                eu: `Probatutako bira: +${appliedCw}° (hasiera ${startRot}°)`,
+                                ca: `Gir provat: +${appliedCw}° (inici ${startRot}°)`,
+                                gl: `Xiro probado: +${appliedCw}° (inicio ${startRot}°)`,
+                              })}
+                            </span>
+                            {tangramProbeRot !== startRot && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  gameAudio.playPop();
+                                  setTangramProbeRot(startRot);
+                                }}
+                                className="text-[10px] font-bold text-amber-300 hover:text-amber-200 underline cursor-pointer shrink-0"
+                              >
+                                {pick({ es: 'Reiniciar', eu: 'Berrezarri', ca: 'Reiniciar', gl: 'Reiniciar' })}
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
               </div>
 
               <InlineVisualHintCard
@@ -1550,277 +1576,114 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
             onOpenCoEvaluation={() => setShowCoEvalModal(true)}
           />
 
-          {/* Cabecera */}
-          <div className="oculux-stage-card p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500 flex items-center justify-center text-slate-950 shadow-sm shrink-0">
-                <Dices className="w-6 h-6" />
-              </div>
-              <div>
-                <span
-                  className={`text-xs font-black uppercase tracking-wider ${
-                    isDarkStage ? 'text-emerald-300' : 'text-emerald-700'
-                  }`}
-                >
-                  {t('app.name')} · {formatCursoLabel(cursoNorm, locale)} ·{' '}
-                  {pick({
-                    es: `${masterySettings.retosPorMision} Retos por Misión`,
-                    eu: `${masterySettings.retosPorMision} erronka misioko`,
-                    ca: `${masterySettings.retosPorMision} reptes per missió`,
-                    gl: `${masterySettings.retosPorMision} retos por misión`,
-                  })}
-                </span>
-                <h2 className="text-xl sm:text-2xl font-black">
-                  {pick({
-                    es: 'Salón de Juegos Matemáticos',
-                    eu: 'Matematika Jokoen Aretoa',
-                    ca: 'Saló de Jocs Matemàtics',
-                    gl: 'Salón de Xogos Matemáticos',
-                  })}
-                </h2>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="oculux-stage-subcard px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 font-mono tabular-nums">
-                <Trophy className="w-4 h-4 text-amber-500" />
-                <span>
-                  {pick({ es: 'Dominadas', eu: 'Menderatuak', ca: 'Dominades', gl: 'Dominadas' })}:{' '}
-                  <strong className={isDarkStage ? 'text-emerald-300' : 'text-emerald-700'}>
-                    {completedNums.length}
-                  </strong>{' '}
-                  / 12
-                </span>
-              </div>
-            </div>
-          </div>
+          <ModuleHeader
+            title={pick({
+              es: 'Salón de Juegos',
+              eu: 'Joko Aretoa',
+              ca: 'Saló de Jocs',
+              gl: 'Salón de Xogos',
+            })}
+            icon={<Dices className="w-5 h-5" />}
+            accent="green"
+            completedCount={completedNums.length}
+            isDarkStage={isDarkStage}
+          />
         </>
       )}
 
       {!inGameFullscreen && (
-        <div className="space-y-4">
-          {/* Arenas destacadas: Lógica Visual y Mesa de Naipes */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <div className="oculux-stage-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                  <Layers className="w-6 h-6" />
-                </div>
-                <div className="space-y-1">
-                  <div
-                    className={`text-xs font-extrabold ${
-                      isDarkStage ? 'text-sky-300' : 'text-indigo-700'
-                    }`}
-                  >
-                    {pick({
-                      es: 'Juego manipulativo · Venn · Mapas Mentales · Carroll',
-                      eu: 'Joko manipulatiboa · Venn · Buru-mapak · Carroll',
-                      ca: 'Joc manipulatiu · Venn · Mapes Mentals · Carroll',
-                      gl: 'Xogo manipulativo · Venn · Mapas Mentais · Carroll',
-                    })}
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-black">
-                    {pick({
-                      es: 'Lógica Visual y Conjuntos',
-                      eu: 'Ikus-Logika eta Multzoak',
-                      ca: 'Lògica Visual i Conjunts',
-                      gl: 'Lóxica Visual e Conxuntos',
-                    })}
-                  </h3>
-                  <p className="text-xs" style={{ color: 'var(--stage-muted)' }}>
-                    {pick({
-                      es: 'Clasifica bloques lógicos, propiedades numéricas y cardinalidad en 4 niveles.',
-                      eu: 'Sailkatu bloke logikoak eta propietate matematikoak 4 mailatan.',
-                      ca: 'Classifica blocs lògics, propietats numèriques i cardinalitat en 4 nivells.',
-                      gl: 'Clasifica bloques lóxicos e propiedades numéricas en 4 niveis.',
-                    })}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  gameAudio.playPop();
-                  setIsPlaying(false);
-                  setShowCardsArena(false);
-                  setShowLogicArena(true);
-                }}
-                className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-800 border-b-4 active:translate-y-0.5 text-white font-black text-sm shrink-0 whitespace-nowrap cursor-pointer transition-transform shadow-sm"
-              >
-                {pick({
-                  es: 'Abrir Lógica →',
-                  eu: 'Ireki Logika →',
-                  ca: 'Obrir Lògica →',
-                  gl: 'Abrir Lóxica →',
-                })}
-              </button>
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {(() => {
+            const logicStars = studentProgress.starsByMissionKey['salon_juegos_13'] || 0;
+            const logicStatus =
+              logicStars >= 2 ? 'dominada' : logicStars === 1 ? 'en_progreso' : 'sin_empezar';
+            const cardsStars = studentProgress.starsByMissionKey['salon_juegos_14'] || 0;
+            const cardsStatus =
+              cardsStars >= 2 ? 'dominada' : cardsStars === 1 ? 'en_progreso' : 'sin_empezar';
 
-            <div className="oculux-stage-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#0F5132] text-amber-300 border border-amber-300/40 flex items-center justify-center shrink-0 shadow-sm font-black text-xl">
-                  ♠
-                </div>
-                <div className="space-y-1">
-                  <div
-                    className={`text-xs font-extrabold ${
-                      isDarkStage ? 'text-emerald-300' : 'text-emerald-700'
-                    }`}
-                  >
-                    {pick({
-                      es: 'Baraja Española y Francesa · Suma 10/15 · Series · Probabilidad',
-                      eu: 'Karta Espainiarra eta Frantsesa · Batura 10/15 · Serieak',
-                      ca: 'Baralla Espanyola i Francesa · Suma 10/15 · Sèries · Probabilitat',
-                      gl: 'Baralla Española e Francesa · Suma 10/15 · Series · Probabilidade',
-                    })}
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-black">
-                    {pick({
-                      es: 'Mesa de Naipes Matemáticos',
-                      eu: 'Karta Matematikoen Mahaia',
-                      ca: 'Taula de Cartes Matemàtiques',
-                      gl: 'Mesa de Naipes Matemáticos',
-                    })}
-                  </h3>
-                  <p className="text-xs" style={{ color: 'var(--stage-muted)' }}>
-                    {pick({
-                      es: 'Naipes físicos sobre tapete: escoba del 10/15, escaleras numéricas, probabilidad y enteros rojo/negro.',
-                      eu: 'Karta fisikoak tapetean: 10/15eko batura, serieak, probabilitatea eta osoak.',
-                      ca: 'Cartes físiques sobre tapet: suma 10/15, sèries numèriques, probabilitat i enters.',
-                      gl: 'Naipes físicos sobre tapete: suma 10/15, series numéricas, probabilidade e enteiros.',
-                    })}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  gameAudio.playPop();
-                  setIsPlaying(false);
-                  setShowLogicArena(false);
-                  setShowCardsArena(true);
-                }}
-                className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 border border-emerald-900 border-b-4 active:translate-y-0.5 text-white font-black text-sm shrink-0 whitespace-nowrap cursor-pointer transition-transform shadow-sm"
-              >
-                {pick({
-                  es: 'Abrir Naipes →',
-                  eu: 'Ireki Kartak →',
-                  ca: 'Obrir Cartes →',
-                  gl: 'Abrir Naipes →',
-                })}
-              </button>
-            </div>
-          </div>
+            return (
+              <>
+                <MissionCard
+                  badge={pick({ es: 'LÓGICA', eu: 'LOGIKA', ca: 'LÒGICA', gl: 'LÓXICA' })}
+                  title={pick({
+                    es: 'Lógica Visual y Conjuntos',
+                    eu: 'Ikus-Logika eta Multzoak',
+                    ca: 'Lògica Visual i Conjunts',
+                    gl: 'Lóxica Visual e Conxuntos',
+                  })}
+                  topicIcon={
+                    <MissionTopicIcon topic="sort" isDarkStage={isDarkStage} size="sm" />
+                  }
+                  stars={logicStars}
+                  status={logicStatus}
+                  unlocked
+                  activeCycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                  accent="green"
+                  onClick={() => {
+                    gameAudio.playPop();
+                    setIsPlaying(false);
+                    setShowCardsArena(false);
+                    setShowLogicArena(true);
+                  }}
+                />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                <MissionCard
+                  badge={pick({ es: 'NAIPES', eu: 'KARTAK', ca: 'CARTES', gl: 'NAIPES' })}
+                  title={pick({
+                    es: 'Mesa de Naipes Matemáticos',
+                    eu: 'Karta Matematikoen Mahaia',
+                    ca: 'Taula de Cartes Matemàtiques',
+                    gl: 'Mesa de Naipes Matemáticos',
+                  })}
+                  topicIcon={
+                    <MissionTopicIcon topic="cards" isDarkStage={isDarkStage} size="sm" />
+                  }
+                  stars={cardsStars}
+                  status={cardsStatus}
+                  unlocked
+                  activeCycle={activeCycle}
+                  isDarkStage={isDarkStage}
+                  accent="green"
+                  onClick={() => {
+                    gameAudio.playPop();
+                    setIsPlaying(false);
+                    setShowLogicArena(false);
+                    setShowCardsArena(true);
+                  }}
+                />
+              </>
+            );
+          })()}
+
           {misiones.map((m) => {
-            const meta = mecanicaLabels[m.mecanica];
             const status = getMissionMasteryStatus(studentProgress, 'salon_juegos', m.numero);
             const unlocked = isMissionUnlocked(studentProgress, 'salon_juegos', m.numero, isDocente);
             const stars = studentProgress.starsByMissionKey[`salon_juegos_${m.numero}`] || 0;
 
             return (
-              <button
+              <MissionCard
                 key={m.id}
-                type="button"
-                disabled={!unlocked}
-                onClick={() => unlocked && launchSession(m)}
-                style={{ borderRadius: 'var(--stage-radius)' }}
-                className={`group text-left p-4 sm:p-5 flex flex-col justify-between min-h-[180px] ${
-                  !unlocked
-                    ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
-                    : status === 'dominada'
-                    ? 'oculux-stage-option !border-emerald-500 cursor-pointer'
-                    : status === 'en_progreso'
-                    ? 'oculux-stage-option !border-cyan-500 cursor-pointer'
-                    : 'oculux-stage-option cursor-pointer'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-8 h-8 rounded-xl bg-[#0F5132] text-amber-300 border border-amber-300/40 flex items-center justify-center text-sm font-black shadow-2xs shrink-0">
-                      {meta.icono}
-                    </span>
-                    <span className={`text-xs font-black uppercase tracking-wide truncate ${meta.color}`}>
-                      {meta.label}
-                    </span>
-                  </div>
-                  <span
-                    className="text-xs font-mono font-black tabular-nums shrink-0"
-                    style={{ color: 'var(--stage-muted)' }}
-                  >
-                    M{m.numero}
-                  </span>
-                </div>
-
-                <div className="my-3">
-                  <h3
-                    className={`text-base sm:text-lg font-black leading-snug transition-colors ${
-                      isDarkStage ? 'group-hover:text-emerald-300' : 'group-hover:text-emerald-700'
-                    }`}
-                  >
-                    {m.titulo}
-                  </h3>
-                  <p className="text-xs mt-1 line-clamp-2" style={{ color: 'var(--stage-muted)' }}>
-                    {m.subtitulo}
-                  </p>
-                </div>
-
-                <div
-                  className="flex items-center justify-between pt-2.5 border-t text-xs"
-                  style={{ borderColor: 'var(--stage-border-subtle)' }}
-                >
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3].map((s) => (
-                      <Star
-                        key={s}
-                        className={`w-3.5 h-3.5 ${
-                          s <= stars
-                            ? 'text-amber-400 fill-amber-400'
-                            : isDarkStage
-                            ? 'text-slate-700'
-                            : 'text-slate-300'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  {!unlocked ? (
-                    <span
-                      className="inline-flex items-center gap-1 font-bold"
-                      style={{ color: 'var(--stage-muted)' }}
-                    >
-                      <Lock className="w-3.5 h-3.5" />
-                      <span>
-                        {pick({
-                          es: `Domina M${m.numero - 1}`,
-                          eu: `Menderatu M${m.numero - 1}`,
-                          ca: `Domina M${m.numero - 1}`,
-                          gl: `Domina M${m.numero - 1}`,
-                        })}
-                      </span>
-                    </span>
-                  ) : (
-                    <span
-                      className={`px-3 py-1.5 rounded-xl border border-b-2 font-black text-xs transition-colors ${
-                        status === 'dominada'
-                          ? 'bg-amber-400 border-amber-600 text-slate-950'
-                          : status === 'en_progreso'
-                          ? 'bg-cyan-600 border-cyan-800 text-white'
-                          : 'bg-emerald-600 group-hover:bg-emerald-500 border-emerald-800 text-white'
-                      }`}
-                    >
-                      {status === 'dominada'
-                        ? pick({ es: 'Dominada ✓', eu: 'Menderatuta ✓', ca: 'Dominada ✓', gl: 'Dominada ✓' })
-                        : status === 'en_progreso'
-                        ? pick({ es: 'Continuar →', eu: 'Jarraitu →', ca: 'Continuar →', gl: 'Continuar →' })
-                        : pick({ es: 'Jugar Misión →', eu: 'Jolastu →', ca: 'Jugar →', gl: 'Xogar →' })}
-                    </span>
-                  )}
-                </div>
-              </button>
+                badge={`M${m.numero}`}
+                lockLabel={`M${m.numero - 1}`}
+                title={m.titulo}
+                topicIcon={
+                  <MissionTopicIcon
+                    topic={resolveSalonTopicIcon(m.mecanica)}
+                    isDarkStage={isDarkStage}
+                    size="sm"
+                  />
+                }
+                stars={stars}
+                status={status}
+                unlocked={unlocked}
+                activeCycle={activeCycle}
+                isDarkStage={isDarkStage}
+                accent="green"
+                onClick={() => launchSession(m)}
+              />
             );
           })}
-          </div>
         </div>
       )}
 

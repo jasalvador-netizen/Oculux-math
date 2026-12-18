@@ -11,11 +11,11 @@ export const GRADE_2_MATH: GradeMathCurriculum = {
       curso: '2º Primaria',
       numero: 1,
       titulo: 'Cierra la Caja (1 al 9)',
-      subtitulo: 'Cierra del 1 al 9 con +, −, ×, ÷ o dados sueltos',
+      subtitulo: 'Cierra del 1 al 9 con +, − o dados sueltos',
       mecanica: 'shut_the_box',
       objetivoCurricular: 'Agilidad mental manipulando 2 dados para cerrar del 1 al 9.',
-      reglaCopiloto: 'Probad si conviene cerrar los dos dados sueltos o combinarlos con +, −, ×, ÷.',
-      shutTheBox: { maxFicha: 9, numDados: 2, permitirOperaciones: ['+', '-', '×', '÷'], rondasObjetivo: 1 },
+      reglaCopiloto: 'Probad si conviene cerrar los dos dados sueltos o combinarlos con + o −.',
+      shutTheBox: { maxFicha: 9, numDados: 2, permitirOperaciones: ['+', '-'], rondasObjetivo: 1 },
     },
     {
       id: 'g2_salon_2',
@@ -58,27 +58,12 @@ export const GRADE_2_MATH: GradeMathCurriculum = {
       id: 'g2_salon_5',
       curso: '2º Primaria',
       numero: 5,
-      titulo: 'Tablas del 2, 5 y 10',
-      subtitulo: 'Clasifica resultados de multiplicar',
-      mecanica: 'clasificacion_orden',
-      objetivoCurricular: 'Inicio a las tablas del 2, 5 y 10 mediante regularidades.',
-      reglaCopiloto: 'Recordad en qué cifra terminan los múltiplos de 5 y los de 10.',
-      clasificacionOrden: {
-        subtipo: 'clasificar_contenedores',
-        contenedores: [
-          { id: 't2', etiqueta: 'Tabla del 2', descripcion: 'Números pares (divisibles por 2)' },
-          { id: 't5', etiqueta: 'Tabla del 5', descripcion: 'Acaban en 0 o en 5 (divisibles por 5)' },
-          { id: 't10', etiqueta: 'Tabla del 10', descripcion: 'Decenas exactas (divisibles por 10)' },
-        ],
-        elementos: [
-          { id: 'm1', texto: '14', contenedorCorrectoId: 't2', contenedoresCorrectosIds: ['t2'] },
-          { id: 'm2', texto: '25', contenedorCorrectoId: 't5', contenedoresCorrectosIds: ['t5'] },
-          { id: 'm3', texto: '40', contenedorCorrectoId: 't10', contenedoresCorrectosIds: ['t2', 't5', 't10'] },
-          { id: 'm4', texto: '18', contenedorCorrectoId: 't2', contenedoresCorrectosIds: ['t2'] },
-          { id: 'm5', texto: '35', contenedorCorrectoId: 't5', contenedoresCorrectosIds: ['t5'] },
-          { id: 'm6', texto: '70', contenedorCorrectoId: 't10', contenedoresCorrectosIds: ['t2', 't5', 't10'] },
-        ],
-      },
+      titulo: 'Cuadrado Mágico del 18',
+      subtitulo: 'Reto maestro de sumas en equilibrio',
+      mecanica: 'sudoku_magico',
+      objetivoCurricular: 'Resolución estratégica con sumas hasta 18.',
+      reglaCopiloto: 'Verificad todas las filas antes de pulsar Comprobar.',
+      sudokuMagico: SUDOKUS_VERIFICADOS.cm3_18,
     },
     {
       id: 'g2_salon_6',
@@ -109,11 +94,11 @@ export const GRADE_2_MATH: GradeMathCurriculum = {
       curso: '2º Primaria',
       numero: 7,
       titulo: 'Cierra la Caja Táctica',
-      subtitulo: 'Combina operaciones o dados sueltos del 1 al 9',
+      subtitulo: 'Combina sumas, restas o dados sueltos del 1 al 9',
       mecanica: 'shut_the_box',
-      objetivoCurricular: 'Flexibilidad con operaciones básicas y dos dados.',
-      reglaCopiloto: 'Decidid en equipo si conviene operar los dados o cerrar ambos tal cual.',
-      shutTheBox: { maxFicha: 9, numDados: 2, permitirOperaciones: ['+', '-', '×', '÷'], rondasObjetivo: 1 },
+      objetivoCurricular: 'Flexibilidad con sumas, restas y dos dados.',
+      reglaCopiloto: 'Decidid en equipo si conviene sumar, restar los dados o cerrar ambos tal cual.',
+      shutTheBox: { maxFicha: 9, numDados: 2, permitirOperaciones: ['+', '-'], rondasObjetivo: 1 },
     },
     {
       id: 'g2_salon_8',
@@ -182,12 +167,27 @@ export const GRADE_2_MATH: GradeMathCurriculum = {
       id: 'g2_salon_12',
       curso: '2º Primaria',
       numero: 12,
-      titulo: 'Cuadrado Mágico del 18',
-      subtitulo: 'Reto maestro de sumas en equilibrio',
-      mecanica: 'sudoku_magico',
-      objetivoCurricular: 'Resolución estratégica con sumas hasta 18.',
-      reglaCopiloto: 'Verificad todas las filas antes de pulsar Comprobar.',
-      sudokuMagico: SUDOKUS_VERIFICADOS.cm3_18,
+      titulo: 'Tablas del 2, 5 y 10',
+      subtitulo: 'Clasifica resultados de multiplicar',
+      mecanica: 'clasificacion_orden',
+      objetivoCurricular: 'Inicio a las tablas del 2, 5 y 10 mediante regularidades.',
+      reglaCopiloto: 'Recordad en qué cifra terminan los múltiplos de 5 y los de 10.',
+      clasificacionOrden: {
+        subtipo: 'clasificar_contenedores',
+        contenedores: [
+          { id: 't2', etiqueta: 'Tabla del 2', descripcion: 'Números pares (divisibles por 2)' },
+          { id: 't5', etiqueta: 'Tabla del 5', descripcion: 'Acaban en 0 o en 5 (divisibles por 5)' },
+          { id: 't10', etiqueta: 'Tabla del 10', descripcion: 'Decenas exactas (divisibles por 10)' },
+        ],
+        elementos: [
+          { id: 'm1', texto: '14', contenedorCorrectoId: 't2', contenedoresCorrectosIds: ['t2'] },
+          { id: 'm2', texto: '25', contenedorCorrectoId: 't5', contenedoresCorrectosIds: ['t5'] },
+          { id: 'm3', texto: '40', contenedorCorrectoId: 't10', contenedoresCorrectosIds: ['t2', 't5', 't10'] },
+          { id: 'm4', texto: '18', contenedorCorrectoId: 't2', contenedoresCorrectosIds: ['t2'] },
+          { id: 'm5', texto: '35', contenedorCorrectoId: 't5', contenedoresCorrectosIds: ['t5'] },
+          { id: 'm6', texto: '70', contenedorCorrectoId: 't10', contenedoresCorrectosIds: ['t2', 't5', 't10'] },
+        ],
+      },
     },
   ],
   flashNumerico: [
@@ -263,7 +263,7 @@ export const GRADE_2_MATH: GradeMathCurriculum = {
       pistasBlocNotas:
         n % 2 === 0
           ? [`Sardinas: ${12 + n}`, `Boquerones: ${8 + n}`, 'Pago: 20 € · Vuelta: 5 €']
-          : ['Salida: 10:30', '3 cajas × 10 brújulas', '4 sueltas'],
+          : ['Salida: 10:30', n >= 10 ? '3 cajas × 10 brújulas' : '3 cajas: 10 + 10 + 10', '4 sueltas'],
       preguntas:
         n % 2 === 0
           ? [
@@ -272,7 +272,7 @@ export const GRADE_2_MATH: GradeMathCurriculum = {
               { id: 'q3', enunciado: '¿Qué dato NO hace falta para saber el total de peces?', opciones: ['Las sardinas', 'El billete de 20 euros', 'Los boquerones'], correctaIndex: 1, explicacion: 'El dinero pagado no cambia la cantidad de peces.', errorSiFalla: 'datos_intrusos' as const },
             ]
           : [
-              { id: 'q1', enunciado: '¿Cuántas brújulas había dentro de las 3 cajas?', opciones: ['13', '30', '34'], correctaIndex: 1, explicacion: '3 cajas de 10 son 3 × 10 = 30.', errorSiFalla: 'valor_posicional' as const },
+              { id: 'q1', enunciado: '¿Cuántas brújulas había dentro de las 3 cajas?', opciones: ['13', '30', '34'], correctaIndex: 1, explicacion: n >= 10 ? '3 cajas de 10 son 3 × 10 = 30.' : '3 cajas con 10 en cada una: 10 + 10 + 10 = 30.', errorSiFalla: 'valor_posicional' as const },
               { id: 'q2', enunciado: 'Sumando las 4 sueltas del timón, ¿cuántas brújulas hay en total?', opciones: ['30', '34', '40'], correctaIndex: 1, explicacion: '30 + 4 = 34 brújulas.', errorSiFalla: 'valor_posicional' as const },
               { id: 'q3', enunciado: 'Si el viaje dura 1 hora, ¿a qué hora llegará si salió a las 10:30?', opciones: ['11:00', '11:30', '12:30'], correctaIndex: 1, explicacion: '10:30 + 1 hora = 11:30.', errorSiFalla: 'unidades' as const },
             ],
@@ -281,29 +281,87 @@ export const GRADE_2_MATH: GradeMathCurriculum = {
   maestroNumero: MAESTRO_GRADE_2,
   detectiveImposibles: Array.from({ length: 12 }, (_, idx) => {
     const n = idx + 1;
-    const esPosible = n % 3 === 0;
+    const templates = [
+      {
+        esPosible: true,
+        titulo: `Ticket de la Papelería #${n}`,
+        tipoCaso: 'factura_ticket' as const,
+        textoCaso: 'Ticket: 2 cuadernos a 3 € cada uno y 1 estuche de 6 €. Total pagado: 12 €.',
+        herramientaRecomendada: 'balanza_logica' as const,
+        datosParaHerramienta: { ladoIzq: 12, ladoIzqLabel: n >= 10 ? '2×3 + 6' : '3 + 3 + 6', ladoDer: 12, ladoDerLabel: 'Total ticket (12 €)' },
+        justificacionOpciones: [
+          n >= 10
+            ? 'Es POSIBLE: 2 × 3 = 6 €, y 6 + 6 = 12 € exactos.'
+            : 'Es POSIBLE: 3 + 3 = 6 € por los 2 cuadernos, y 6 + 6 = 12 € exactos.',
+          'Es IMPOSIBLE porque 3 + 6 = 9 €.',
+          'Es IMPOSIBLE porque los estuches valen más.',
+        ],
+        explicacionExperta: n >= 10
+          ? 'La multiplicación 2 × 3 = 6 más 6 € suma exactamente 12 €.'
+          : 'Sumando los 2 cuadernos (3 + 3 = 6 €) más 6 € del estuche suma exactamente 12 €.',
+        errorAsociado: 'estimacion' as const,
+      },
+      {
+        esPosible: false,
+        titulo: `Pesos y Medidas Curiosos #${n}`,
+        tipoCaso: 'afirmacion_medida' as const,
+        textoCaso: 'Noticia de museo: «Un perro cachorro recién nacido pesó ayer 250 kilogramos en la báscula».',
+        herramientaRecomendada: 'comprobador_magnitudes' as const,
+        datosParaHerramienta: { valorOriginal: 250, unidadOriginal: 'kg', unidadDestino: 'g', referenciaReal: 'Un cachorro pesa entre 300 g y 1 kg.' },
+        justificacionOpciones: [
+          'Es IMPOSIBLE: 250 kg es el peso de un oso o un león adulto, un cachorro pesa unos pocos gramos o 1 kg.',
+          'Es POSIBLE si come mucho.',
+          'Es IMPOSIBLE porque los perros no se pesan en kg.',
+        ],
+        explicacionExperta: 'Comparando magnitudes reales, 250 kg es completamente desproporcionado para un cachorro.',
+        errorAsociado: 'unidades' as const,
+      },
+      {
+        esPosible: true,
+        titulo: `Reparto de Merienda #${n}`,
+        tipoCaso: 'noticia_datos' as const,
+        textoCaso: 'Una caja tiene 10 galletas. Sofía comió 4 y Mateo comió 3 de la misma caja.',
+        herramientaRecomendada: 'balanza_logica' as const,
+        datosParaHerramienta: { ladoIzq: 7, ladoIzqLabel: '4 + 3', ladoDer: 10, ladoDerLabel: '10 galletas' },
+        justificacionOpciones: [
+          'Es POSIBLE: 4 + 3 = 7 galletas, y quedan 3 en la caja.',
+          'Es IMPOSIBLE porque 4 + 3 = 12.',
+          'Es IMPOSIBLE porque solo había 5 galletas.',
+        ],
+        explicacionExperta: 'Como 7 es menor que 10, el reparto es totalmente posible.',
+        errorAsociado: 'estimacion' as const,
+      },
+      {
+        esPosible: false,
+        titulo: `Control del Reloj #${n}`,
+        tipoCaso: 'noticia_datos' as const,
+        textoCaso: 'El horario de clase indica: «El taller empieza a las 10:30, dura 30 minutos y termina a las 10:00».',
+        herramientaRecomendada: 'balanza_logica' as const,
+        datosParaHerramienta: { ladoIzq: 660, ladoIzqLabel: '11:00', ladoDer: 600, ladoDerLabel: '10:00' },
+        justificacionOpciones: [
+          'Es IMPOSIBLE: no puede terminar a las 10:00, antes de empezar a las 10:30.',
+          'Es POSIBLE si el reloj va hacia atrás.',
+          'Es POSIBLE porque 30 minutos restan media hora.',
+        ],
+        explicacionExperta: '10:30 + 30 minutos son las 11:00, nunca las 10:00.',
+        errorAsociado: 'unidades' as const,
+      },
+    ];
+    const tpl = templates[(n - 1) % templates.length];
     return {
       id: `g2_det_${n}`,
       curso: '2º Primaria' as const,
       numero: n,
-      titulo: esPosible ? `Factura de la Papelería #${n}` : `Caso de la Báscula #${n}`,
-      tipoCaso: esPosible ? 'factura_ticket' : 'afirmacion_medida',
-      textoCaso: esPosible
-        ? `Ticket: 2 cuadernos a 3 € cada uno y 1 estuche de 6 €. Total pagado: 12 €.`
-        : `Noticia de museo: «Un perro cachorro recién nacido pesó ayer 250 kilogramos en la báscula».`,
-      herramientaRecomendada: esPosible ? 'balanza_logica' : 'comprobador_magnitudes',
-      datosParaHerramienta: esPosible
-        ? { ladoIzq: 12, ladoIzqLabel: '2×3 + 6', ladoDer: 12, ladoDerLabel: 'Total ticket (12 €)' }
-        : { valorOriginal: 250, unidadOriginal: 'kg', unidadDestino: 'g', referenciaReal: 'Un cachorro pesa entre 300 g y 1 kg.' },
-      esPosible,
-      justificacionOpciones: esPosible
-        ? ['Es POSIBLE: 2 × 3 = 6 €, y 6 + 6 = 12 € exactos.', 'Es IMPOSIBLE porque 3 + 6 = 9 €.', 'Es IMPOSIBLE porque los estuches valen más.']
-        : ['Es IMPOSIBLE: 250 kg es el peso de un oso o un león adulto, un cachorro pesa unos pocos gramos o 1 kg.', 'Es POSIBLE si come mucho.', 'Es IMPOSIBLE porque los perros no se pesan en kg.'],
+      titulo: tpl.titulo,
+      tipoCaso: tpl.tipoCaso,
+      textoCaso: tpl.textoCaso,
+      herramientaRecomendada: tpl.herramientaRecomendada,
+      datosParaHerramienta: tpl.datosParaHerramienta,
+      esPosible: tpl.esPosible,
+      justificacionOpciones: tpl.justificacionOpciones,
       justificacionCorrectaIndex: 0,
-      explicacionExperta: esPosible
-        ? 'La multiplicación 2 × 3 = 6 más 6 € suma exactamente 12 €.'
-        : 'Comparando magnitudes reales, 250 kg es completamente desproporcionado para un cachorro.',
-      errorAsociado: esPosible ? 'estimacion' : 'unidades',
+      explicacionExperta: tpl.explicacionExperta,
+      errorAsociado: tpl.errorAsociado,
     };
   }),
 };

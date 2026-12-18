@@ -24,6 +24,8 @@ import { formatCursoLabel } from '../i18n/mathGlossary';
 import { getStudentMathProgress, normalizeStudentKey } from '../utils/mathProgressStore';
 import { ALL_STUDENT_MODULES } from '../utils/moduleAccess';
 import { BrujulaInicialModal } from './math/BrujulaInicialModal';
+import { useStageTheme } from './math/ChallengeArenaShell';
+import { ModuleHeader } from './math/MissionCardChrome';
 import type { Usuario, ModuloAlumnoId } from '../types/assessment';
 
 interface StudentProgressViewProps {
@@ -95,133 +97,81 @@ export const StudentProgressView: React.FC<StudentProgressViewProps> = ({
     .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1]);
 
-  return (
-    <div className="max-w-6xl mx-auto space-y-5">
-      {/* Cabecera de logros */}
-      <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 border border-indigo-500/40 rounded-3xl p-5 sm:p-6 text-white shadow-xl flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300">
-            <Trophy className="w-4 h-4" />
-            <span>
-              {pick({
-                es: `Mis Avances y Medallero · ${cursoDisplay}`,
-                eu: `Nire Aurrerapenak eta Dominak · ${cursoDisplay}`,
-                ca: `Els Meus Avenços i Medaller · ${cursoDisplay}`,
-                gl: `Os Meus Avances e Medalleiro · ${cursoDisplay}`,
-              })}
-            </span>
-          </div>
-          <h2 className="text-2xl font-black font-['Fredoka']">
-            {pick({
-              es: `Diario de Logros de ${currentUser.nombre}`,
-              eu: `${currentUser.nombre}(r)en Lorpenen Egunkaria`,
-              ca: `Diari d’Èxits de ${currentUser.nombre}`,
-              gl: `Diario de Logros de ${currentUser.nombre}`,
-            })}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-300">
-            {pick({
-              es: `Sigue tu progreso en las 72 misiones de Oculux Math y desbloquea las ${heuristicBadges.length} insignias de estrategia matemática.`,
-              eu: `Jarraitu zure aurrerapena Oculux Math-eko 72 misioetan eta desblokeatu estrategia matematikoko ${heuristicBadges.length} dominak.`,
-              ca: `Segueix el teu progrés en les 72 missions d’Oculux Math i desbloqueja les ${heuristicBadges.length} insígnies d’estratègia matemàtica.`,
-              gl: `Segue o teu progreso nas 72 misións de Oculux Math e desbloquea as ${heuristicBadges.length} insignias de estratexia matemática.`,
-            })}
-          </p>
-        </div>
+  const { isDarkStage } = useStageTheme(cursoNorm);
 
-        <div className="flex items-center gap-3">
-          <div className="bg-slate-950/80 border border-slate-800 rounded-2xl px-4 py-3 text-center">
-            <span className="text-[11px] font-bold text-slate-400 block">
-              {t('common.missions')}
-            </span>
-            <span className="text-2xl font-black font-mono tabular-nums text-cyan-300">
-              {totalCompleted}/72
-            </span>
-          </div>
-          <div className="bg-slate-950/80 border border-slate-800 rounded-2xl px-4 py-3 text-center">
-            <span className="text-[11px] font-bold text-slate-400 block">
-              {pick({ es: 'Estrellas', eu: 'Izarrak', ca: 'Estrelles', gl: 'Estrelas' })}
-            </span>
-            <span className="text-2xl font-black font-mono tabular-nums text-amber-300 flex items-center gap-1">
-              <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
-              {totalStars}
-            </span>
-          </div>
-        </div>
-      </div>
+  return (
+    <div className="max-w-6xl mx-auto space-y-4">
+      <ModuleHeader
+        title={pick({
+          es: 'Mis Avances',
+          eu: 'Nire Aurrerapenak',
+          ca: 'Els Meus Avenços',
+          gl: 'Os Meus Avances',
+        })}
+        icon={<Trophy className="w-5 h-5" />}
+        accent="blue"
+        completedCount={totalCompleted}
+        totalCount={72}
+        isDarkStage={isDarkStage}
+      />
 
       {/* Perfil Adaptativo + Brújula Inicial */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 text-white space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+        <div className="lg:col-span-7 oculux-stage-card p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
+            <span className={`text-xs font-black uppercase tracking-wider ${isDarkStage ? 'text-blue-300' : 'text-blue-700'}`}>
               {pick({
-                es: 'Ritmo Adaptativo (Niveles de Andamiaje)',
-                eu: 'Erritmo Egokitzailea (Laguntza Mailak)',
-                ca: 'Ritme Adaptatiu (Nivells de Bastiment)',
-                gl: 'Ritmo Adaptativo (Niveis de Andamiaxe)',
+                es: 'Ritmo de Trabajo',
+                eu: 'Lan Erritmoa',
+                ca: 'Ritme de Treball',
+                gl: 'Ritmo de Traballo',
               })}
             </span>
+            <span className="inline-flex items-center gap-1 text-xs font-black font-mono tabular-nums text-amber-500">
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              {totalStars}
+            </span>
             {adaptiveTotals.fastCount > 0 && (
-              <span className="inline-flex items-center gap-1 text-xs font-black text-violet-300 font-mono tabular-nums">
+              <span className={`inline-flex items-center gap-1 text-xs font-black font-mono tabular-nums ${isDarkStage ? 'text-blue-300' : 'text-blue-700'}`}>
                 <Zap className="w-3.5 h-3.5" />
                 {adaptiveTotals.fastCount} · {t('mastery.fastMasteryBadge')}
               </span>
             )}
           </div>
           <div className="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums">
-            <div className="bg-slate-950 border border-amber-500/30 rounded-xl p-2.5">
-              <span className="text-[10px] text-amber-300 block">{t('mastery.modes.n1Short')}</span>
+            <div className="oculux-stage-subcard rounded-xl p-2.5">
+              <span className="text-[10px] font-bold block" style={{ color: 'var(--stage-muted)' }}>{t('mastery.modes.n1Short')}</span>
               <strong className="text-base">{adaptiveTotals.pct1}%</strong>
             </div>
-            <div className="bg-slate-950 border border-cyan-500/30 rounded-xl p-2.5">
-              <span className="text-[10px] text-cyan-300 block">{t('mastery.modes.n2Short')}</span>
+            <div className="oculux-stage-subcard rounded-xl p-2.5">
+              <span className="text-[10px] font-bold block" style={{ color: 'var(--stage-muted)' }}>{t('mastery.modes.n2Short')}</span>
               <strong className="text-base">{adaptiveTotals.pct2}%</strong>
             </div>
-            <div className="bg-slate-950 border border-violet-500/30 rounded-xl p-2.5">
-              <span className="text-[10px] text-violet-300 block">{t('mastery.modes.n3Short')}</span>
+            <div className="oculux-stage-subcard rounded-xl p-2.5">
+              <span className="text-[10px] font-bold block" style={{ color: 'var(--stage-muted)' }}>{t('mastery.modes.n3Short')}</span>
               <strong className="text-base">{adaptiveTotals.pct3}%</strong>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-slate-900 border border-amber-500/35 rounded-2xl p-4 text-white flex flex-col justify-between gap-3">
+        <div className="lg:col-span-5 oculux-stage-card p-4 flex flex-col justify-between gap-3">
           <div className="space-y-1">
-            <div className="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+            <div className={`text-xs font-black uppercase tracking-wider flex items-center gap-1.5 ${isDarkStage ? 'text-blue-300' : 'text-blue-700'}`}>
               <Compass className="w-3.5 h-3.5" />
               <span>
                 {pick({
-                  es: `Brújula Inicial · ${cursoDisplay}`,
-                  eu: `Hasierako Iparrorratza · ${cursoDisplay}`,
-                  ca: `Brúixola Inicial · ${cursoDisplay}`,
-                  gl: `Compás Inicial · ${cursoDisplay}`,
+                  es: 'Brújula Inicial',
+                  eu: 'Hasierako Iparrorratza',
+                  ca: 'Brúixola Inicial',
+                  gl: 'Compás Inicial',
                 })}
               </span>
             </div>
-            <p className="text-xs text-slate-300">
-              {progress.diagnosticResult
-                ? `${progress.diagnosticResult.aciertos}/${progress.diagnosticResult.total} (${progress.diagnosticResult.porcentaje}%) · ${
-                    progress.diagnosticResult.grupoSugerido === 'Preferente'
-                      ? pick({
-                          es: 'Grupo Preferente',
-                          eu: 'Lehentasunezko Taldea',
-                          ca: 'Grup Preferent',
-                          gl: 'Grupo Preferente',
-                        })
-                      : pick({
-                          es: 'Grupo Autónomo',
-                          eu: 'Talde Autonomoa',
-                          ca: 'Grup Autònom',
-                          gl: 'Grupo Autónomo',
-                        })
-                  }`
-                : pick({
-                    es: 'Aún no has hecho el diagnóstico rápido de este curso.',
-                    eu: 'Oraindik ez duzu maila honetako diagnostiko azkarra egin.',
-                    ca: 'Encara no has fet el diagnòstic ràpid d’aquest curs.',
-                    gl: 'Aínda non fixeches o diagnóstico rápido deste curso.',
-                  })}
-            </p>
+            {progress.diagnosticResult && (
+              <p className="text-xs" style={{ color: 'var(--stage-muted)' }}>
+                {`${progress.diagnosticResult.aciertos}/${progress.diagnosticResult.total} (${progress.diagnosticResult.porcentaje}%)`}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -256,7 +206,7 @@ export const StudentProgressView: React.FC<StudentProgressViewProps> = ({
                     gl: 'Iniciar Compás Inicial',
                   })
             }
-            className="min-h-[38px] w-10 p-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 inline-flex items-center justify-center self-start cursor-pointer"
+            className="min-h-[38px] w-10 p-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white inline-flex items-center justify-center self-start cursor-pointer"
           >
             {progress.diagnosticResult ? (
               <RotateCcw className="w-4 h-4" />
@@ -268,7 +218,7 @@ export const StudentProgressView: React.FC<StudentProgressViewProps> = ({
       </div>
 
       {/* Progreso por módulo */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {modulesMeta.map((mod) => {
           const doneCount = progress.completedByModule[mod.id]?.length || 0;
           const pct = Math.round((doneCount / 12) * 100);
@@ -279,20 +229,19 @@ export const StudentProgressView: React.FC<StudentProgressViewProps> = ({
           return (
             <div
               key={mod.id}
-              className="bg-slate-900 border border-slate-800 rounded-3xl p-4 text-white space-y-3 flex flex-col justify-between"
+              className="oculux-stage-card p-4 space-y-3 flex flex-col justify-between"
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-black">{mod.nombre}</span>
-                  <span className="text-xs font-mono font-black tabular-nums text-cyan-300">
-                    {doneCount}/12
+                  <span className={`text-xs font-mono font-black tabular-nums ${isDarkStage ? 'text-blue-300' : 'text-blue-700'}`}>
+                    {doneCount} / 12
                   </span>
                 </div>
-                <p className="text-xs text-slate-400">{mod.enfoque}</p>
-                <div className="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
+                <div className="w-full h-2.5 rounded-full bg-slate-200/60 dark:bg-slate-900 overflow-hidden border border-slate-300/60 dark:border-slate-800">
                   <div
-                    className="h-full rounded-full transition-all"
-                    style={{ width: `${pct}%`, backgroundColor: mod.colorHex }}
+                    className="h-full rounded-full transition-all bg-blue-600"
+                    style={{ width: `${pct}%` }}
                   />
                 </div>
               </div>
@@ -301,17 +250,10 @@ export const StudentProgressView: React.FC<StudentProgressViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onIrAMision(tabId)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white inline-flex items-center justify-between cursor-pointer"
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 border border-blue-800 border-b-2 text-xs font-black text-white inline-flex items-center justify-between cursor-pointer"
                 >
-                  <span>
-                    {pick({
-                      es: `Entrenar en ${mod.nombreCorto}`,
-                      eu: `Entrenatu hemen: ${mod.nombreCorto}`,
-                      ca: `Entrenar a ${mod.nombreCorto}`,
-                      gl: `Adestrar en ${mod.nombreCorto}`,
-                    })}
-                  </span>
-                  <ArrowUpRight className="w-4 h-4 text-cyan-300" />
+                  <span>{mod.nombreCorto}</span>
+                  <ArrowUpRight className="w-4 h-4 shrink-0" />
                 </button>
               )}
             </div>

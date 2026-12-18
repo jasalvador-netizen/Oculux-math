@@ -65,6 +65,16 @@ export function formatEsDecimal(val: number, decimals = 2): string {
   return `${formattedInt},${decPart}`;
 }
 
+export function formatCleanEsDecimal(val: number, maxDec = 2): string {
+  const factor = Math.pow(10, maxDec);
+  const rounded = Math.round(val * factor) / factor;
+  if (Number.isInteger(rounded)) return formatEsNumber(rounded);
+  const str = rounded.toFixed(maxDec).replace(/0+$/, '').replace(/\.$/, '');
+  const [intPart, decPart] = str.split('.');
+  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return decPart ? `${formattedInt},${decPart}` : formattedInt;
+}
+
 export function formatTimeHHMM(totalMinutes: number): string {
   const normalized = ((totalMinutes % (24 * 60)) + 24 * 60) % (24 * 60);
   const h = Math.floor(normalized / 60);

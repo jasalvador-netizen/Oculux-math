@@ -345,7 +345,7 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
       </header>
 
       {/* CUERPO PRINCIPAL SIN SCROLL VERTICAL */}
-      <main className="flex-1 min-h-0 overflow-hidden w-full max-w-[1440px] mx-auto p-2 sm:p-3.5 lg:p-5 flex flex-col">
+      <main className="flex-1 min-h-0 overflow-hidden w-full max-w-[1440px] mx-auto p-2 sm:p-3 lg:p-3.5 flex flex-col">
         {children}
       </main>
     </div>

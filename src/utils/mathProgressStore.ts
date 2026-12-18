@@ -97,6 +97,47 @@ export interface StudentCourseProgress {
   diagnosticResult?: DiagnosticResult;
   fastMasteryMissions?: string[];
   stuckLevel1Missions?: string[];
+  gimnasio?: GimnasioCourseState;
+}
+
+export type GimnasioAndamiajePhase = 'concreto' | 'pictorico' | 'abstracto';
+
+export interface GimnasioStepStats {
+  escalon: number;
+  attempts: number;
+  sessionsCount: number;
+  consecutivePass80: number;
+  abstractCorrectCount: number;
+  bestPct: number;
+  unlocked: boolean;
+  completed: boolean;
+  andamiaje: GimnasioAndamiajePhase;
+  concretoStreak: number;
+  pictoricoStreak: number;
+  consecutiveErrors: number;
+}
+
+export interface GimnasioSessionLog {
+  id: string;
+  escalon: number;
+  aciertos: number;
+  total: number;
+  porcentaje: number;
+  abstractHits: number;
+  duracionSegundos: number;
+  fechaIso: string;
+}
+
+export interface GimnasioCourseState {
+  currentStep: number; // 1..8
+  unlockedStep: number; // 1..8
+  streakDays: number;
+  lastPracticeDate: string | null; // YYYY-MM-DD local
+  consecutiveErrors: number;
+  consecutiveNoHintHits: number;
+  visualModeActive: boolean;
+  steps: Record<number, GimnasioStepStats>;
+  recentSessions: GimnasioSessionLog[];
 }
 
 export interface MathStoreState {
@@ -129,6 +170,82 @@ const EMPTY_ERRORS = (): Record<ErrorConceptualTipo, number> => ({
   estimacion: 0,
 });
 
+function sanitizeAndamiaje(raw: unknown): GimnasioAndamiajePhase {
+  if (raw === 'pictorico' || raw === 'abstracto') return raw;
+  return 'concreto';
+}
+
+function createEmptyGimnasioSteps(): Record<number, GimnasioStepStats> {
+  const steps: Record<number, GimnasioStepStats> = {};
+  for (let i = 1; i <= 8; i += 1) {
+    steps[i] = {
+      escalon: i,
+      attempts: 0,
+      sessionsCount: 0,
+      consecutivePass80: 0,
+      abstractCorrectCount: 0,
+      bestPct: 0,
+      unlocked: i === 1,
+      completed: false,
+      andamiaje: 'concreto',
+      concretoStreak: 0,
+      pictoricoStreak: 0,
+      consecutiveErrors: 0,
+    };
+  }
+  return steps;
+}
+
+export function createEmptyGimnasioState(): GimnasioCourseState {
+  return {
+    currentStep: 1,
+    unlockedStep: 1,
+    streakDays: 0,
+    lastPracticeDate: null,
+    consecutiveErrors: 0,
+    consecutiveNoHintHits: 0,
+    visualModeActive: true,
+    steps: createEmptyGimnasioSteps(),
+    recentSessions: [],
+  };
+}
+
+function normalizeGimnasioState(raw?: Partial<GimnasioCourseState> | null): GimnasioCourseState {
+  const base = createEmptyGimnasioState();
+  if (!raw || typeof raw !== 'object') return base;
+  const unlockedStep = Math.max(1, Math.min(8, Math.round(raw.unlockedStep || 1)));
+  const currentStep = Math.max(1, Math.min(8, Math.round(raw.currentStep || unlockedStep)));
+  const mergedSteps: Record<number, GimnasioStepStats> = {};
+  for (let i = 1; i <= 8; i += 1) {
+    const prev = raw.steps?.[i];
+    mergedSteps[i] = {
+      escalon: i,
+      attempts: Math.max(0, prev?.attempts || 0),
+      sessionsCount: Math.max(0, prev?.sessionsCount || 0),
+      consecutivePass80: Math.max(0, prev?.consecutivePass80 || 0),
+      abstractCorrectCount: Math.max(0, prev?.abstractCorrectCount || 0),
+      bestPct: Math.max(0, Math.min(100, prev?.bestPct || 0)),
+      unlocked: Boolean(prev?.unlocked) || i <= unlockedStep,
+      completed: Boolean(prev?.completed),
+      andamiaje: sanitizeAndamiaje(prev?.andamiaje),
+      concretoStreak: Math.max(0, prev?.concretoStreak || 0),
+      pictoricoStreak: Math.max(0, prev?.pictoricoStreak || 0),
+      consecutiveErrors: Math.max(0, prev?.consecutiveErrors || 0),
+    };
+  }
+  return {
+    currentStep,
+    unlockedStep,
+    streakDays: Math.max(0, raw.streakDays || 0),
+    lastPracticeDate: typeof raw.lastPracticeDate === 'string' ? raw.lastPracticeDate : null,
+    consecutiveErrors: Math.max(0, raw.consecutiveErrors || 0),
+    consecutiveNoHintHits: Math.max(0, raw.consecutiveNoHintHits || 0),
+    visualModeActive: typeof raw.visualModeActive === 'boolean' ? raw.visualModeActive : true,
+    steps: mergedSteps,
+    recentSessions: Array.isArray(raw.recentSessions) ? raw.recentSessions.slice(0, 30) : [],
+  };
+}
+
 function createEmptyCourseProgress(): StudentCourseProgress {
   return {
     completedByModule: EMPTY_COMPLETED(),
@@ -141,6 +258,7 @@ function createEmptyCourseProgress(): StudentCourseProgress {
     earnedBadgeIds: [],
     fastMasteryMissions: [],
     stuckLevel1Missions: [],
+    gimnasio: createEmptyGimnasioState(),
   };
 }
 
@@ -266,7 +384,374 @@ export function getStudentMathProgress(
     diagnosticResult: bucket.diagnosticResult,
     fastMasteryMissions: [...(bucket.fastMasteryMissions || [])],
     stuckLevel1Missions: [...(bucket.stuckLevel1Missions || [])],
+    gimnasio: normalizeGimnasioState(bucket.gimnasio),
   };
+}
+
+function getLocalDateKey(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getPreviousLocalDateKey(date = new Date()): string {
+  const prev = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+  return getLocalDateKey(prev);
+}
+
+export function getGimnasioProgress(params: {
+  alumnoId?: string | null;
+  alumnoNombre?: string | null;
+  curso?: string | null;
+}): GimnasioCourseState {
+  const alumnoKey = normalizeStudentKey(params.alumnoId, params.alumnoNombre);
+  const curso = normalizeCursoPrimaria(params.curso);
+  const progress = getStudentMathProgress(alumnoKey, curso);
+  return normalizeGimnasioState(progress.gimnasio);
+}
+
+export function setGimnasioCurrentStep(params: {
+  alumnoId?: string | null;
+  alumnoNombre?: string | null;
+  curso?: string | null;
+  step: number;
+  isDocente?: boolean;
+}): GimnasioCourseState {
+  const alumnoKey = normalizeStudentKey(params.alumnoId, params.alumnoNombre);
+  const curso = normalizeCursoPrimaria(params.curso);
+  const store = loadMathStore();
+  const bucketKey = getBucketKey(alumnoKey, curso);
+  const current = getStudentMathProgress(alumnoKey, curso);
+  const gState = normalizeGimnasioState(current.gimnasio);
+  const target = Math.max(1, Math.min(8, Math.round(params.step)));
+  if (!params.isDocente && target > gState.unlockedStep) {
+    return gState;
+  }
+  const stepStats = gState.steps[target];
+  const isFreshStep = !stepStats || (stepStats.attempts === 0 && stepStats.sessionsCount === 0);
+  const stepAndamiaje: GimnasioAndamiajePhase = isFreshStep
+    ? 'concreto'
+    : sanitizeAndamiaje(stepStats.andamiaje);
+  const nextState: GimnasioCourseState = {
+    ...gState,
+    currentStep: target,
+    consecutiveErrors: isFreshStep ? 0 : stepStats.consecutiveErrors || 0,
+    consecutiveNoHintHits: isFreshStep ? 0 : stepStats.pictoricoStreak || 0,
+    visualModeActive: stepAndamiaje !== 'abstracto',
+  };
+  current.gimnasio = nextState;
+  store.byStudentAndCourse[bucketKey] = current;
+  saveMathStore(store);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT_NAME));
+  }
+  return nextState;
+}
+
+export function saveGimnasioStepAndamiaje(params: {
+  alumnoId?: string | null;
+  alumnoNombre?: string | null;
+  curso?: string | null;
+  step: number;
+  andamiaje: GimnasioAndamiajePhase;
+  concretoStreak: number;
+  pictoricoStreak: number;
+  consecutiveErrors: number;
+}): GimnasioCourseState {
+  const alumnoKey = normalizeStudentKey(params.alumnoId, params.alumnoNombre);
+  const curso = normalizeCursoPrimaria(params.curso);
+  const store = loadMathStore();
+  const bucketKey = getBucketKey(alumnoKey, curso);
+  const current = getStudentMathProgress(alumnoKey, curso);
+  const gState = normalizeGimnasioState(current.gimnasio);
+  const step = Math.max(1, Math.min(8, Math.round(params.step)));
+  const prevStep = gState.steps[step];
+  const cleanPhase = sanitizeAndamiaje(params.andamiaje);
+
+  const nextState: GimnasioCourseState = {
+    ...gState,
+    consecutiveErrors: Math.max(0, params.consecutiveErrors),
+    consecutiveNoHintHits: Math.max(0, params.pictoricoStreak),
+    visualModeActive: cleanPhase !== 'abstracto',
+    steps: {
+      ...gState.steps,
+      [step]: {
+        ...prevStep,
+        andamiaje: cleanPhase,
+        concretoStreak: Math.max(0, params.concretoStreak),
+        pictoricoStreak: Math.max(0, params.pictoricoStreak),
+        consecutiveErrors: Math.max(0, params.consecutiveErrors),
+      },
+    },
+  };
+  current.gimnasio = nextState;
+  store.byStudentAndCourse[bucketKey] = current;
+  saveMathStore(store);
+  return nextState;
+}
+
+export function recordGimnasioSession(params: {
+  alumnoId?: string | null;
+  alumnoNombre?: string | null;
+  colegioId?: string;
+  aulaId?: string;
+  curso?: string | null;
+  step: number;
+  aciertos: number;
+  total: number;
+  abstractHits: number;
+  duracionSegundos: number;
+  consecutiveErrors: number;
+  consecutiveNoHintHits: number;
+  visualModeActive: boolean;
+  andamiaje?: GimnasioAndamiajePhase;
+  concretoStreak?: number;
+  pictoricoStreak?: number;
+  isDocente?: boolean;
+}): {
+  state: GimnasioCourseState;
+  promotedFrom: number | null;
+  promotedTo: number | null;
+  courseCompletedAll8: boolean;
+} {
+  const alumnoKey = normalizeStudentKey(params.alumnoId, params.alumnoNombre);
+  const alumnoNombre = (params.alumnoNombre || 'Explorador').trim() || 'Explorador';
+  const curso = normalizeCursoPrimaria(params.curso);
+  const store = loadMathStore();
+  const bucketKey = getBucketKey(alumnoKey, curso);
+  const current = getStudentMathProgress(alumnoKey, curso);
+  const gState = normalizeGimnasioState(current.gimnasio);
+
+  const step = Math.max(1, Math.min(8, Math.round(params.step)));
+  const total = Math.max(1, params.total);
+  const aciertos = Math.max(0, Math.min(total, params.aciertos));
+  const porcentaje = Math.round((aciertos / total) * 100);
+  const abstractHits = Math.max(0, Math.min(total, params.abstractHits));
+
+  const todayKey = getLocalDateKey();
+  const yesterdayKey = getPreviousLocalDateKey();
+  let nextStreak = gState.streakDays;
+  if (gState.lastPracticeDate === todayKey) {
+    nextStreak = Math.max(1, gState.streakDays);
+  } else if (gState.lastPracticeDate === yesterdayKey) {
+    nextStreak = gState.streakDays + 1;
+  } else {
+    nextStreak = 1;
+  }
+
+  const prevStepStats = gState.steps[step] || {
+    escalon: step,
+    attempts: 0,
+    sessionsCount: 0,
+    consecutivePass80: 0,
+    abstractCorrectCount: 0,
+    bestPct: 0,
+    unlocked: true,
+    completed: false,
+    andamiaje: 'concreto' as GimnasioAndamiajePhase,
+    concretoStreak: 0,
+    pictoricoStreak: 0,
+    consecutiveErrors: 0,
+  };
+
+  const stepPhase = sanitizeAndamiaje(params.andamiaje ?? prevStepStats.andamiaje);
+  const stepConcretoStreak = Math.max(0, params.concretoStreak ?? prevStepStats.concretoStreak);
+  const stepPictoricoStreak = Math.max(0, params.pictoricoStreak ?? prevStepStats.pictoricoStreak);
+
+  const passed80 = porcentaje >= 80;
+  const nextConsecutivePass80 = passed80 ? prevStepStats.consecutivePass80 + 1 : 0;
+  const nextAbstractCorrect = prevStepStats.abstractCorrectCount + abstractHits;
+  const stepPromotes = nextConsecutivePass80 >= 2 || nextAbstractCorrect >= 8;
+
+  const nextSteps: Record<number, GimnasioStepStats> = {
+    ...gState.steps,
+    [step]: {
+      ...prevStepStats,
+      escalon: step,
+      attempts: prevStepStats.attempts + total,
+      sessionsCount: prevStepStats.sessionsCount + 1,
+      consecutivePass80: nextConsecutivePass80,
+      abstractCorrectCount: nextAbstractCorrect,
+      bestPct: Math.max(prevStepStats.bestPct, porcentaje),
+      unlocked: true,
+      completed: prevStepStats.completed || stepPromotes,
+      andamiaje: stepPhase,
+      concretoStreak: stepConcretoStreak,
+      pictoricoStreak: stepPictoricoStreak,
+      consecutiveErrors: Math.max(0, params.consecutiveErrors),
+    },
+  };
+
+  let promotedFrom: number | null = null;
+  let promotedTo: number | null = null;
+  let nextUnlockedStep = gState.unlockedStep;
+  let nextCurrentStep = step;
+  let courseCompletedAll8 = false;
+  let nextVisualMode = stepPhase !== 'abstracto';
+  let nextConsecutiveErrors = params.consecutiveErrors;
+  let nextConsecutiveNoHintHits = stepPictoricoStreak;
+
+  if (stepPromotes) {
+    if (step < 8) {
+      const targetNext = step + 1;
+      if (targetNext > nextUnlockedStep) {
+        nextUnlockedStep = targetNext;
+        promotedFrom = step;
+        promotedTo = targetNext;
+      } else if (gState.currentStep === step) {
+        promotedFrom = step;
+        promotedTo = targetNext;
+      }
+      const targetStats = nextSteps[targetNext];
+      const isTargetFresh = !targetStats || targetStats.sessionsCount === 0;
+      nextSteps[targetNext] = {
+        ...targetStats,
+        unlocked: true,
+        ...(isTargetFresh
+          ? {
+              andamiaje: 'concreto',
+              concretoStreak: 0,
+              pictoricoStreak: 0,
+              consecutiveErrors: 0,
+            }
+          : {}),
+      };
+      nextCurrentStep = targetNext;
+      // Al entrar en un escalón nuevo, activar fase concreto (Con bloques) por defecto
+      if (isTargetFresh) {
+        nextVisualMode = true;
+        nextConsecutiveErrors = 0;
+        nextConsecutiveNoHintHits = 0;
+      } else {
+        nextVisualMode = nextSteps[targetNext].andamiaje !== 'abstracto';
+        nextConsecutiveErrors = nextSteps[targetNext].consecutiveErrors || 0;
+        nextConsecutiveNoHintHits = nextSteps[targetNext].pictoricoStreak || 0;
+      }
+    } else if (!prevStepStats.completed) {
+      courseCompletedAll8 = true;
+    }
+  }
+
+  const sessionLog: GimnasioSessionLog = {
+    id: `gim_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    escalon: step,
+    aciertos,
+    total,
+    porcentaje,
+    abstractHits,
+    duracionSegundos: Math.max(5, Math.round(params.duracionSegundos || 20)),
+    fechaIso: new Date().toISOString(),
+  };
+
+  const nextState: GimnasioCourseState = {
+    currentStep: nextCurrentStep,
+    unlockedStep: nextUnlockedStep,
+    streakDays: nextStreak,
+    lastPracticeDate: todayKey,
+    consecutiveErrors: nextConsecutiveErrors,
+    consecutiveNoHintHits: nextConsecutiveNoHintHits,
+    visualModeActive: nextVisualMode,
+    steps: nextSteps,
+    recentSessions: [sessionLog, ...gState.recentSessions].slice(0, 30),
+  };
+
+  current.gimnasio = nextState;
+  store.byStudentAndCourse[bucketKey] = current;
+  saveMathStore(store);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT_NAME));
+  }
+
+  void syncGimnasioSessionToBackend({
+    alumnoId: params.alumnoId || alumnoKey,
+    alumnoNombre,
+    colegioId: params.colegioId,
+    aulaId: params.aulaId,
+    curso,
+    log: sessionLog,
+  });
+
+  return {
+    state: nextState,
+    promotedFrom,
+    promotedTo,
+    courseCompletedAll8,
+  };
+}
+
+async function syncGimnasioSessionToBackend(params: {
+  alumnoId: string;
+  alumnoNombre: string;
+  colegioId?: string;
+  aulaId?: string;
+  curso: CursoPrimaria;
+  log: GimnasioSessionLog;
+}): Promise<void> {
+  const calificacionCurricular =
+    params.log.porcentaje >= 85
+      ? 'Verde'
+      : params.log.porcentaje >= 65
+      ? 'Amarillo'
+      : params.log.porcentaje >= 45
+      ? 'Naranja'
+      : 'Rojo';
+
+  try {
+    await fetch('/api/progress', {
+      method: 'POST',
+      headers: getOculuxAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        alumnoId: params.alumnoId,
+        alumnoNombre: params.alumnoNombre,
+        colegioId: params.colegioId || 'col_1',
+        aulaId: params.aulaId || 'aula_1',
+        curso: params.curso,
+        tipoSesion: 'gimnasio',
+        tituloActividad: `Misión 0 · Escalón ${params.log.escalon}`,
+        precisionLectura: params.log.porcentaje,
+        puntuacionComprension: params.log.porcentaje,
+        tiempoEntrenadoSegundos: params.log.duracionSegundos,
+        totalFallos: Math.max(0, params.log.total - params.log.aciertos),
+        scoreFinal: Math.min(5000, params.log.aciertos * 120 + params.log.abstractHits * 40),
+        calificacionCurricular,
+        observaciones: `Oculux Math · Misión 0 Gimnasio · Nivel ${params.log.escalon}`,
+      }),
+    });
+  } catch {
+    // offline fallback ok
+  }
+
+  const fbUser = auth.currentUser;
+  if (fbUser && fbUser.uid) {
+    const docId = `math_${params.log.id}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120);
+    const path = `progress/${docId}`;
+    const courseNum = Math.max(1, Math.min(6, parseInt(String(params.curso), 10) || 1));
+    try {
+      await setDoc(doc(db, 'progress', docId), {
+        alumnoId: fbUser.uid,
+        alumnoNombre: (params.alumnoNombre || 'Explorador').trim().slice(0, 80) || 'Explorador',
+        colegioId: String(params.colegioId || 'col_1').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'col_1',
+        aulaId: String(params.aulaId || 'aula_1').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'aula_1',
+        curso: String(params.curso).slice(0, 40),
+        course: courseNum,
+        tipoSesion: 'gimnasio',
+        actividadId: `gimnasio_e${params.log.escalon}`,
+        tituloActividad: `Misión 0 · Escalón ${params.log.escalon}`,
+        precisionLectura: Math.max(0, Math.min(100, Math.round(params.log.porcentaje))),
+        scoreFinal: Math.max(0, Math.min(5000, Math.round(params.log.aciertos * 120))),
+        tiempoEntrenadoSegundos: Math.max(1, Math.min(3600, Math.round(params.log.duracionSegundos || 5))),
+        calificacionCurricular,
+        createdAt: serverTimestamp(),
+      });
+    } catch (err) {
+      try {
+        handleFirestoreError(err, FirestoreOperationType.CREATE, path);
+      } catch {
+        // non-blocking
+      }
+    }
+  }
 }
 
 export function saveDiagnosticResult(params: {

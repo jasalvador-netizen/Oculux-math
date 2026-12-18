@@ -119,7 +119,7 @@
   "hub": {
     "welcome": "Kaixo, {name}!",
     "exploreSubtitle": "Aukeratu gaur {course} mailan lantzeko matematika-uharte bat",
-    "heroTitle": "CPA Matematika Abentura",
+    "heroTitle": "Matematika Abentura",
     "teacherControlsHint": "Irakasle-ikuspegia aktibo: edozein misio proba dezakezu edo Menderatze Panela ireki.",
     "diagnosticBannerTitle": "Matematikako Hasierako Iparrorratza",
     "diagnosticBannerDesc": "Egiaztatu zure abiapuntua 6 erronka azkarretan, misioen zailtasuna doitzeko.",
@@ -140,7 +140,7 @@
     "modes": {
       "n1Name": "Esploratzaile Modua",
       "n1Short": "N1 · Gidatua",
-      "n1Desc": "CPA laguntza bisual automatikoa eta urrats gidatuak.",
+      "n1Desc": "Laguntza bisual automatikoa eta urrats gidatuak.",
       "n2Name": "Nabigatzaile Modua",
       "n2Short": "N2 · Estandarra",
       "n2Desc": "Mailako oinarrizko zailtasuna aukerako pista bisualarekin.",

@@ -119,7 +119,7 @@
   "hub": {
     "welcome": "Hola, {name}!",
     "exploreSubtitle": "Tria una illa matemàtica per entrenar avui a {course}",
-    "heroTitle": "Aventura Matemàtica CPA",
+    "heroTitle": "Aventura Matemàtica",
     "teacherControlsHint": "Vista docent activa: pots provar qualsevol missió, activar la Visió Profe o obrir el Tauler de Domini.",
     "diagnosticBannerTitle": "Brúixola Inicial de Matemàtiques",
     "diagnosticBannerDesc": "Comprova el teu punt de partida en 6 reptes ràpids per ajustar la dificultat de les missions.",
@@ -140,7 +140,7 @@
     "modes": {
       "n1Name": "Mode Explorador",
       "n1Short": "N1 · Guiat",
-      "n1Desc": "Suport visual CPA automàtic i passos guiats.",
+      "n1Desc": "Suport visual automàtic i passos guiats.",
       "n2Name": "Mode Navegant",
       "n2Short": "N2 · Estàndard",
       "n2Desc": "Nivell base del curs amb pista visual opcional.",

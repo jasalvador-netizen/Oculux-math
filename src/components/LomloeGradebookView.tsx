@@ -105,13 +105,13 @@ interface LomloeGradebookViewProps {
 }
 
 const SHORT_COMP_LABELS: Record<string, string> = {
-  lengua_ce1: 'Diversidad',
-  lengua_ce2: 'Oral y Multimodal',
-  lengua_ce3: 'Lectura',
-  lengua_ce4: 'Expresión Escrita',
-  lengua_ce5: 'Lengua y Uso',
-  lengua_ce6: 'Búsqueda Digital',
-  lengua_ce7: 'Diario Lector',
+  lengua_ce1: 'Problemas IDEAL',
+  lengua_ce2: 'Oído Matemático',
+  lengua_ce3: 'Cálculo CPA',
+  lengua_ce4: 'Lógica y Cuaderno',
+  lengua_ce5: 'Geom. y Medida',
+  lengua_ce6: 'Sentido Crítico',
+  lengua_ce7: 'Bitácora Math',
 };
 
 const NOMBRES_EVIDENCIAS_STD: [string, string, string] = [
@@ -196,7 +196,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
   const currentAulaId = activeAula?.id || aulaSeleccionadaId || 'aula_1';
   const [manualSyncBusy, setManualSyncBusy] = useState<boolean>(false);
   const currentArea =
-    AREAS_CURRICULARES_PRIMARIA.find((a) => a.id === 'lengua') || AREAS_CURRICULARES_PRIMARIA[0];
+    AREAS_CURRICULARES_PRIMARIA.find((a) => a.id === 'matematicas') || AREAS_CURRICULARES_PRIMARIA[0];
 
   const [showConfigPonderaciones, setShowConfigPonderaciones] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
@@ -398,24 +398,20 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
       if (raw) {
         const parsed = JSON.parse(raw) as Record<string, ConfiguracionEvidencia>;
         const merged: Record<string, ConfiguracionEvidencia> = { ...defaults, ...parsed };
-        if (
-          merged.lengua_ce3_0 &&
-          merged.lengua_ce3_0.titulo === 'E1: Lectura oral, fluidez y prosodia'
-        ) {
-          delete merged.lengua_ce3_0;
-        }
-        if (
-          merged.lengua_ce4_0 &&
-          merged.lengua_ce4_0.titulo === 'E1: Expresión Escrita (Cuento o Texto Narrativo)'
-        ) {
-          delete merged.lengua_ce4_0;
-        }
-        if (
-          merged.lengua_ce5_0 &&
-          merged.lengua_ce5_0.titulo === 'Expresión Oral (Diario de aprendizaje)'
-        ) {
-          delete merged.lengua_ce5_0;
-        }
+        const legacyDefaultTitles = new Set([
+          'E1: Lectura oral, fluidez y prosodia',
+          'E1: Expresión Escrita (Cuento o Texto Narrativo)',
+          'Expresión Oral (Diario de aprendizaje)',
+          'Comprensión Oral (Diario de aprendizaje)',
+          'Comprensión Escrita (Diario de aprendizaje)',
+          'Expresión Escrita (Diario de aprendizaje)',
+          'E1: Diario Lector (Hábito lector)',
+        ]);
+        Object.keys(merged).forEach((k) => {
+          if (merged[k] && legacyDefaultTitles.has(merged[k].titulo)) {
+            delete merged[k];
+          }
+        });
         Object.keys(defaults).forEach((k) => {
           if (!merged[k]) merged[k] = defaults[k];
         });
@@ -838,7 +834,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
           compId: 'lengua_ce4',
           evIndex,
           titulo: `E${evIndex + 1}: ${
-            RUBRICAS_PREDETERMINADAS.lengua_ce4?.tituloSugerido || 'Rúbrica Expresión Escrita'
+            RUBRICAS_PREDETERMINADAS.lengua_ce4?.tituloSugerido || 'Rúbrica Lógica y Cuaderno'
           }`,
           cursoAplicado: cursoActual,
           itemsChecklist: [],
@@ -1045,7 +1041,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
       setAiAdviceResult({
         comentario_boletin: `${alumnoObj.nombre} muestra una evolución positiva en ${currentArea.nombre}, consolidando las destrezas básicas del curso.`,
         pautas_aula: ['Brindar refuerzo visual y modelado.', 'Fomentar la cooperación por parejas.'],
-        pautas_familia: ['Lectura y repaso lúdico en casa 10 minutos.', 'Reforzar positivamente sus logros.'],
+        pautas_familia: ['Retos matemáticos breves y cálculo lúdico en casa 10 minutos.', 'Reforzar positivamente sus logros.'],
       });
     } finally {
       setLoadingAiAdvice(false);
@@ -1132,42 +1128,53 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
       ? ` Nota actual (${gradoActual}) introducida manualmente o desde sesión previa.`
       : '';
 
-    if (isDiarioLector || origenAuto?.modulo === 'Diario Lector') {
+    if (
+      isDiarioLector ||
+      origenAuto?.modulo === 'Bitácora de Misiones' ||
+      origenAuto?.modulo === 'Diario Lector'
+    ) {
       const uVerde = configEv?.configuracionDiario?.umbralVerde ?? (cursoActual.includes('1º') ? 3 : 4);
       const uAmarillo = configEv?.configuracionDiario?.umbralAmarillo ?? 2;
       const uNaranja = configEv?.configuracionDiario?.umbralNaranja ?? 1;
       const studentBooks = booksLogs.filter((b) => matchesStudent(b.alumnoId, b.alumnoNombre));
       const diarioSessions = studentSessions.filter((s) => s.tipoSesion === 'diario_lector');
       const validados = studentBooks.filter((b) => b.validado).length;
-      const criterio = `Nº de libros validados en el trimestre (Verde ≥ ${uVerde}, En proceso ≥ ${uAmarillo}, Iniciado ≥ ${uNaranja}).`;
+      const criterio = `Nº de misiones o registros validados en la Bitácora durante el trimestre (Verde ≥ ${uVerde}, En proceso ≥ ${uAmarillo}, Iniciado ≥ ${uNaranja}).`;
 
       if (studentBooks.length > 0) {
         const ultimo = studentBooks[studentBooks.length - 1];
         return {
-          titulo: 'Automático · Diario Lector',
+          titulo: 'Automático · Bitácora de Misiones',
           criterio,
-          detalle: `${studentBooks.length} libro(s) registrado(s) (${validados} validado(s)). Último: «${ultimo.tituloCanonico || ultimo.tituloOriginal}».`,
+          detalle: `${studentBooks.length} registro(s) en Bitácora (${validados} validado(s)). Último: «${ultimo.tituloCanonico || ultimo.tituloOriginal}».`,
         };
       }
       if (diarioSessions.length > 0) {
         return {
-          titulo: 'Automático · Diario Lector',
+          titulo: 'Automático · Bitácora de Misiones',
           criterio,
-          detalle: `${diarioSessions.length} lectura(s) validada(s). Última: «${diarioSessions[0].tituloActividad}».`,
+          detalle: `${diarioSessions.length} entrada(s) validada(s) en Bitácora. Última: «${diarioSessions[0].tituloActividad}».`,
+        };
+      }
+      if (studentSessions.length > 0) {
+        return {
+          titulo: 'Automático · Bitácora de Misiones',
+          criterio,
+          detalle: `${studentSessions.length} misión(es) matemática(s) completada(s). Última: «${studentSessions[0].tituloActividad}».`,
         };
       }
       return {
-        titulo: 'Automático · Diario Lector',
+        titulo: 'Automático · Bitácora de Misiones',
         criterio,
-        detalle: `Sin libros validados todavía.${notaManualMsg}`,
+        detalle: `Sin registros validados en Bitácora todavía.${notaManualMsg}`,
       };
     }
 
     const modulo = origenAuto?.modulo || '';
 
-    if (modulo === 'Oído Maestro') {
+    if (modulo === 'Oído Matemático' || modulo === 'Oído Maestro') {
       const criterio =
-        'Comprensión oral y escucha activa: evolución entre el inicio y las últimas sesiones del trimestre (modalidad individual y copiloto).';
+        'Comprensión matemática auditiva y registro simbólico: evolución entre el inicio y las últimas sesiones del trimestre (individual y copiloto).';
       const oidoEvo = getCE2QuarterlyEvolution(
         alumno.id,
         (trimestreActual as 1 | 2 | 3) || 1,
@@ -1178,7 +1185,9 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
           Boolean(r.studentName) && norm(r.studentName) === targetName;
         return r.studentId === alumno.id.toLowerCase() || matchName;
       });
-      const oidoSessions = studentSessions.filter((s) => s.tipoSesion === 'oido_maestro');
+      const oidoSessions = studentSessions.filter(
+        (s) => s.tipoSesion === 'oido_matematico' || s.tipoSesion === 'oido_maestro'
+      );
 
       if (oidoEvo) {
         const indCount = allCe2.filter((r) => r.modality === 'INDIVIDUAL').length;
@@ -1186,7 +1195,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
         const modTxt =
           allCe2.length > 0 ? ` · Modalidad: ${indCount} indiv. / ${copCount} copiloto` : '';
         return {
-          titulo: 'Automático · Oído Maestro',
+          titulo: 'Automático · Oído Matemático',
           criterio,
           detalle: `${oidoEvo.summaryLabel}${modTxt}. Puntuación evolución: ${oidoEvo.evolutionScorePct}%.`,
         };
@@ -1198,29 +1207,32 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
             oidoSessions.length
         );
         return {
-          titulo: 'Automático · Oído Maestro',
+          titulo: 'Automático · Oído Matemático',
           criterio,
           detalle: `${oidoSessions.length} sesión(es) · Media comprensión: ${avg}% · Última: «${last.tituloActividad}» (${last.puntuacionComprension ?? '—'}%).`,
         };
       }
       return {
-        titulo: 'Automático · Oído Maestro',
+        titulo: 'Automático · Oído Matemático',
         criterio,
         detalle: `Sin sesiones registradas en el ${trimestreActual}º trimestre.${notaManualMsg}`,
       };
     }
 
-    if (modulo === 'Estrategias Lectoras') {
+    if (modulo === 'Laboratorio IDEAL' || modulo === 'Estrategias Lectoras') {
       const criterio =
-        'Comprensión lectora silenciosa (literal, inferencial y global), velocidad silenciosa (PPM) y eficacia lectora.';
+        'Comprensión de situaciones problemáticas (IDEAL), descarte de datos intrusos, modelado CPA y resolución paso a paso.';
       const sessions = studentSessions.filter(
         (s) =>
+          s.tipoSesion === 'laboratorio_ideal' ||
           s.tipoSesion === 'estrategias_lectoras' ||
           s.tipoSesion === 'minijuego_silencioso' ||
           (s.tipoSesion as string) === 'minijuego_semantica'
       );
       if (sessions.length > 0) {
-        const mainSessions = sessions.filter((s) => s.tipoSesion === 'estrategias_lectoras');
+        const mainSessions = sessions.filter(
+          (s) => s.tipoSesion === 'laboratorio_ideal' || s.tipoSesion === 'estrategias_lectoras'
+        );
         const last = mainSessions[0] || sessions[0];
         const parts: string[] = [`${sessions.length} sesión(es)`];
         if (typeof last.puntuacionComprension === 'number') {
@@ -1228,10 +1240,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
             typeof last.preguntasAcertadas === 'number' && typeof last.preguntasTotales === 'number'
               ? ` (${last.preguntasAcertadas}/${last.preguntasTotales})`
               : '';
-          parts.push(`Comprensión: ${last.puntuacionComprension}%${acTxt}`);
-        }
-        if (typeof last.ppmSilenciosa === 'number') {
-          parts.push(`${last.ppmSilenciosa} PPM`);
+          parts.push(`Acierto: ${last.puntuacionComprension}%${acTxt}`);
         }
         if (last.desgloseComprension) {
           const d = last.desgloseComprension;
@@ -1240,23 +1249,24 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
           );
         }
         return {
-          titulo: 'Automático · Estrategias Lectoras',
+          titulo: 'Automático · Laboratorio IDEAL',
           criterio,
           detalle: `${parts.join(' · ')}. Última: «${last.tituloActividad}».`,
         };
       }
       return {
-        titulo: 'Automático · Estrategias Lectoras',
+        titulo: 'Automático · Laboratorio IDEAL',
         criterio,
         detalle: `Sin sesiones registradas todavía.${notaManualMsg}`,
       };
     }
 
-    if (modulo === 'ELEVA') {
+    if (modulo === 'Salón de Juegos' || modulo === 'ELEVA') {
       const criterio =
-        'Fluidez en voz alta (PCPM), precisión léxica/articulatoria, prosodia y comprensión oral.';
+        'Sentido numérico, cálculo mental flexible, estrategias CPA y precisión operativa en misiones.';
       const sessions = studentSessions.filter(
         (s) =>
+          s.tipoSesion === 'salon_juegos' ||
           s.tipoSesion === 'eleva' ||
           s.tipoSesion === 'evaluacion_oral' ||
           s.tipoSesion === 'lectura_adaptativa'
@@ -1267,29 +1277,28 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
         if (typeof last.precisionLectura === 'number') {
           parts.push(`Precisión: ${last.precisionLectura}%`);
         }
-        if (typeof (last.pcpm ?? last.ppm) === 'number') {
-          parts.push(`${last.pcpm ?? last.ppm} PCPM`);
-        }
         if (typeof last.puntuacionComprension === 'number') {
-          parts.push(`Compr.: ${last.puntuacionComprension}%`);
+          parts.push(`Acierto: ${last.puntuacionComprension}%`);
         }
         return {
-          titulo: 'Automático · ELEVA',
+          titulo: 'Automático · Salón de Juegos',
           criterio,
           detalle: `${parts.join(' · ')}. Última: «${last.tituloActividad}».`,
         };
       }
       return {
-        titulo: 'Automático · ELEVA',
+        titulo: 'Automático · Salón de Juegos',
         criterio,
         detalle: `Sin sesiones registradas todavía.${notaManualMsg}`,
       };
     }
 
-    if (modulo === 'Subo de Nivel') {
+    if (modulo === 'Maestro del Número' || modulo === 'Subo de Nivel') {
       const criterio =
-        'Seminarios curriculares de Lengua y Uso (ortografía, gramática y léxico) según porcentaje de aciertos del bloque.';
-      const sessions = studentSessions.filter((s) => s.tipoSesion === 'subo_nivel');
+        'Sentido espacial, geometría, valor posicional y medida aplicada según porcentaje de aciertos del bloque.';
+      const sessions = studentSessions.filter(
+        (s) => s.tipoSesion === 'maestro_numero' || s.tipoSesion === 'subo_nivel'
+      );
       if (sessions.length > 0) {
         const last = sessions[0];
         const aciertos = last.preguntasAcertadas;
@@ -1307,22 +1316,24 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
             ? `${pct}% de acierto`
             : 'Completado';
         return {
-          titulo: 'Automático · Subo de Nivel',
+          titulo: 'Automático · Maestro del Número',
           criterio,
-          detalle: `${sessions.length} seminario(s) · ${scoreTxt} · Último: «${last.tituloActividad}».`,
+          detalle: `${sessions.length} bloque(s) · ${scoreTxt} · Último: «${last.tituloActividad}».`,
         };
       }
       return {
-        titulo: 'Automático · Subo de Nivel',
+        titulo: 'Automático · Maestro del Número',
         criterio,
-        detalle: `Sin seminarios registrados todavía.${notaManualMsg}`,
+        detalle: `Sin sesiones registradas todavía.${notaManualMsg}`,
       };
     }
 
-    if (modulo === 'Taquitoscopio') {
+    if (modulo === 'Flash Numérico' || modulo === 'Taquitoscopio') {
       const criterio =
-        'Agilidad visual, precisión de reconocimiento léxico (%) y tiempo de reacción ocular.';
-      const sessions = studentSessions.filter((s) => s.tipoSesion === 'taquitoscopio');
+        'Subitización rápida, precisión de reconocimiento numérico (%) y tiempo de reacción visual.';
+      const sessions = studentSessions.filter(
+        (s) => s.tipoSesion === 'flash_numerico' || s.tipoSesion === 'taquitoscopio'
+      );
       if (sessions.length > 0) {
         const last = sessions[0];
         const parts: string[] = [`${sessions.length} sesión(es)`];
@@ -1337,22 +1348,24 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
           parts.push(`Reacción: ${(reactMs / 1000).toFixed(1)}s`);
         }
         return {
-          titulo: 'Automático · Taquitoscopio',
+          titulo: 'Automático · Flash Numérico',
           criterio,
           detalle: `${parts.join(' · ')}. Última: «${last.tituloActividad}».`,
         };
       }
       return {
-        titulo: 'Automático · Taquitoscopio',
+        titulo: 'Automático · Flash Numérico',
         criterio,
         detalle: `Sin sesiones registradas todavía.${notaManualMsg}`,
       };
     }
 
-    if (modulo === 'Detective') {
+    if (modulo === 'Detective de Imposibles' || modulo === 'Detective') {
       const criterio =
-        'Búsqueda, selección y contraste de información en fuentes digitales (puntuación sobre 10).';
-      const sessions = studentSessions.filter((s) => s.tipoSesion === 'detective');
+        'Sentido crítico, estimación de magnitudes y detección de imposibles matemáticos (puntuación sobre 10).';
+      const sessions = studentSessions.filter(
+        (s) => s.tipoSesion === 'detective_imposibles' || s.tipoSesion === 'detective'
+      );
       if (sessions.length > 0) {
         const last = sessions[0];
         const ptsTxt =
@@ -1360,13 +1373,13 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
             ? `${last.preguntasAcertadas}/${last.preguntasTotales || 10} pts`
             : `${last.puntuacionComprension ?? '—'}%`;
         return {
-          titulo: 'Automático · Detective',
+          titulo: 'Automático · Detective de Imposibles',
           criterio,
           detalle: `${sessions.length} expediente(s) · Último: «${last.tituloActividad}» (${ptsTxt}).`,
         };
       }
       return {
-        titulo: 'Automático · Detective',
+        titulo: 'Automático · Detective de Imposibles',
         criterio,
         detalle: `Sin expedientes registrados todavía.${notaManualMsg}`,
       };
@@ -2032,8 +2045,8 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                         type="button"
                         onClick={() => handleAbrirAnalizadorManuscrito(undefined, 1)}
                         className="min-h-[36px] min-w-[36px] rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center cursor-pointer"
-                        title="Analizar texto manuscrito con foto"
-                        aria-label="Analizar texto manuscrito con foto"
+                        title="Analizar cuaderno o resolución manuscrita con foto"
+                        aria-label="Analizar cuaderno o resolución manuscrita con foto"
                       >
                         <Camera className="w-4 h-4" />
                       </button>
@@ -2166,7 +2179,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                                 ? `Ítems ${marcSlot}/${totalItSlot}`
                                 : 'Checklist'
                               : isDiarioSlot
-                              ? 'Diario Lector'
+                              ? 'Bitácora Math'
                               : origenAuto?.modulo || `Evid. ${evIndex + 1}`;
                             const selected = isEditingThisRow && mobileSelectedSlot?.evIndex === evIndex;
 
@@ -2225,7 +2238,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                                 {isDiarioSlot && !isChecklistSlot && !isRubricaSlot && (
                                   <span
                                     className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-600 text-white flex items-center justify-center border border-white"
-                                    title="Diario Lector (Automático)"
+                                    title="Bitácora de Misiones (Automático)"
                                   >
                                     <BookOpen className="w-2.5 h-2.5" />
                                   </span>
@@ -2351,8 +2364,8 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                                   setMobileSelectedSlot(null);
                                   handleAbrirAnalizadorManuscrito(alumno.id, idx);
                                 }}
-                                title="Analizar texto manuscrito con foto"
-                                aria-label="Analizar texto manuscrito con foto"
+                                title="Analizar cuaderno o resolución manuscrita con foto"
+                                aria-label="Analizar cuaderno o resolución manuscrita con foto"
                                 className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center cursor-pointer"
                               >
                                 <Camera className="w-4 h-4" />
@@ -2594,7 +2607,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                                           ? `Ítems ${marcSlot}/${totalItSlot}`
                                           : 'Checklist'
                                         : isDiarioSlot
-                                        ? 'Diario Lector'
+                                        ? 'Bitácora Math'
                                         : origenAuto?.modulo || `Evid. ${evIndex + 1}`;
 
                                       return (
@@ -2652,7 +2665,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                                           {isDiarioSlot && !isChecklistSlot && !isRubricaSlot && (
                                             <span
                                               className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-600 text-white flex items-center justify-center border border-white"
-                                              title="Diario Lector (Automático)"
+                                              title="Bitácora de Misiones (Automático)"
                                             >
                                               <BookOpen className="w-2.5 h-2.5" />
                                             </span>
@@ -2778,8 +2791,8 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                                             setMobileSelectedSlot(null);
                                             handleAbrirAnalizadorManuscrito(alumno.id, idx);
                                           }}
-                                          title="Analizar texto manuscrito con foto"
-                                          aria-label="Analizar texto manuscrito con foto"
+                                          title="Analizar cuaderno o resolución manuscrita con foto"
+                                          aria-label="Analizar cuaderno o resolución manuscrita con foto"
                                           className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center cursor-pointer"
                                         >
                                           <Camera className="w-4 h-4" />
@@ -2895,8 +2908,8 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleAbrirAnalizadorManuscrito(undefined, 1)}
-                                title="Analizar texto manuscrito con foto (privacidad RGPD)"
-                                aria-label="Analizar texto manuscrito con foto"
+                                title="Analizar cuaderno o resolución manuscrita con foto (privacidad RGPD)"
+                                aria-label="Analizar cuaderno o resolución manuscrita con foto"
                                 className="min-h-[26px] min-w-[26px] p-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center cursor-pointer shadow-2xs transition-colors"
                               >
                                 <Camera className="w-3.5 h-3.5" />
@@ -3176,7 +3189,7 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                                           {isDiarioLector && !isChecklist && !isRubrica && (
                                             <span
                                               className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-600 text-white flex items-center justify-center border border-white"
-                                              title="Diario Lector (Automático)"
+                                              title="Bitácora de Misiones (Automático)"
                                             >
                                               <BookOpen className="w-2 h-2" />
                                             </span>
@@ -3305,8 +3318,8 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
                                                   setDesktopSlotOpen(null);
                                                   handleAbrirAnalizadorManuscrito(alumno.id, evIndex);
                                                 }}
-                                                title="Analizar texto manuscrito con foto"
-                                                aria-label="Analizar texto manuscrito con foto"
+                                                title="Analizar cuaderno o resolución manuscrita con foto"
+                                                aria-label="Analizar cuaderno o resolución manuscrita con foto"
                                                 className="w-full min-h-[32px] px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center cursor-pointer"
                                               >
                                                 <Camera className="w-4 h-4 shrink-0" />

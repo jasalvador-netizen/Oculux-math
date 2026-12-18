@@ -32,6 +32,7 @@ import { GRADE_6_I18N } from './i18n/grade6I18n';
 
 export * from './types';
 export * from './templates';
+export * from './gimnasioCatalog';
 
 export const CURSOS_PRIMARIA: CursoPrimaria[] = [
   '1º Primaria',

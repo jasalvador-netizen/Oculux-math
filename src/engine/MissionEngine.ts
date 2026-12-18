@@ -25,18 +25,70 @@ import {
 } from './AdaptiveGradingEngine';
 
 export type CpaScaffoldSpec =
-  | { kind: 'numeracion'; numero: number; label?: string }
-  | { kind: 'recta_salto'; inicio: number; salto: number; op: 'suma' | 'resta'; ajuste?: number }
-  | { kind: 'fraccion'; numerador: number; denominador: number }
-  | { kind: 'reloj'; hora: number; minuto: number; textoHora?: string }
-  | { kind: 'medida_equivalencia'; valIzq: string; valDer: string; etiqueta: string }
-  | { kind: 'geometria_grid'; base: number; altura: number; unidad: string }
+  | { kind: 'numeracion'; numero: number; label?: string; concealBreakdown?: boolean }
+  | {
+      kind: 'recta_salto';
+      inicio: number;
+      salto: number;
+      op: 'suma' | 'resta';
+      ajuste?: number;
+      ocultar?: 'fin' | 'salto' | 'inicio';
+      etiquetaInicio?: string;
+      etiquetaSalto?: string;
+      etiquetaFin?: string;
+    }
+  | {
+      kind: 'fraccion';
+      numerador: number;
+      denominador: number;
+      ocultarEtiquetas?: boolean;
+      etiqueta?: string;
+    }
+  | {
+      kind: 'reloj';
+      hora: number;
+      minuto: number;
+      textoHora?: string;
+      ocultarManecillas?: boolean;
+      etiquetaPista?: string;
+    }
+  | {
+      kind: 'medida_equivalencia';
+      valIzq: string;
+      valDer: string;
+      etiqueta: string;
+      ocultarIzq?: boolean;
+    }
+  | {
+      kind: 'geometria_grid';
+      base: number;
+      altura: number;
+      unidad: string;
+      figura?: 'rectangulo' | 'triangulo' | 'prisma';
+      fondo?: number;
+      esPerimetro?: boolean;
+    }
+  | {
+      kind: 'cuadricula_100';
+      cantidad: number;
+      modo?: 'entero' | 'decimal' | 'porcentaje' | 'complemento';
+      etiqueta?: string;
+    }
+  | {
+      kind: 'tangram';
+      formaTipo: 'triangulo_grande' | 'triangulo_mediano' | 'triangulo_pequeno' | 'cuadrado' | 'romboide';
+      formaNombre: string;
+      formaColor?: string;
+      rotacionInicial: number;
+      rotacionObjetivo: number;
+      hideDegrees?: boolean;
+    }
   | {
       kind: 'ideal_diagram';
       esquema: EsquemaVisualTipo;
       etiquetas: { total?: string; parteA?: string; parteB?: string; salto?: string; gruposCount?: number };
     }
-  | { kind: 'flash_patron'; resumen: string };
+  | { kind: 'flash_patron'; resumen: string; pista?: string };
 
 export interface GeneratedChallenge<T = unknown> {
   instanceId: string;

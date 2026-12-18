@@ -1,9 +1,9 @@
 import {
-  ALL_SHUT_BOX_OPS,
   SHUT_THE_BOX_TILES,
   formatShutBoxMoveText,
   getShutTheBoxValidMoves,
   type ShutBoxArithmeticOp,
+  type ShutBoxOp,
 } from '../shutTheBoxRules';
 import type { MecanicaSalonJuegos, SalonMision, ScaffoldingLevel } from '../../data/math/types';
 import type {
@@ -104,13 +104,27 @@ function buildSalonChallenge(
   };
 }
 
-function genShutTheBox(_mision: SalonMision, salt: number, level: ScaffoldingLevel = 2): GeneratedChallenge<SalonChallengePayload> {
+function genShutTheBox(mision: SalonMision, salt: number, level: ScaffoldingLevel = 2): GeneratedChallenge<SalonChallengePayload> {
   const loc = getActiveLocale();
   const maxFicha = 9;
-  const ops: ShutBoxArithmeticOp[] = ['+', '-', '×', '÷'];
-  const d1 = level === 1 ? randInt(1, 5) : randInt(1, 6);
-  const d2 = level === 1 ? randInt(1, 4) : randInt(1, 6);
+  const rawOps: ShutBoxArithmeticOp[] =
+    mision.curso === '2º Primaria' && mision.numero < 10
+      ? ['+', '-']
+      : mision.shutTheBox?.permitirOperaciones && mision.shutTheBox.permitirOperaciones.length > 0
+      ? mision.shutTheBox.permitirOperaciones
+      : ['+', '-', '×', '÷'];
+  const ops: ShutBoxArithmeticOp[] = rawOps;
+  const allowedMovesOps: ShutBoxOp[] = ['nada', ...ops];
   const allTiles = [...SHUT_THE_BOX_TILES];
+
+  let d1 = level === 1 ? randInt(1, 5) : randInt(1, 6);
+  let d2 = level === 1 ? randInt(1, 4) : randInt(1, 6);
+  for (let tries = 0; tries < 20; tries += 1) {
+    if (getShutTheBoxValidMoves([d1, d2], allTiles, allowedMovesOps).length > 0) break;
+    d1 = level === 1 ? randInt(1, 5) : randInt(1, 6);
+    d2 = level === 1 ? randInt(1, 4) : randInt(1, 6);
+  }
+
   const dropCount = level === 1 ? 0 : level === 3 ? (salt % 2) + 3 : salt % 3;
   const dropped = new Set<number>();
 
@@ -119,18 +133,21 @@ function genShutTheBox(_mision: SalonMision, salt: number, level: ScaffoldingLev
     const nextDropped = new Set(dropped);
     nextDropped.add(candidate);
     const nextOpen = allTiles.filter((t) => !nextDropped.has(t));
-    if (getShutTheBoxValidMoves([d1, d2], nextOpen, ALL_SHUT_BOX_OPS).length > 0) {
+    if (getShutTheBoxValidMoves([d1, d2], nextOpen, allowedMovesOps).length > 0) {
       dropped.add(candidate);
     }
   }
   const fichas = allTiles.filter((t) => !dropped.has(t));
-  const validMoves = getShutTheBoxValidMoves([d1, d2], fichas, ALL_SHUT_BOX_OPS);
-  const preferredOrder: ('÷' | '×' | '-' | '+' | 'nada')[] =
+  const validMoves = getShutTheBoxValidMoves([d1, d2], fichas, allowedMovesOps);
+  const basePreferredOrder: ('÷' | '×' | '-' | '+' | 'nada')[] =
     level === 1 ? ['+', 'nada', '-', '×', '÷'] : ['÷', '×', '-', '+', 'nada'];
+  const preferredOrder = basePreferredOrder.filter((op) => allowedMovesOps.includes(op));
   const sortedMoves = [...validMoves].sort(
     (a, b) => preferredOrder.indexOf(a.op) - preferredOrder.indexOf(b.op)
   );
   const ejemplo = sortedMoves.length > 0 ? formatShutBoxMoveText(sortedMoves[0], loc) : `${d1} + ${d2}`;
+  const hasMultDiv = ops.includes('×') || ops.includes('÷');
+  const opsCompact = ops.map((op) => (op === '-' ? '−' : op)).join(', ');
 
   const tituloReto =
     level === 1
@@ -138,7 +155,7 @@ function genShutTheBox(_mision: SalonMision, salt: number, level: ScaffoldingLev
           { es: 'Tirada Guiada de Dados', eu: 'Dado-jaurtiketa Gidatua', ca: 'Tirada Guiada de Daus', gl: 'Tirada Guiada de Dados' },
           loc
         )
-      : level === 3
+      : level === 3 && hasMultDiv
       ? pickL(
           { es: 'Tirada Táctica Multioperación', eu: 'Eragiketa Anitzeko Jaurtiketa Taktikoa', ca: 'Tirada Tàctica Multioperació', gl: 'Tirada Táctica Multioperación' },
           loc
@@ -148,22 +165,27 @@ function genShutTheBox(_mision: SalonMision, salt: number, level: ScaffoldingLev
           loc
         );
 
+  const opsDescEs = hasMultDiv ? 'suma (+), resta (−), multiplicación (×), división (÷)' : 'suma (+), resta (−)';
+  const opsDescEu = hasMultDiv ? 'batuketa (+), kenketa (−), biderketa (×), zatiketa (÷)' : 'batuketa (+), kenketa (−)';
+  const opsDescCa = hasMultDiv ? 'suma (+), resta (−), multiplicació (×), divisió (÷)' : 'suma (+), resta (−)';
+  const opsDescGl = hasMultDiv ? 'suma (+), resta (−), multiplicación (×), división (÷)' : 'suma (+), resta (−)';
+
   const enunciado = pickL(
     {
-      es: `Dados: [${d1}] y [${d2}]. Manipula los dados con suma (+), resta (−), multiplicación (×), división (÷) o sin operar (los 2 dados) para cerrar ficha(s) del 1 al 9.`,
-      eu: `Dadoak: [${d1}] eta [${d2}]. Manipulatu dadoak batuketa (+), kenketa (−), biderketa (×), zatiketa (÷) edo eragiketarik gabe (2 dadoak) erabiliz 1etik 9ra fitxak ixteko.`,
-      ca: `Daus: [${d1}] i [${d2}]. Manipula els daus amb suma (+), resta (−), multiplicació (×), divisió (÷) o sense operar (tots 2 daus) per tancar fitxes de l’1 al 9.`,
-      gl: `Dados: [${d1}] e [${d2}]. Manipula os dados con suma (+), resta (−), multiplicación (×), división (÷) ou sen operar (os 2 dados) para pechar fichas do 1 ao 9.`,
+      es: `Dados: [${d1}] y [${d2}]. Manipula los dados con ${opsDescEs} o sin operar (los 2 dados) para cerrar ficha(s) del 1 al 9.`,
+      eu: `Dadoak: [${d1}] eta [${d2}]. Manipulatu dadoak ${opsDescEu} edo eragiketarik gabe (2 dadoak) erabiliz 1etik 9ra fitxak ixteko.`,
+      ca: `Daus: [${d1}] i [${d2}]. Manipula els daus amb ${opsDescCa} o sense operar (tots 2 daus) per tancar fitxes de l’1 al 9.`,
+      gl: `Dados: [${d1}] e [${d2}]. Manipula os dados con ${opsDescGl} ou sen operar (os 2 dados) para pechar fichas do 1 ao 9.`,
     },
     loc
   );
 
   const explicacion = pickL(
     {
-      es: `Con los dados ${d1} y ${d2}, una jugada válida es ${ejemplo} (también valen las demás operaciones +, −, ×, ÷ exactas o cerrar los dos dados si están abiertos).`,
-      eu: `${d1} eta ${d2} dadoekin, jokaldi baliozko bat ${ejemplo} da (+, −, ×, ÷ zehatzak edo bi dadoak irekita badaude biak ixtea ere balio dute).`,
-      ca: `Amb els daus ${d1} i ${d2}, una jugada vàlida és ${ejemplo} (també serveixen les altres operacions +, −, ×, ÷ exactes o tancar els dos daus si són oberts).`,
-      gl: `Cos dados ${d1} e ${d2}, unha xogada válida é ${ejemplo} (tamén valen as outras operacións +, −, ×, ÷ exactas ou pechar os dous dados se están abertos).`,
+      es: `Con los dados ${d1} y ${d2}, una jugada válida es ${ejemplo} (también valen las demás operaciones ${opsCompact} exactas o cerrar los dos dados si están abiertos).`,
+      eu: `${d1} eta ${d2} dadoekin, jokaldi baliozko bat ${ejemplo} da (${opsCompact} zehatzak edo bi dadoak irekita badaude biak ixtea ere balio dute).`,
+      ca: `Amb els daus ${d1} i ${d2}, una jugada vàlida és ${ejemplo} (també serveixen les altres operacions ${opsCompact} exactes o tancar els dos daus si són oberts).`,
+      gl: `Cos dados ${d1} e ${d2}, unha xogada válida é ${ejemplo} (tamén valen as outras operacións ${opsCompact} exactas ou pechar os dous dados se están abertos).`,
     },
     loc
   );
@@ -187,7 +209,19 @@ function genShutTheBox(_mision: SalonMision, salt: number, level: ScaffoldingLev
     },
     'canjes',
     explicacion,
-    { kind: 'flash_patron', resumen: `${diceWord} [${d1}, ${d2}] → ${ejemplo}` },
+    {
+      kind: 'flash_patron',
+      resumen: `${diceWord} [${d1}, ${d2}] → ${ejemplo}`,
+      pista: pickL(
+        {
+          es: `Combina [${d1}] y [${d2}] (${opsCompact}) o úsalos por separado en las fichas (1–9).`,
+          eu: `Konbinatu [${d1}] eta [${d2}] (${opsCompact}) edo erabili aparte fitxetan (1–9).`,
+          ca: `Combina [${d1}] i [${d2}] (${opsCompact}) o usa’ls per separat a les fitxes (1–9).`,
+          gl: `Combina [${d1}] e [${d2}] (${opsCompact}) ou úsaos por separado nas fichas (1–9).`,
+        },
+        loc
+      ),
+    },
     level
   );
 }
@@ -322,7 +356,16 @@ function genEl99(mision: SalonMision, salt: number, level: ScaffoldingLevel = 2)
     },
     'canjes',
     explicacion,
-    { kind: 'recta_salto', inicio: Math.round(pozo), salto: safeVal, op: 'suma' },
+    {
+      kind: 'recta_salto',
+      inicio: Number(pozo.toFixed(1)),
+      salto: Math.max(0, Number(margen.toFixed(1))),
+      op: 'suma',
+      ocultar: 'salto',
+      etiquetaInicio: Number.isInteger(pozo) ? `${pozo}` : formatEsDecimal(pozo, 1),
+      etiquetaSalto: `+ ? ≤ ${Number.isInteger(margen) ? margen : formatEsDecimal(margen, 1)}`,
+      etiquetaFin: Number.isInteger(meta) ? `${meta}` : formatEsDecimal(meta, 1),
+    },
     level
   );
 }
@@ -417,6 +460,15 @@ function genSudokuOrMagicCell(mision: SalonMision, salt: number): GeneratedChall
           },
           loc
         ),
+        pista: pickL(
+          {
+            es: `La línea completa suma ${sumaObjetivo}: resta a ${sumaObjetivo} los números ya visibles.`,
+            eu: `Lerro osoak ${sumaObjetivo} batzen du: kendu ${sumaObjetivo}ri ageri diren zenbakiak.`,
+            ca: `La línia completa suma ${sumaObjetivo}: resta a ${sumaObjetivo} els nombres visibles.`,
+            gl: `A liña completa suma ${sumaObjetivo}: réstalle a ${sumaObjetivo} os números visibles.`,
+          },
+          loc
+        ),
       }
     );
   }
@@ -498,6 +550,15 @@ function genSudokuOrMagicCell(mision: SalonMision, salt: number): GeneratedChall
         },
         loc
       ),
+      pista: pickL(
+        {
+          es: `Tacha del 1 al ${n} los números que ya aparecen en la fila ${tr + 1} y columna ${tc + 1}.`,
+          eu: `Baztertu 1etik ${n}ra ${tr + 1}. errenkadan eta ${tc + 1}. zutabean dauden zenbakiak.`,
+          ca: `Ratlla de l’1 al ${n} els nombres que ja surten a la fila ${tr + 1} i columna ${tc + 1}.`,
+          gl: `Risca do 1 ao ${n} os números que xa aparecen na fila ${tr + 1} e columna ${tc + 1}.`,
+        },
+        loc
+      ),
     }
   );
 }
@@ -511,7 +572,7 @@ function genTangramChallenge(mision: SalonMision, salt: number): GeneratedChalle
     mision.curso === '4º Primaria';
   const allPiezas = mision.tangram?.piezas || [];
   const visualPiezas = allPiezas.filter((piece) => piece.forma !== 'cuadrado');
-  const poolPiezas = isVisualOnlyCycle && visualPiezas.length > 0 ? visualPiezas : allPiezas;
+  const poolPiezas = visualPiezas.length > 0 ? visualPiezas : allPiezas;
   const p = poolPiezas[(salt + randInt(0, Math.max(0, poolPiezas.length - 1))) % Math.max(1, poolPiezas.length)] || {
     id: 'p1',
     forma: 'triangulo_grande' as const,
@@ -612,22 +673,38 @@ function genTangramChallenge(mision: SalonMision, salt: number): GeneratedChalle
       },
       'estimacion',
       exp,
-      { kind: 'geometria_grid', base: 4, altura: 4, unidad: 'u' }
+      {
+        kind: 'tangram',
+        formaTipo: p.forma,
+        formaNombre,
+        formaColor: p.color,
+        rotacionInicial: startRot,
+        rotacionObjetivo: baseRot,
+        hideDegrees: true,
+      }
     );
   }
 
-  const baseRot = [0, 45, 90, 135, 180, 225, 270, 315][(salt + p.targetRot) % 8];
-  const step = pickOne([45, 90, 135, 180]);
+  const baseRot = (
+    p.forma === 'romboide' ? [0, 45, 90, 135] : [0, 45, 90, 135, 180, 225, 270, 315]
+  )[(salt + Math.round((p.targetRot || 0) / 45)) % (p.forma === 'romboide' ? 4 : 8)];
+  const stepCandidates = p.forma === 'romboide' ? [45, 90, 135] : [45, 90, 135, 180, 225, 270];
+  const step = pickOne(stepCandidates);
   const startRot = (baseRot - step + 360) % 360;
-  const d1 = ((step + 45) % 315) || 90;
-  const d2 = ((step + 90) % 315) || 180;
+  const wrongSteps = shuffleArray(
+    [45, 90, 135, 180, 225, 270, 315].filter((d) =>
+      p.forma === 'romboide' ? d % 180 !== step % 180 : d !== step
+    )
+  );
+  const d1 = wrongSteps[0] ?? 90;
+  const d2 = wrongSteps[1] ?? 135;
 
   const correctRot = pickL(
     {
-      es: `Girar +${step}° (hasta ${baseRot}°)`,
-      eu: `+${step}° biratu (${baseRot}°-raino)`,
-      ca: `Girar +${step}° (fins a ${baseRot}°)`,
-      gl: `Xirar +${step}° (ata ${baseRot}°)`,
+      es: `Girar +${step}°`,
+      eu: `+${step}° biratu`,
+      ca: `Girar +${step}°`,
+      gl: `Xirar +${step}°`,
     },
     loc
   );
@@ -700,13 +777,22 @@ function genTangramChallenge(mision: SalonMision, salt: number): GeneratedChalle
         formaTipo: p.forma,
         formaColor: p.color,
         rotacionObjetivo: baseRot,
+        rotacionInicial: startRot,
         opciones,
         correctaIndex,
       },
     },
     'estimacion',
     exp,
-    { kind: 'geometria_grid', base: 4, altura: 4, unidad: 'u' }
+    {
+      kind: 'tangram',
+      formaTipo: p.forma,
+      formaNombre,
+      formaColor: p.color,
+      rotacionInicial: startRot,
+      rotacionObjetivo: baseRot,
+      hideDegrees: false,
+    }
   );
 }
 
@@ -797,7 +883,30 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
       },
       'valor_posicional',
       exp,
-      { kind: 'flash_patron', resumen: `${formatted.join(' < ')}` }
+      {
+        kind: 'flash_patron',
+        resumen: `${formatted.join(' < ')}`,
+        pista:
+          askMode === 'menor'
+            ? pickL(
+                {
+                  es: 'Compara de izquierda a derecha: el valor menor va primero en la recta.',
+                  eu: 'Konparatu ezkerretik eskuinera: balio txikiena doa lehena zuzenean.',
+                  ca: 'Compara d’esquerra a dreta: el valor menor va primer a la recta.',
+                  gl: 'Compara de esquerda a dereita: o valor menor vai primeiro na recta.',
+                },
+                loc
+              )
+            : pickL(
+                {
+                  es: 'Compara los órdenes mayores primero: el mayor queda más a la derecha.',
+                  eu: 'Konparatu maila handienak lehenik: handiena eskuinean geratzen da.',
+                  ca: 'Compara els ordres majors primer: el major queda més a la dreta.',
+                  gl: 'Compara as ordes maiores primeiro: o maior queda máis á dereita.',
+                },
+                loc
+              ),
+      }
     );
   }
 
@@ -914,6 +1023,15 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
           },
           loc
         ),
+        pista: pickL(
+          {
+            es: `Comprueba si 24 ÷ ${item.n} y 36 ÷ ${item.n} dan resto 0.`,
+            eu: `Egiaztatu 24 ÷ ${item.n} eta 36 ÷ ${item.n} zatiketek 0 hondarra duten.`,
+            ca: `Comprova si 24 ÷ ${item.n} i 36 ÷ ${item.n} donen residu 0.`,
+            gl: `Comproba se 24 ÷ ${item.n} e 36 ÷ ${item.n} dan resto 0.`,
+          },
+          loc
+        ),
       }
     );
   }
@@ -1023,6 +1141,15 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
           },
           loc
         ),
+        pista: pickL(
+          {
+            es: 'Cuenta los vértices marcados y observa si sus lados opuestos son paralelos.',
+            eu: 'Zenbatu markatutako erpinak eta behatu aurkako aldeak paraleloak diren.',
+            ca: 'Compta els vèrtexs marcats i observa si els costats oposats són paral·lels.',
+            gl: 'Conta os vértices marcados e observa se os lados opostos son paralelos.',
+          },
+          loc
+        ),
       }
     );
   }
@@ -1118,6 +1245,15 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
           },
           loc
         ),
+        pista: pickL(
+          {
+            es: 'Comprueba la última cifra y si el número es par para saber todas las tablas donde encaja.',
+            eu: 'Begiratu azken zifra eta ea bikoitia den sartzen den taula guztiak jakiteko.',
+            ca: 'Comprova l’última xifra i si el nombre és parell per saber totes les taules on encaixa.',
+            gl: 'Comproba a última cifra e se o número é par para saber todas as táboas onde encaixa.',
+          },
+          loc
+        ),
       }
     );
   }
@@ -1184,6 +1320,25 @@ function genClassifyChallenge(mision: SalonMision, salt: number): GeneratedChall
     {
       kind: 'flash_patron',
       resumen: isGeometryMission
+        ? pickL(
+            {
+              es: 'Observa bien los bordes y cuenta los puntos marcados en cada vértice.',
+              eu: 'Behatu ondo ertzak eta zenbatu erpin bakoitzeko puntuak.',
+              ca: 'Observa bé les vores i compta els punts marcats a cada vèrtex.',
+              gl: 'Observa ben os bordos e conta os puntos marcados en cada vértice.',
+            },
+            loc
+          )
+        : pickL(
+            {
+              es: 'Fíjate en la propiedad que describe cada caja antes de soltar la ficha.',
+              eu: 'Begiratu kutxa bakoitzak deskribatzen duen propietateari fitxa askatu aurretik.',
+              ca: 'Fixa’t en la propietat que descriu cada caixa abans de deixar anar la fitxa.',
+              gl: 'Fíxate na propiedade que describe cada caixa antes de soltar a ficha.',
+            },
+            loc
+          ),
+      pista: isGeometryMission
         ? pickL(
             {
               es: 'Observa bien los bordes y cuenta los puntos marcados en cada vértice.',

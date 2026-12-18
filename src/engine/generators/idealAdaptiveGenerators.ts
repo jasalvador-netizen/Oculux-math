@@ -35,6 +35,7 @@ export function makeThematicAdaptiveLevel1(
   const res = resolveMissionTheme(mision);
   const { locale, c, tierIdx, intruso } = res;
   const g = getGradeNumber(mision.curso);
+  const allowMultDiv = g >= 3 || (g === 2 && mision.numero >= 10);
   const base = { ...baseThemeFields(mision, res), dibujoEscenaId: undefined, dibujoParams: undefined };
   const [nombre] = pickNames(locale);
 
@@ -125,8 +126,8 @@ export function makeThematicAdaptiveLevel1(
           locale
         ),
     estructuraOpciones: isSum
-      ? [`${safeBig} + ${small}`, `${safeBig} − ${small}`, `${safeBig} × 2`]
-      : [`${safeBig} − ${small}`, `${safeBig} + ${small}`, `${safeBig} ÷ 2`],
+      ? [`${safeBig} + ${small}`, `${safeBig} − ${small}`, allowMultDiv ? `${safeBig} × 2` : `${safeBig} + ${safeBig}`]
+      : [`${safeBig} − ${small}`, `${safeBig} + ${small}`, allowMultDiv ? `${safeBig} ÷ 2` : `${safeBig} − ${small + stepUnit}`],
     estructuraCorrectaIndex: 0,
     esquemaCorrecto: 'barras_parte_todo',
     esquemaEtiquetas: isSum
@@ -180,14 +181,15 @@ export function makeThematicAdaptiveLevel3(
   const res = resolveMissionTheme(mision);
   const { locale, c, tierIdx, intruso, intruso2 } = res;
   const g = getGradeNumber(mision.curso);
+  const allowMultDiv = g >= 3 || (g === 2 && mision.numero >= 10);
   const base = { ...baseThemeFields(mision, res), dibujoEscenaId: undefined, dibujoParams: undefined };
   const [nombre] = pickNames(locale);
 
-  // Calibra reto inverso (total − extra) ÷ grupos (en 1.º suma/resta inversa de 2 pasos)
-  if (g === 1) {
-    const a = randInt(4, 8 + tierIdx * 2);
-    const b = randInt(3, 7 + tierIdx * 2);
-    const extra = randInt(3, 6 + tierIdx);
+  // Calibra reto inverso (total − extra) ÷ grupos (en 1.º y 2.º M1–M9 suma/resta inversa de 2 pasos)
+  if (!allowMultDiv) {
+    const a = g === 2 ? randInt(12, 34 + tierIdx * 6) : randInt(4, 8 + tierIdx * 2);
+    const b = g === 2 ? randInt(10, 28 + tierIdx * 5) : randInt(3, 7 + tierIdx * 2);
+    const extra = g === 2 ? randInt(8, 24 + tierIdx * 4) : randInt(3, 6 + tierIdx);
     const total = a + b + extra;
     const p: LaboratorioIdealMision = {
       ...mision,

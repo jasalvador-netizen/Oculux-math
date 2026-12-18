@@ -5074,7 +5074,7 @@ Devuelve un JSON con:
 app.post('/api/pedagogical-advice', async (req, res) => {
   try {
     const {
-      area = 'Lengua Castellana y Literatura',
+      area = 'Matemáticas',
       curso = '2º Primaria',
       trimestre = 1,
       competenciaCodigo,
@@ -5145,8 +5145,8 @@ app.post('/api/checklist-recommendations', async (req, res) => {
       alumnoNombre = 'Alumno/a',
       curso = '2º Primaria',
       competenciaCodigo = 'CE 4',
-      competenciaNombre = 'Producción escrita y multimodal',
-      evidenciaTitulo = 'Expresión Escrita',
+      competenciaNombre = 'Razonamiento lógico, álgebra temprana y cuaderno matemático',
+      evidenciaTitulo = 'Resolución y Cuaderno CPA',
       items = [],
       notaMedia = 7.5,
       gradoFinal = 'Amarillo',
@@ -5156,16 +5156,16 @@ app.post('/api/checklist-recommendations', async (req, res) => {
       .map((it: any) => `- ${it.criterio}: ${it.grado}`)
       .join('\n');
 
-    const prompt = `Eres un asesor pedagógico de Primaria experto en Evaluación Curricular y evaluación formativa.
+    const prompt = `Eres un asesor pedagógico de Matemáticas en Educación Primaria experto en enfoque CPA (Concreto-Pictórico-Abstracto), metodología IDEAL y evaluación formativa LOMLOE.
 Un docente ha evaluado al alumno anónimo "${sanitizeAliasForAI(alumnoNombre)}" (${curso}) en la evidencia "${evidenciaTitulo}" de la competencia "${competenciaCodigo}: ${competenciaNombre}".
 Resultado global: Grado ${gradoFinal} (${notaMedia} / 10).
 Detalle de criterios de la checklist evaluados:
 ${itemsSummary}
 
 Genera:
-1. "observacion": Una síntesis cualitativa breve (2-3 oraciones) para el cuaderno del maestro destacando fortalezas y el punto exacto a intervenir.
+1. "observacion": Una síntesis cualitativa breve (2-3 oraciones) para el cuaderno del maestro destacando fortalezas matemáticas y el punto exacto a intervenir.
 2. "recomendaciones": 2 retos concretos y estimulantes redactados en lenguaje amigable para el niño.
-3. "pautasAula": 2 pautas didácticas prácticas de andamiaje DUA para trabajar en clase.
+3. "pautasAula": 2 pautas didácticas prácticas de andamiaje DUA y modelado CPA para trabajar en clase.
 
 Devuelve ÚNICAMENTE un JSON con esas 3 claves.`;
 
@@ -5185,20 +5185,20 @@ Devuelve ÚNICAMENTE un JSON con esas 3 claves.`;
 
     return res.json({
       success: true,
-      observacion: `${alumnoNombre} muestra una evolución favorable en ${evidenciaTitulo} con un grado de adquisición ${gradoFinal}. Se recomienda focalizar la próxima sesión en la autorrevisión de borradores antes de la entrega final.`,
+      observacion: `${alumnoNombre} muestra una evolución favorable en ${evidenciaTitulo} con un grado de adquisición ${gradoFinal}. Se recomienda focalizar la próxima sesión en representar los datos con modelo de barras antes de operar y comprobar la coherencia del resultado.`,
       recomendaciones: [
-        'Revisa tu texto con la técnica del semáforo: mayúsculas en verde y puntos en rojo.',
-        'Añade un conector nuevo en cada párrafo para que la historia fluya como un río.',
+        'Dibuja primero los datos del problema en barras o bloques antes de elegir la operación.',
+        'Al terminar un cálculo, haz una estimación rápida mental para comprobar si el número tiene sentido.',
       ],
       pautasAula: [
-        'Facilitar una guía visual plastificada con fórmulas de inicio, nudo y desenlace en su mesa.',
-        'Promover la lectura en voz alta de los textos propios para detectar pausas naturales.',
+        'Facilitar manipulativos base-10 o regletas y una plantilla visual IDEAL plastificada en su mesa.',
+        'Promover la verbalización de pasos en parejas cooperativas explicando el porqué de cada operación.',
       ],
     });
   }
 });
 
-// JSON Schema estricto para Análisis Objetivo de Texto Manuscrito (CE 4 · Expresión Escrita)
+// JSON Schema estricto para Análisis Objetivo de Cuaderno Matemático Manuscrito (CE 4 · Lógica y Cuaderno)
 // La IA extrae exclusivamente evidencias objetivas y transcripción literal; NUNCA asigna nota ni marca nivel ganador.
 const handwrittenTextAnalysisSchema = {
   type: Type.OBJECT,
@@ -5217,21 +5217,21 @@ const handwrittenTextAnalysisSchema = {
     },
     transcripcion_literal: {
       type: Type.STRING,
-      description: 'Transcripción literal carácter a carácter de todas las páginas ordenadas, separadas por el marcador "--- Página X ---", respetando faltas, tildes y segmentación reales, escribiendo [ilegible] si algún fragmento no se distingue.',
+      description: 'Transcripción literal de enunciados, esquemas CPA descritos entre corchetes, operaciones y resultados de todas las páginas ordenadas, separadas por "--- Página X ---", respetando cifras, signos, alineaciones o errores reales, escribiendo [ilegible] si algún fragmento no se distingue.',
     },
     autocorrecciones_detectadas_borrador: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: 'Enmiendas, tachones constructivos o flechas donde el propio alumno detectó un error y lo corrigió. Devolver [] si fase_analizada es "version_final".',
+      description: 'Enmiendas, tachones constructivos, reestimaciones o rectificaciones de cálculo donde el propio alumno detectó un error y lo corrigió. Devolver [] si fase_analizada es "version_final".',
     },
     lista_correcciones_para_limpio: {
       type: Type.ARRAY,
-      description: 'Fallos concretos sin corregir detectados para revisar antes de pasar a limpio (especialmente exhaustivo en borrador).',
+      description: 'Fallos concretos sin corregir detectados para revisar antes de pasar a limpio (cálculo, llevadas, alineación posicional, unidades omitidas o planteamiento).',
       items: {
         type: Type.OBJECT,
         properties: {
-          error_original: { type: Type.STRING, description: 'Fragmento literal tal como aparece escrito.' },
-          tipo_error: { type: Type.STRING, description: 'Categoría breve (ej. Ortografía natural, Segmentación, Mayúscula/Punto, Acentuación, Concordancia).' },
+          error_original: { type: Type.STRING, description: 'Operación, cifra o fragmento literal tal como aparece en el cuaderno.' },
+          tipo_error: { type: Type.STRING, description: 'Categoría breve (ej. Alineación posicional, Llevada/préstamo, Operación errónea, Unidad olvidada, Planteamiento).' },
           pista_mejora: { type: Type.STRING, description: 'Pista pedagógica concreta para que el alumno lo corrija por sí mismo.' },
         },
         required: ['error_original', 'tipo_error', 'pista_mejora'],
@@ -5246,12 +5246,12 @@ const handwrittenTextAnalysisSchema = {
           criterio_id: { type: Type.STRING, description: 'ID o nombre exacto de la fila de la rúbrica del docente.' },
           datos_objetivos_observados: {
             type: Type.STRING,
-            description: 'Resumen factual y cuantitativo de lo hallado en el texto respecto a ese criterio concreto (sin emitir nota ni nivel ganador).',
+            description: 'Resumen factual y cuantitativo de lo hallado en la resolución respecto a ese criterio concreto (sin emitir nota ni nivel ganador).',
           },
           fragmentos_ejemplo: {
             type: Type.ARRAY,
             items: { type: Type.STRING },
-            description: 'De 1 a 3 citas literales del texto del alumno que ilustran el dato observado.',
+            description: 'De 1 a 3 citas o expresiones literales del cuaderno del alumno que ilustran el dato observado.',
           },
         },
         required: ['criterio_id', 'datos_objetivos_observados', 'fragmentos_ejemplo'],
@@ -5259,14 +5259,14 @@ const handwrittenTextAnalysisSchema = {
     },
     evidencias_checklist_cargado: {
       type: Type.ARRAY,
-      description: 'Un objeto por cada ítem del checklist cargado del profesor, describiendo objetivamente si se observa o no en el texto y dónde.',
+      description: 'Un objeto por cada ítem del checklist cargado del profesor, describiendo objetivamente si se observa o no en la resolución y dónde.',
       items: {
         type: Type.OBJECT,
         properties: {
           item_id: { type: Type.STRING, description: 'ID exacto del ítem del checklist del profesor.' },
           evidencia_detectada: {
             type: Type.STRING,
-            description: 'Descripción objetiva de si se observa o no en el texto y ejemplos concretos (sin marcar nota automática).',
+            description: 'Descripción objetiva de si se observa o no en el cuaderno y ejemplos concretos (sin marcar nota automática).',
           },
         },
         required: ['item_id', 'evidencia_detectada'],
@@ -5296,7 +5296,7 @@ const handwrittenTextAnalysisSchema = {
         logros: {
           type: Type.ARRAY,
           items: { type: Type.STRING },
-          description: '2 logros concretos encontrados en su texto.',
+          description: '2 logros concretos encontrados en su resolución matemática.',
         },
         retos_mejora: {
           type: Type.ARRAY,
@@ -5309,12 +5309,12 @@ const handwrittenTextAnalysisSchema = {
     recomendaciones_docente: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: 'Estrategias didácticas prácticas para trabajar en el aula.',
+      description: 'Estrategias didácticas prácticas de enfoque CPA / IDEAL para trabajar en el aula.',
     },
     alertas_observacion_lectoescritura: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: 'Indicadores objetivos observables de posible dificultad (inversiones especulares, omisiones silábicas, macro/micrografía, disociación del renglón). PROHIBIDO emitir diagnósticos clínicos.',
+      description: 'Indicadores objetivos observables de posible dificultad lógico-numérica o visoespacial (inversiones especulares de cifras como 3/E o 6/9, desalineación de columnas U-D-C, confusión de signos +, -, ×, ÷, omisión sistemática de llevadas). PROHIBIDO emitir diagnósticos clínicos.',
     },
   },
   required: [
@@ -5341,45 +5341,45 @@ function buildHandwrittenCalibrationInstruction(
   let tramoRegla = '';
   if (c.includes('1') || c.includes('2')) {
     tramoRegla = `ADAPTACIÓN MADURATIVA — 1.º Y 2.º DE PRIMARIA (6-8 años):
-- Analiza la legibilidad inicial, direccionalidad del trazo, separación entre palabras (hipo/hipersegmentación) y correspondencia fonema-grafema (ortografía natural), sin penalizar ortografía arbitraria compleja ni tildes.`;
+- Analiza trazado e inversión de cifras, colocación en tabla de decenas/unidades, uso de dibujos o modelos pictóricos sencillos, sumas/restas básicas y separación visual entre ejercicios, sin exigir algoritmos complejos.`;
   } else if (c.includes('3') || c.includes('4')) {
     tramoRegla = `ADAPTACIÓN MADURATIVA — 3.º Y 4.º DE PRIMARIA (8-10 años):
-- Analiza consolidación caligráfica, uso de mayúsculas iniciales y tras punto, punto seguido/final, reglas ortográficas básicas frecuentes (r/rr, mp/mb, b/v frecuentes) y construcción de oraciones completas.`;
+- Analiza alineación vertical de unidades/decenas/centenas/millares, manejo de llevadas y préstamos, algoritmos de multiplicación/división inicial, representación con barras o esquemas y presencia explícita de unidades en la respuesta.`;
   } else {
-    tramoRegla = `ADAPTACIÓN MADURATIVA — 5.º Y 6.º DE PRIMARIA (10-12 años) Y SECUNDARIA:
-- Analiza fluidez y limpieza del trazo, acentuación general, puntuación compleja (comas, interrogación, exclamación), conectores textuales, riqueza léxica y coherencia.`;
+    tramoRegla = `ADAPTACIÓN MADURATIVA — 5.º Y 6.º DE PRIMARIA (10-12 años):
+- Analiza estructura ordenada por pasos (Datos - Esquema/Estrategia - Operaciones - Respuesta justificada), manejo de decimales/fracciones/medidas, uso de la coma decimal, coherencia en conversiones y comprobación inversa del resultado.`;
   }
 
   const faseRegla =
     faseEscritura === 'borrador'
-      ? `FASE ACTUAL: "borrador" (Radiografía diagnóstica y revisión):
-- DETECCIÓN EXHAUSTIVA SIN SUAVIZAR: El borrador muestra las dificultades reales antes de ayudas externas. Detecta y lista minuciosamente TODOS los errores sin corregir (ortografía natural y arbitraria según curso, segmentación de palabras, omisiones/inversiones de letras, puntuación y coherencia) dentro de "lista_correcciones_para_limpio" y refléjalos con datos cuantitativos en las evidencias.
+      ? `FASE ACTUAL: "borrador" (Radiografía diagnóstica del proceso matemático):
+- DETECCIÓN EXHAUSTIVA SIN SUAVIZAR: El borrador muestra el razonamiento real. Lista minuciosamente TODOS los fallos sin corregir (errores de cálculo, llevadas olvidadas, desalineación de columnas, confusión de operación, unidades ausentes o pasos incompletos) dentro de "lista_correcciones_para_limpio" y refléjalos con datos cuantitativos en las evidencias.
 - SEPARACIÓN ENTRE ERROR Y AUTORREGULACIÓN: Distingue explícitamente:
   1) Errores sin corregir (van a "lista_correcciones_para_limpio", evidencias y alertas).
-  2) Autocorrecciones del propio alumno (tachones, flechas de inserción o enmiendas donde el estudiante detectó un fallo y lo corrigió por sí mismo). NO penalices visualmente esos tachones como falta de limpieza ni como error ortográfico; regístralos positivamente en "autocorrecciones_detectadas_borrador".
-- En "feedback_alumnado", ofrece refuerzo positivo por lo logrado y una guía clara y accionable de puntos concretos a revisar antes de pasarlo a limpio.`
-      : `FASE ACTUAL: "version_final" (Documento definitivo / Pasado a limpio):
-- Evalúa la entrega final aplicando todos los criterios completos calibrados para ${cursoEscolar}: limpieza, presentación caligráfica, ortografía, puntuación, cohesión y estructura acabada.
+  2) Autocorrecciones del propio alumno (tachones, estimaciones tachadas, rectificaciones de cifras o signos donde el estudiante detectó el fallo y lo enmendó). NO penalices visualmente esas rectificaciones como desorden; regístralas positivamente en "autocorrecciones_detectadas_borrador".
+- En "feedback_alumnado", ofrece refuerzo positivo por su estrategia y una guía clara de verificación antes de pasar a limpio.`
+      : `FASE ACTUAL: "version_final" (Resolución definitiva / Cuaderno pasado a limpio):
+- Evalúa la entrega final aplicando todos los criterios completos calibrados para ${cursoEscolar}: orden espacial, limpieza, alineación posicional, exactitud de cálculo, esquemas CPA/gráficos, unidades y justificación completa.
 - Devuelve "autocorrecciones_detectadas_borrador" como array vacío [].`;
 
-  return `Eres un especialista en Pedagogía de Lengua Castellana, Didáctica de la Expresión Escrita (Currículo oficial · Criterio de Evaluación 4) y Privacidad Educativa (RGPD/LOPDGDD).
-Analizas exclusivamente fotografías anonimizadas de textos manuscritos escolares (una o varias páginas secuenciales de una misma redacción) usando únicamente el curso escolar, la fase del documento y la estructura vacía de la rúbrica y checklist del docente.
+  return `Eres un especialista en Didáctica de las Matemáticas en Educación Primaria (Enfoque CPA, metodología IDEAL y Currículo oficial · Criterio de Evaluación 4: Razonamiento lógico y comunicación en cuaderno) y Privacidad Educativa (RGPD/LOPDGDD).
+Analizas exclusivamente fotografías anonimizadas de cuadernos o fichas manuscritas de Matemáticas (una o varias páginas secuenciales de una resolución o serie de ejercicios) usando únicamente el curso escolar, la fase del documento y la estructura vacía de la rúbrica y checklist del docente.
 
 ${tramoRegla}
 
 ${faseRegla}
 
 REGLAS INQUEBRANTABLES:
-1. FIDELIDAD LITERAL OCR (ANTI-ALUCINACIÓN): En "transcripcion_literal" transcribe carácter a carácter exactamente lo que aparece en el papel sin autocorregir faltas, tildes ni uniones/separaciones indebidas de palabras. Separa cada página exactamente con el marcador "--- Página X ---" (ej. "--- Página 1 ---", "--- Página 2 ---"). Si un tramo está borroso o el lápiz es muy tenue, escribe exactamente [ilegible] en lugar de adivinarlo por contexto. Si varias páginas forman una misma redacción, léelas como unidad continua sin inventar cortes falsos entre hojas.
-2. PROHIBICIÓN DE CALIFICAR: Tienes TERMINANTEMENTE PROHIBIDO asignar puntuación numérica, calcular medias o elegir/seleccionar la casilla ganadora de la rúbrica o del checklist. Limítate a extraer evidencias factuales, conteos y citas literales para que el docente decida y marque manualmente.
-3. PROHIBICIÓN ABSOLUTA DE DIAGNÓSTICOS CLÍNICOS: Nunca afirmes ni sugieras diagnósticos clínicos (PROHIBIDO escribir "tiene dislexia", "presenta disgrafía", "TDAH", etc.). Formula cualquier indicador objetivo observable únicamente como:
-   "Indicador observable compatible con dificultades en [área]; se recomienda seguimiento o consulta con Orientación si persiste".
+1. FIDELIDAD LITERAL OCR (ANTI-ALUCINACIÓN): En "transcripcion_literal" transcribe exactamente las cifras, signos, operaciones, anotaciones y esquemas observados (describiendo brevemente dibujos o modelos de barras entre corchetes) sin corregir errores numéricos ni alinear artificialmente columnas. Separa cada página exactamente con "--- Página X ---". Si algún trazo está borroso o muy tenue, escribe exactamente [ilegible] en lugar de adivinar el resultado.
+2. PROHIBICIÓN DE CALIFICAR: Tienes TERMINANTEMENTE PROHIBIDO asignar puntuación numérica, calcular medias o elegir/seleccionar la casilla ganadora de la rúbrica o del checklist. Limítate a extraer evidencias factuales, conteos y expresiones literales para que el docente decida y marque manualmente.
+3. PROHIBICIÓN ABSOLUTA DE DIAGNÓSTICOS CLÍNICOS: Nunca afirmes ni sugieras diagnósticos clínicos (PROHIBIDO escribir "tiene discalculia", "presenta disgrafía", "TDAH", etc.). Formula cualquier indicador objetivo observable únicamente como:
+   "Indicador observable compatible con dificultades en [área visoespacial/numérica]; se recomienda seguimiento o consulta con Orientación si persiste".
    Si no hay indicadores llamativos, devuelve "alertas_observacion_lectoescritura" como [].
-4. CONFIANZA DE LECTURA: Evalúa honestamente "confianza_lectura" ("alta" | "media" | "baja"). Si la foto está borrosa, muy oscura o gran parte del texto es [ilegible], marca "baja".
+4. CONFIANZA DE LECTURA: Evalúa honestamente "confianza_lectura" ("alta" | "media" | "baja"). Si la foto está borrosa, muy oscura o gran parte de los números son [ilegible], marca "baja".
 5. PRIVACIDAD: Si apareciera algún nombre propio residual en la foto, NO lo reproduzcas en ningún campo de la respuesta.`;
 }
 
-// Endpoint: Análisis multimodal RGPD multipágina para extraer evidencias objetivas (CE 4 · Expresión Escrita)
+// Endpoint: Análisis multimodal RGPD multipágina para extraer evidencias objetivas (CE 4 · Lógica y Cuaderno Matemático)
 app.post('/api/evaluate-handwritten-text', requireStaff, async (req: AuthenticatedRequest, res) => {
   const startTime = Date.now();
   const modelName = 'gemini-4-hydrogen';
@@ -5474,7 +5474,7 @@ app.post('/api/evaluate-handwritten-text', requireStaff, async (req: Authenticat
 
     if (rawPages.length === 0) {
       return res.status(400).json({
-        error: 'Debes adjuntar al menos una página válida y anonimizada del texto manuscrito.',
+        error: 'Debes adjuntar al menos una página válida y anonimizada del cuaderno manuscrito.',
       });
     }
 

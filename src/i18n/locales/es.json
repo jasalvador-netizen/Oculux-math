@@ -119,7 +119,7 @@
   "hub": {
     "welcome": "¡Hola, {name}!",
     "exploreSubtitle": "Elige una isla matemática para entrenar hoy en {course}",
-    "heroTitle": "Aventura Matemática CPA",
+    "heroTitle": "Aventura Matemática",
     "teacherControlsHint": "Vista docente activa: puedes probar cualquier misión, activar la Visión Profe o abrir el Panel de Maestría.",
     "diagnosticBannerTitle": "Brújula Inicial de Matemáticas",
     "diagnosticBannerDesc": "Comprueba tu punto de partida en 6 retos rápidos para ajustar la dificultad de tus misiones.",
@@ -140,7 +140,7 @@
     "modes": {
       "n1Name": "Modo Explorador",
       "n1Short": "N1 · Guiado",
-      "n1Desc": "Apoyo visual CPA automático y pasos guiados.",
+      "n1Desc": "Apoyo visual automático y pasos guiados.",
       "n2Name": "Modo Navegante",
       "n2Short": "N2 · Estándar",
       "n2Desc": "Nivel base del curso con pista visual opcional.",
