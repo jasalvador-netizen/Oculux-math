@@ -123,6 +123,7 @@ export const ALL_MATH_MODULES: ModuloMatematicasId[] = [
 ];
 
 const STUDENT_TO_MATH_MODULE: Partial<Record<ModuloAlumnoId, ModuloMatematicasId>> = {
+  gimnasio: 'gimnasio',
   taquitoscopio: 'flash_numerico',
   estrategias: 'laboratorio_ideal',
   oido_maestro: 'oido_matematico',
@@ -131,6 +132,7 @@ const STUDENT_TO_MATH_MODULE: Partial<Record<ModuloAlumnoId, ModuloMatematicasId
 };
 
 const MATH_TO_STUDENT_MODULE: Record<ModuloMatematicasId, ModuloAlumnoId> = {
+  gimnasio: 'gimnasio',
   salon_juegos: 'eleva',
   flash_numerico: 'taquitoscopio',
   laboratorio_ideal: 'estrategias',
@@ -2746,11 +2748,63 @@ function buildGimnasioWorkbookSections(params: {
               progressiveSub: '4 retos representativos de cada uno de los 8 escalones del curso con apoyo CPA.',
             };
 
+  const renderVerticalWorkspaceHtml = (spec: any): string => {
+    if (spec.kind === 'base_10' && (spec.mode === 'add' || spec.mode === 'sub' || spec.mode === 'cdu_zeros')) {
+      const isAdd = spec.mode === 'add' || spec.mode === 'cdu_zeros';
+      const op = spec.mode === 'sub' ? '−' : '+';
+      const a = spec.a || 0;
+      const b = spec.b || 0;
+      if (b === 0 && spec.mode === 'cdu_zeros') return '';
+      const aStr = String(a);
+      const bStr = String(b);
+      const maxVal = Math.max(a, b);
+      const useHundreds = maxVal >= 100;
+      const cols = useHundreds ? ['C', 'D', 'U'] : ['D', 'U'];
+      
+      return `<div class="gimnasio-vertical-box">
+        <div class="gv-title">Cálculo vertical (coloca y opera):</div>
+        <div class="gv-grid gv-grid-${cols.length}">
+          <div class="gv-row gv-headers">${cols.map(c => `<span>${c}</span>`).join('')}</div>
+          <div class="gv-row gv-carries"><span></span><span></span>${cols.length === 3 ? '<span></span>' : ''}</div>
+          <div class="gv-row gv-op1">
+            ${cols.length === 3 ? `<span>${aStr.length >= 3 ? aStr[0] : ''}</span>` : ''}
+            <span>${aStr.length >= 2 ? aStr[aStr.length - 2] : ''}</span>
+            <span>${aStr[aStr.length - 1] || ''}</span>
+          </div>
+          <div class="gv-row gv-op2">
+            <span class="gv-op-sign">${op}</span>
+            ${cols.length === 3 ? `<span>${bStr.length >= 3 ? bStr[0] : ''}</span>` : ''}
+            <span>${bStr.length >= 2 ? bStr[bStr.length - 2] : ''}</span>
+            <span>${bStr[bStr.length - 1] || ''}</span>
+          </div>
+          <div class="gv-divider"></div>
+          <div class="gv-row gv-result">
+            ${cols.map(() => `<span></span>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    }
+    if (spec.kind === 'division_cdu') {
+      return `<div class="gimnasio-vertical-box">
+        <div class="gv-title">Cajita de división:</div>
+        <div class="gv-cajita">
+          <span class="gv-div-d">${spec.dividend}</span>
+          <span class="gv-div-v"></span>
+          <span class="gv-div-div">${spec.divisor}</span>
+          <span class="gv-div-h"></span>
+        </div>
+      </div>`;
+    }
+    return '';
+  };
+
   const renderChallengeCard = (
     ch: ReturnType<typeof generateGimnasioStepExamples>[number],
     idx: number
   ): string => {
     const svgHtml = buildGimnasioPrintSvg(ch.manipulativeSpec);
+    const verticalWs = renderVerticalWorkspaceHtml(ch.manipulativeSpec);
+    const hasVertical = Boolean(verticalWs);
     return `<article class="exercise-card gimnasio-exercise-card">
       <div class="exercise-head">
         <span class="ex-num" style="background:${accentHex};">${idx + 1}</span>
@@ -2759,11 +2813,11 @@ function buildGimnasioWorkbookSections(params: {
       </div>
       <p class="ex-statement">${esc(ch.prompt)}</p>
       <div class="visual-box gimnasio-visual-box">${svgHtml}</div>
-      ${renderMcqOptionsHtml(ch.options, labels)}
-      <div class="solution-line${cycle === 'ciclo1' ? ' solution-line-c1' : ''}">
+      ${verticalWs}
+      ${hasVertical ? '' : `<div class="solution-line${cycle === 'ciclo1' ? ' solution-line-c1' : ''}">
         <strong>${esc(labels.solutionLabel)}</strong>
         <span class="write-line"></span>
-      </div>
+      </div>`}
     </article>`;
   };
 
@@ -2774,55 +2828,64 @@ function buildGimnasioWorkbookSections(params: {
   if (mode === 'progressive_review') {
     const allSteps = getGimnasioSteps(curso, locale);
     let totalChallenges = 0;
-    const stepSectionsHtml: string[] = [];
+    const pagePairsHtml: string[] = [];
     const indexLines: string[] = [];
     const answerMissionsHtml: string[] = [];
 
-    allSteps.forEach((stepMeta, sIdx) => {
-      const challenges = generateGimnasioStepExamples(curso, stepMeta.escalon, 4, locale);
-      totalChallenges += challenges.length;
-      const startP = cursor;
-      cursor += layoutMode === 'single' ? 1 : sIdx % 2 === 0 ? 1 : 0;
+    for (let i = 0; i < allSteps.length; i += 2) {
+      const stepPair = allSteps.slice(i, i + 2);
+      const pageNum = cursor;
+      cursor += 1;
 
-      indexLines.push(
-        renderIdxLine(`${m0Copy.levelWord} ${stepMeta.escalon}/8: ${stepMeta.titulo}`, startP)
-      );
+      let pairStepsHtml = '';
+      stepPair.forEach((stepMeta) => {
+        const challenges = generateGimnasioStepExamples(curso, stepMeta.escalon, 4, locale);
+        totalChallenges += challenges.length;
 
-      const cardsHtml = challenges.map((ch, i) => renderChallengeCard(ch, i)).join('');
-      stepSectionsHtml.push(`<section class="mission-section gimnasio-step-block">
-        ${renderMissionHeaderHtml({
-          badgeText: `M0 · ${m0Copy.levelWord} ${stepMeta.escalon}/8`,
-          title: stepMeta.titulo,
-          subText: stepMeta.competenciaLomloe,
-          tipLabel: labels.rememberTip,
-          tipText: stepMeta.pistaCpa,
-          accentHex,
-          theme: resolveMissionVisualTheme('maestro_numero', stepMeta.titulo),
-          cycle,
-        })}
-        <div class="wb-cards-grid">${cardsHtml}</div>
-      </section>`);
+        indexLines.push(
+          renderIdxLine(`${m0Copy.levelWord} ${stepMeta.escalon}/8: ${stepMeta.titulo}`, pageNum)
+        );
 
-      const ansItems = challenges
-        .map(
-          (ch) =>
-            `<li><strong>${esc(ch.answerText)}</strong>${ch.explanation ? ` <span class="ak-exp">— ${esc(ch.explanation)}</span>` : ''}</li>`
-        )
-        .join('');
-      answerMissionsHtml.push(`<div class="ak-mission">
-        <div class="ak-mission-title">${esc(m0Copy.levelWord)} ${stepMeta.escalon}/8: ${esc(stepMeta.titulo)}</div>
-        <ol class="ak-list">${ansItems}</ol>
+        const cardsHtml = challenges.map((ch, idx) => renderChallengeCard(ch, idx)).join('');
+        pairStepsHtml += `<section class="mission-section gimnasio-step-block">
+          ${renderMissionHeaderHtml({
+            badgeText: `M0 · ${m0Copy.levelWord} ${stepMeta.escalon}/8`,
+            title: stepMeta.titulo,
+            subText: stepMeta.competenciaLomloe,
+            tipLabel: labels.rememberTip,
+            tipText: stepMeta.pistaCpa,
+            accentHex,
+            theme: resolveMissionVisualTheme('maestro_numero', stepMeta.titulo),
+            cycle,
+          })}
+          <div class="wb-cards-grid">${cardsHtml}</div>
+        </section>`;
+
+        const ansItems = challenges
+          .map(
+            (ch) =>
+              `<li><strong>${esc(ch.answerText)}</strong>${ch.explanation ? ` <span class="ak-exp">— ${esc(ch.explanation)}</span>` : ''}</li>`
+          )
+          .join('');
+        answerMissionsHtml.push(`<div class="ak-mission">
+          <div class="ak-mission-title">${esc(m0Copy.levelWord)} ${stepMeta.escalon}/8: ${esc(stepMeta.titulo)}</div>
+          <ol class="ak-list">${ansItems}</ol>
+        </div>`);
+      });
+
+      pagePairsHtml.push(`<div class="gimnasio-page-pair">
+        ${pairStepsHtml}
       </div>`);
-    });
+    }
 
-    const pagesConsumed = Math.max(4, cursor - params.startPage + (layoutMode === 'single' ? 0 : 1));
+    const pagesConsumed = Math.max(4, cursor - params.startPage);
     const bodyHtml = `<div class="module-block gimnasio-module-block">
       <div class="module-banner" style="border-color:${accentHex};">
         <span class="module-banner-tag" style="color:${accentHex};">${esc(m0Copy.moduleTitle)} · ${esc(cursoLabel)}</span>
         <h2 class="module-banner-title">${esc(m0Copy.progressiveTitle)}</h2>
         <span class="module-banner-desc">${esc(m0Copy.progressiveSub)}</span>
       </div>
-      ${stepSectionsHtml.join('')}
+      ${pagePairsHtml.join('')}
       ${renderMissionFooterHtml(labels)}
     </div>`;
 
@@ -2946,6 +3009,7 @@ function courseFromDigit(digit: string): CursoPrimaria {
 }
 
 const MOD_SHORT_CHAR: Record<ModuloMatematicasId, string> = {
+  gimnasio: 'G',
   flash_numerico: 'F',
   laboratorio_ideal: 'I',
   maestro_numero: 'M',
@@ -2955,6 +3019,7 @@ const MOD_SHORT_CHAR: Record<ModuloMatematicasId, string> = {
 };
 
 const SHORT_CHAR_TO_MOD: Record<string, ModuloMatematicasId> = {
+  G: 'gimnasio',
   F: 'flash_numerico',
   I: 'laboratorio_ideal',
   M: 'maestro_numero',
@@ -3628,6 +3693,7 @@ export function buildWorkbookHtml(config: WorkbookBuildConfig): BuiltWorkbookRes
     const documentTitle = `${labels.brandTitle} — ${labels.adventureTitle} (${config.scope === 'curso_completo' ? cursoLabel : scopeLabel})`;
 
     const estimateMissionPages = (modId: ModuloMatematicasId, count: number): number => {
+      if (modId === 'gimnasio') return Math.max(1, Math.ceil(count / 2));
       if (modId === 'laboratorio_ideal') return Math.max(1, Math.ceil(count / 2));
       if (modId === 'detective_imposibles') return Math.max(1, Math.ceil(count / (layoutMode === 'single' ? 2 : 4)));
       if (modId === 'flash_numerico') return Math.max(1, Math.ceil(count / (layoutMode === 'single' ? 8 : 12)));
@@ -5433,24 +5499,128 @@ export function buildWorkbookHtml(config: WorkbookBuildConfig): BuiltWorkbookRes
       margin-top: auto;
     }
     /* MISIÓN 0: GIMNASIO ADAPTATIVO CPA */
+    .gimnasio-page-pair {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .gimnasio-page-pair:not(:last-child) {
+      break-after: page;
+      page-break-after: always;
+    }
     .gimnasio-step-block {
-      margin-bottom: 8px;
+      margin-bottom: 4px;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .gimnasio-visual-box {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 4px 6px;
+      padding: 2px 4px;
     }
     .gimnasio-visual-box svg {
       max-width: 100%;
       height: auto;
-      max-height: 76px;
+      max-height: 54px;
       display: block;
       margin: 0 auto;
     }
     .gimnasio-exercise-card {
-      gap: 3px;
+      gap: 2px;
+      padding: 3px 6px;
+    }
+    .gimnasio-vertical-box {
+      margin: 1px 0;
+      padding: 2px 4px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 4px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+    .gv-title {
+      font-size: 6pt;
+      font-weight: 700;
+      color: #475569;
+    }
+    .gv-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      font-family: monospace;
+      font-size: 8pt;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .gv-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .gv-headers span, .gv-carries span, .gv-op1 span, .gv-op2 span, .gv-result span {
+      width: 14px;
+      height: 12px;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gv-headers span {
+      font-size: 5.5pt;
+      font-weight: 800;
+      color: #059669;
+    }
+    .gv-carries span {
+      border: 0.5px dashed #94a3b8;
+      border-radius: 2px;
+      height: 9px;
+    }
+    .gv-op2 {
+      position: relative;
+    }
+    .gv-op-sign {
+      position: absolute;
+      left: -12px;
+      font-size: 7.5pt;
+      color: #d97706;
+    }
+    .gv-divider {
+      height: 1px;
+      background: #0f172a;
+      width: 100%;
+      margin: 1px 0;
+    }
+    .gv-result span {
+      border-bottom: 1.5px solid #0f172a;
+    }
+    .gv-cajita {
+      display: inline-flex;
+      align-items: center;
+      position: relative;
+      padding: 2px 8px;
+      font-size: 8.5pt;
+      font-weight: 800;
+      font-family: monospace;
+    }
+    .gv-div-v {
+      width: 1.5px;
+      height: 18px;
+      background: #0f172a;
+      margin: 0 4px;
+    }
+    .gv-div-h {
+      position: absolute;
+      top: 9px;
+      left: 28px;
+      right: 4px;
+      height: 1.5px;
+      background: #0f172a;
     }
 
     /* PLANTILLA ESTRUCTURADA 5 MOMENTOS LABORATORIO IDEAL (2 PROBLEMAS POR CARA A4) */

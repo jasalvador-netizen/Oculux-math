@@ -45,21 +45,18 @@ export function buildGimnasioPrintSvg(spec: GimnasioManipulativeSpec): string {
     }
 
     case 'tabla_100': {
-      const startRow = Math.floor((spec.start - 1) / 10);
-      const minRow = Math.max(0, startRow - 1);
-      const maxRow = Math.min(9, minRow + 2);
       let cells = '';
-      for (let r = minRow; r <= maxRow; r += 1) {
+      for (let r = 0; r < 10; r += 1) {
         for (let c = 0; c < 10; c += 1) {
           const val = r * 10 + c + 1;
-          const x = 4 + c * 22;
-          const y = 4 + (r - minRow) * 18;
+          const x = 4 + c * 18;
+          const y = 4 + r * 14;
           const isStart = val === spec.start;
-          cells += `<rect x="${x}" y="${y}" width="20" height="16" rx="2" class="${isStart ? 'svg-data-fill' : 'svg-illus-paper'}" fill="${isStart ? '#0284c7' : '#ffffff'}" stroke="#64748b" stroke-width="0.9"/>`;
-          cells += `<text x="${x + 10}" y="${y + 11.5}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${isStart ? '#ffffff' : '#0f172a'}">${val}</text>`;
+          cells += `<rect x="${x}" y="${y}" width="16" height="12" rx="1.5" fill="${isStart ? '#0284c7' : '#ffffff'}" stroke="#64748b" stroke-width="0.7"/>`;
+          cells += `<text x="${x + 8}" y="${y + 9}" text-anchor="middle" font-size="7" font-weight="700" fill="${isStart ? '#ffffff' : '#0f172a'}">${val}</text>`;
         }
       }
-      return `<svg viewBox="0 0 226 62" width="226" height="62" xmlns="http://www.w3.org/2000/svg">${cells}</svg>`;
+      return `<svg viewBox="0 0 188 148" width="188" height="148" xmlns="http://www.w3.org/2000/svg">${cells}</svg>`;
     }
 
     case 'base_10': {

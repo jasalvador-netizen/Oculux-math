@@ -1534,7 +1534,7 @@ export default function App() {
     const { compId, evIndex } =
       params.modId === 'laboratorio_ideal'
         ? { compId: 'lengua_ce3', evIndex: 0 }
-        : params.modId === 'salon_juegos'
+        : params.modId === 'salon_juegos' || params.modId === 'gimnasio'
         ? { compId: 'lengua_ce3', evIndex: 1 }
         : params.modId === 'flash_numerico'
         ? { compId: 'lengua_ce6', evIndex: 0 }

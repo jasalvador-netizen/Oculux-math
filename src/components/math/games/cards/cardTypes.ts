@@ -30,6 +30,8 @@ export interface SuitMeta {
   labelEs: string;
   colorHex: string;
   accentBg: string;
+  softBg: string;
+  softBorder: string;
   isRed: boolean;
 }
 
@@ -39,13 +41,17 @@ export const SUIT_META: Record<CardSuit, SuitMeta> = {
     labelEs: 'Oros',
     colorHex: '#D97706',
     accentBg: 'rgba(217, 119, 6, 0.10)',
+    softBg: '#FFFBEB',
+    softBorder: '#FCD34D',
     isRed: true,
   },
   copas: {
     id: 'copas',
     labelEs: 'Copas',
-    colorHex: '#DC2626',
-    accentBg: 'rgba(220, 38, 38, 0.09)',
+    colorHex: '#E11D48',
+    accentBg: 'rgba(225, 29, 72, 0.09)',
+    softBg: '#FFF1F2',
+    softBorder: '#FDA4AF',
     isRed: true,
   },
   espadas: {
@@ -53,41 +59,53 @@ export const SUIT_META: Record<CardSuit, SuitMeta> = {
     labelEs: 'Espadas',
     colorHex: '#1D4ED8',
     accentBg: 'rgba(29, 78, 216, 0.09)',
+    softBg: '#EFF6FF',
+    softBorder: '#93C5FD',
     isRed: false,
   },
   bastos: {
     id: 'bastos',
     labelEs: 'Bastos',
-    colorHex: '#15803D',
-    accentBg: 'rgba(21, 128, 61, 0.09)',
+    colorHex: '#059669',
+    accentBg: 'rgba(5, 150, 105, 0.09)',
+    softBg: '#ECFDF5',
+    softBorder: '#6EE7B7',
     isRed: false,
   },
   corazones: {
     id: 'corazones',
     labelEs: 'Corazones',
-    colorHex: '#DC2626',
-    accentBg: 'rgba(220, 38, 38, 0.09)',
+    colorHex: '#E11D48',
+    accentBg: 'rgba(225, 29, 72, 0.09)',
+    softBg: '#FFF1F2',
+    softBorder: '#FDA4AF',
     isRed: true,
   },
   diamantes: {
     id: 'diamantes',
     labelEs: 'Diamantes',
-    colorHex: '#DC2626',
-    accentBg: 'rgba(220, 38, 38, 0.09)',
+    colorHex: '#E11D48',
+    accentBg: 'rgba(225, 29, 72, 0.09)',
+    softBg: '#FFF1F2',
+    softBorder: '#FDA4AF',
     isRed: true,
   },
   picas: {
     id: 'picas',
     labelEs: 'Picas',
-    colorHex: '#0F172A',
-    accentBg: 'rgba(15, 23, 42, 0.08)',
+    colorHex: '#1E293B',
+    accentBg: 'rgba(30, 41, 59, 0.08)',
+    softBg: '#F1F5F9',
+    softBorder: '#94A3B8',
     isRed: false,
   },
   treboles: {
     id: 'treboles',
     labelEs: 'Tréboles',
-    colorHex: '#0F172A',
-    accentBg: 'rgba(15, 23, 42, 0.08)',
+    colorHex: '#1E293B',
+    accentBg: 'rgba(30, 41, 59, 0.08)',
+    softBg: '#F1F5F9',
+    softBorder: '#94A3B8',
     isRed: false,
   },
 };

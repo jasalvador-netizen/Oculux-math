@@ -10,6 +10,7 @@ export type CursoPrimaria =
   | '6º Primaria';
 
 export type ModuloMatematicasId =
+  | 'gimnasio'
   | 'salon_juegos'
   | 'flash_numerico'
   | 'laboratorio_ideal'

@@ -67,6 +67,8 @@ interface AnswerOutcome {
   isSpiralReview: boolean;
   isCorrect: boolean;
   usedVisual: boolean;
+  phase: GimnasioAndamiajePhase;
+  manipulativo: GimnasioChallenge['manipulativo'];
 }
 
 export const GimnasioView: React.FC<GimnasioViewProps> = ({
@@ -517,6 +519,8 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
           isSpiralReview: currentChallenge.isSpiralReview,
           isCorrect: firstTryCorrect,
           usedVisual,
+          phase: andamiaje,
+          manipulativo: currentChallenge.manipulativo,
         },
       ]);
       return;
@@ -650,6 +654,27 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     const aciertos = outcomes.filter((o) => o.isCorrect).length;
     const abstractHits = outcomes.filter((o) => o.isCorrect && !o.usedVisual && !o.isSpiralReview).length;
     const durationSec = Math.max(5, Math.round((Date.now() - sessionStartRef.current) / 1000));
+    const currentStepMeta = stepsMeta.find((s) => s.escalon === gState.currentStep);
+
+    const nivel1Count = outcomes.filter((o) => o.phase === 'concreto').length;
+    const nivel2Count = outcomes.filter(
+      (o) => o.phase === 'pictorico' || (o.phase === 'abstracto' && o.usedVisual)
+    ).length;
+    const nivel3Count = outcomes.filter((o) => o.phase === 'abstracto' && !o.usedVisual).length;
+    const totalLevels = Math.max(1, nivel1Count + nivel2Count + nivel3Count);
+    const nivel1Pct = Math.round((nivel1Count / totalLevels) * 100);
+    const nivel2Pct = Math.round((nivel2Count / totalLevels) * 100);
+    const nivel3Pct = Math.max(0, 100 - nivel1Pct - nivel2Pct);
+    const hintsUsed = outcomes.filter((o) => o.usedVisual).length;
+    const erroresConceptuales = outcomes
+      .filter((o) => !o.isCorrect)
+      .map((o) =>
+        o.manipulativo === 'base_10' ||
+        o.manipulativo === 'modelo_area' ||
+        o.manipulativo === 'division_cdu'
+          ? ('canjes' as const)
+          : ('valor_posicional' as const)
+      );
 
     const res = recordGimnasioSession({
       alumnoId: currentUser?.id,
@@ -672,6 +697,17 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       concretoStreak,
       pictoricoStreak,
       isDocente,
+      stepTitle: currentStepMeta ? `Misión 0 · ${currentStepMeta.titulo}` : `Misión 0 · Escalón ${gState.currentStep}`,
+      adaptiveBreakdown: {
+        nivel1Count,
+        nivel2Count,
+        nivel3Count,
+        nivel1Pct,
+        nivel2Pct,
+        nivel3Pct,
+        hintsUsed,
+      },
+      erroresConceptuales,
     });
 
     setGState(res.state);
@@ -705,6 +741,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     pendingNextAndamiaje,
     pictoricoStreak,
     resetChallengeWorkspace,
+    stepsMeta,
   ]);
 
   const handleOpenManualVisual = () => {

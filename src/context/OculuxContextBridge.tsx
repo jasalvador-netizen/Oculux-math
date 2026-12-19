@@ -84,6 +84,9 @@ export interface CriterionMetaEntry {
 const META_STORAGE_KEY = 'oculux_gradebook_meta_v1';
 
 const MODULE_ALIAS_MAP: Record<string, ModuloAlumnoId> = {
+  gimnasio: 'gimnasio',
+  mision_0: 'gimnasio',
+  mision0: 'gimnasio',
   eleva: 'eleva',
   salon_juegos: 'eleva',
   salon_de_juegos: 'eleva',

@@ -1261,12 +1261,36 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
       };
     }
 
+    if (modulo === 'Misión 0 · Gimnasio' || modulo === 'Gimnasio') {
+      const criterio =
+        'Dominio progresivo CPA (concreto → pictórico → abstracto), cálculo base y canjes por escalones.';
+      const sessions = studentSessions.filter((s) => s.tipoSesion === 'gimnasio');
+      if (sessions.length > 0) {
+        const last = sessions[0];
+        const parts: string[] = [`${sessions.length} sesión(es)`];
+        if (typeof last.precisionLectura === 'number') {
+          parts.push(`Precisión: ${last.precisionLectura}%`);
+        }
+        return {
+          titulo: 'Automático · Misión 0 Gimnasio',
+          criterio,
+          detalle: `${parts.join(' · ')}. Última: «${last.tituloActividad}».`,
+        };
+      }
+      return {
+        titulo: 'Automático · Misión 0 Gimnasio',
+        criterio,
+        detalle: `Sin sesiones registradas todavía.${notaManualMsg}`,
+      };
+    }
+
     if (modulo === 'Salón de Juegos' || modulo === 'ELEVA') {
       const criterio =
         'Sentido numérico, cálculo mental flexible, estrategias CPA y precisión operativa en misiones.';
       const sessions = studentSessions.filter(
         (s) =>
           s.tipoSesion === 'salon_juegos' ||
+          s.tipoSesion === 'gimnasio' ||
           s.tipoSesion === 'eleva' ||
           s.tipoSesion === 'evaluacion_oral' ||
           s.tipoSesion === 'lectura_adaptativa'
@@ -1281,13 +1305,13 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
           parts.push(`Acierto: ${last.puntuacionComprension}%`);
         }
         return {
-          titulo: 'Automático · Salón de Juegos',
+          titulo: 'Automático · Salón Juegos / Misión 0',
           criterio,
           detalle: `${parts.join(' · ')}. Última: «${last.tituloActividad}».`,
         };
       }
       return {
-        titulo: 'Automático · Salón de Juegos',
+        titulo: 'Automático · Salón Juegos / Misión 0',
         criterio,
         detalle: `Sin sesiones registradas todavía.${notaManualMsg}`,
       };

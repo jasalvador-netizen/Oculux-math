@@ -212,7 +212,7 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
               })}
             </span>
             <span className={`text-xl sm:text-2xl font-black font-mono tabular-nums ${isDarkStage ? 'text-teal-300' : 'text-teal-700'}`}>
-              {totalCompleted} / 72
+              {totalCompleted} / 80
             </span>
           </div>
           <div className="oculux-stage-subcard rounded-2xl p-3">
@@ -225,7 +225,7 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
               })}
             </span>
             <span className={`text-xl sm:text-2xl font-black font-mono tabular-nums ${isDarkStage ? 'text-teal-300' : 'text-teal-700'}`}>
-              {totalStars} / 216
+              {totalStars} / 240
             </span>
           </div>
           <div className="oculux-stage-subcard rounded-2xl p-3">
@@ -474,20 +474,23 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
               <Sparkles className="w-4 h-4 text-teal-400" />
               <span>
                 {pick({
-                  es: 'Mapa de 72 Misiones',
-                  eu: '72 Misioko Mapa',
-                  ca: 'Mapa de 72 Missions',
-                  gl: 'Mapa de 72 Misións',
+                  es: 'Mapa de 80 Misiones',
+                  eu: '80 Misioko Mapa',
+                  ca: 'Mapa de 80 Missions',
+                  gl: 'Mapa de 80 Misións',
                 })}
               </span>
             </h3>
             <span className="text-xs font-mono tabular-nums text-slate-400">
-              {Math.round((totalCompleted / 72) * 100)}% {t('common.completed').toLowerCase()}
+              {Math.round((totalCompleted / 80) * 100)}% {t('common.completed').toLowerCase()}
             </span>
           </div>
 
           <div className="space-y-3 overflow-x-auto touch-pan-x no-scrollbar">
             {modulesMeta.map((mod) => {
+              const isGim = mod.id === 'gimnasio';
+              const maxCount = isGim ? 8 : 12;
+              const prefix = isGim ? 'E' : 'M';
               const completedNums = progress.completedByModule[mod.id] || [];
               return (
                 <div
@@ -497,11 +500,11 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-black text-white">{mod.nombre}</span>
                     <span className="text-xs font-mono font-black text-teal-300 tabular-nums">
-                      {completedNums.length} / 12
+                      {completedNums.length} / {maxCount}
                     </span>
                   </div>
-                  <div className="grid grid-cols-12 gap-1.5">
-                    {Array.from({ length: 12 }).map((_, idx) => {
+                  <div className={`grid gap-1.5 ${isGim ? 'grid-cols-8' : 'grid-cols-12'}`}>
+                    {Array.from({ length: maxCount }).map((_, idx) => {
                       const num = idx + 1;
                       const mKey = `${mod.id}_${num}`;
                       const done = completedNums.includes(num);
@@ -513,8 +516,8 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                           key={num}
                           title={
                             done
-                              ? `${mod.nombre} M${num} · ${stars}★ (${best ?? 100}%)`
-                              : `${mod.nombre} M${num} · ${pick({
+                              ? `${mod.nombre} ${prefix}${num} · ${stars}★ (${best ?? 100}%)`
+                              : `${mod.nombre} ${prefix}${num} · ${pick({
                                   es: 'Pendiente',
                                   eu: 'Egiteko',
                                   ca: 'Pendent',
@@ -528,7 +531,7 @@ export const ReadingDiaryView: React.FC<ReadingDiaryViewProps> = ({
                           }`}
                         >
                           <span className="text-[11px] font-mono font-black tabular-nums">
-                            M{num}
+                            {prefix}{num}
                           </span>
                           <div className="flex items-center gap-0.5">
                             {[1, 2, 3].map((s) => (

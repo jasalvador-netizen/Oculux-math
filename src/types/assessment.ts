@@ -634,6 +634,7 @@ export interface AlertaDificultadDocente {
 }
 
 export type ModuloAlumnoId =
+  | 'gimnasio'
   | 'eleva'
   | 'taquitoscopio'
   | 'estrategias'
@@ -738,6 +739,7 @@ export interface RegistroProgresoAlumno {
   fecha: string;
   fechaHora?: string;
   tipoSesion:
+    | 'gimnasio'
     | 'salon_juegos'
     | 'laboratorio_ideal'
     | 'oido_matematico'

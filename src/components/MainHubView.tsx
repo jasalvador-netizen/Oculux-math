@@ -97,6 +97,7 @@ interface ModuleCardDef {
 }
 
 const MODULE_TO_TAB: Record<ModuloMatematicasId, MainTabType> = {
+  gimnasio: 'gimnasio',
   salon_juegos: 'eleva',
   flash_numerico: 'taquitoscopio',
   laboratorio_ideal: 'estrategias',
@@ -876,81 +877,87 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
         )}
 
         {/* MISIÓN 0: GIMNASIO ADAPTATIVO CPA (Integrado arriba del selector de módulos) */}
-        <div
-          data-stage-cycle={activeCycle}
-          data-stage-light={activeCycle === 3 && !isDarkCycle3 ? 'true' : undefined}
-          className="space-y-2.5"
-        >
-          <ModuleHeader
-            title={pick({
-              es: 'Misión 0 · Gimnasio Adaptativo CPA',
-              eu: '0. Misioa · CPA Gimnasio Egokitua',
-              ca: 'Missió 0 · Gimnàs Adaptatiu CPA',
-              gl: 'Misión 0 · Ximnasio Adaptativo CPA',
-            })}
-            icon={<Dumbbell className="w-5 h-5" />}
-            accent="yellow"
-            completedCount={gimnasioProgress.unlockedStep}
-            totalCount={8}
-            isDarkStage={isDarkCycle3}
-            rightSlot={
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="oculux-stage-subcard rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-black font-mono tabular-nums text-orange-600 dark:text-orange-400">
-                  <Flame className="w-3.5 h-3.5 fill-orange-400 text-orange-500 shrink-0" />
-                  <span>
-                    {gimnasioProgress.streakDays}{' '}
-                    {pick({
-                      es: gimnasioProgress.streakDays === 1 ? 'día' : 'días',
-                      eu: 'egun',
-                      ca: gimnasioProgress.streakDays === 1 ? 'dia' : 'dies',
-                      gl: gimnasioProgress.streakDays === 1 ? 'día' : 'días',
-                    })}
-                  </span>
-                </div>
-                <div className="oculux-stage-subcard rounded-xl px-3 py-1.5 flex items-center gap-2 shrink-0">
-                  <span className="text-xs sm:text-sm font-black font-mono tabular-nums">
-                    {pick({
-                      es: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
-                      eu: `${gimnasioProgress.unlockedStep}. maila / 8`,
-                      ca: `Nivell ${gimnasioProgress.unlockedStep} de 8`,
-                      gl: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
-                    })}
-                  </span>
-                </div>
-              </div>
-            }
-          />
+        {(isGoverned || !isAlumno || allowedSet.has('gimnasio')) && (() => {
+          const gimnasioLocked = isModuleLockedByPolicy('gimnasio');
+          return (
+            <div
+              data-stage-cycle={activeCycle}
+              data-stage-light={activeCycle === 3 && !isDarkCycle3 ? 'true' : undefined}
+              className={`space-y-2.5 ${gimnasioLocked ? 'opacity-60' : ''}`}
+            >
+              <ModuleHeader
+                title={pick({
+                  es: 'Misión 0 · Gimnasio Adaptativo CPA',
+                  eu: '0. Misioa · CPA Gimnasio Egokitua',
+                  ca: 'Missió 0 · Gimnàs Adaptatiu CPA',
+                  gl: 'Misión 0 · Ximnasio Adaptativo CPA',
+                })}
+                icon={<Dumbbell className="w-5 h-5" />}
+                accent="yellow"
+                completedCount={gimnasioProgress.unlockedStep}
+                totalCount={8}
+                isDarkStage={isDarkCycle3}
+                rightSlot={
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="oculux-stage-subcard rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-black font-mono tabular-nums text-orange-600 dark:text-orange-400">
+                      <Flame className="w-3.5 h-3.5 fill-orange-400 text-orange-500 shrink-0" />
+                      <span>
+                        {gimnasioProgress.streakDays}{' '}
+                        {pick({
+                          es: gimnasioProgress.streakDays === 1 ? 'día' : 'días',
+                          eu: 'egun',
+                          ca: gimnasioProgress.streakDays === 1 ? 'dia' : 'dies',
+                          gl: gimnasioProgress.streakDays === 1 ? 'día' : 'días',
+                        })}
+                      </span>
+                    </div>
+                    <div className="oculux-stage-subcard rounded-xl px-3 py-1.5 flex items-center gap-2 shrink-0">
+                      <span className="text-xs sm:text-sm font-black font-mono tabular-nums">
+                        {pick({
+                          es: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
+                          eu: `${gimnasioProgress.unlockedStep}. maila / 8`,
+                          ca: `Nivell ${gimnasioProgress.unlockedStep} de 8`,
+                          gl: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                }
+              />
 
-          <MissionCard
-            badge="M0"
-            title={gimnasioStepMeta.titulo}
-            subtitle={gimnasioStepMeta.subtitulo}
-            topicIcon={
-              <MissionTopicIcon topic={gimnasioStepMeta.topicIcon} isDarkStage={isDarkCycle3} />
-            }
-            stars={0}
-            status={gimnasioProgress.steps[gimnasioProgress.currentStep]?.completed ? 'dominada' : 'en_progreso'}
-            unlocked
-            activeCycle={activeCycle}
-            isDarkStage={isDarkCycle3}
-            accent="yellow"
-            streakDays={gimnasioProgress.streakDays}
-            progressBar={{
-              value: gimnasioProgress.unlockedStep,
-              max: 8,
-              label: pick({
-                es: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
-                eu: `${gimnasioProgress.unlockedStep}. maila / 8`,
-                ca: `Nivell ${gimnasioProgress.unlockedStep} de 8`,
-                gl: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
-              }),
-            }}
-            onClick={() => {
-              gameAudio.playPop();
-              onSelectTab('gimnasio');
-            }}
-          />
-        </div>
+              <MissionCard
+                badge="M0"
+                title={gimnasioStepMeta.titulo}
+                subtitle={gimnasioStepMeta.subtitulo}
+                topicIcon={
+                  <MissionTopicIcon topic={gimnasioStepMeta.topicIcon} isDarkStage={isDarkCycle3} />
+                }
+                stars={0}
+                status={gimnasioProgress.steps[gimnasioProgress.currentStep]?.completed ? 'dominada' : 'en_progreso'}
+                unlocked={!gimnasioLocked}
+                activeCycle={activeCycle}
+                isDarkStage={isDarkCycle3}
+                accent="yellow"
+                streakDays={gimnasioProgress.streakDays}
+                progressBar={{
+                  value: gimnasioProgress.unlockedStep,
+                  max: 8,
+                  label: pick({
+                    es: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
+                    eu: `${gimnasioProgress.unlockedStep}. maila / 8`,
+                    ca: `Nivell ${gimnasioProgress.unlockedStep} de 8`,
+                    gl: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
+                  }),
+                }}
+                onClick={() => {
+                  if (gimnasioLocked) return;
+                  gameAudio.playPop();
+                  onSelectTab('gimnasio');
+                }}
+              />
+            </div>
+          );
+        })()}
 
         {visibleModulosAlumno.length === 0 ? (
           <div className="oculux-cycle-card p-6 text-center">

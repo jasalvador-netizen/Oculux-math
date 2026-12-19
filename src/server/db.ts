@@ -2739,6 +2739,8 @@ class Database {
 
     const canonicalModuleKey = (tipo?: string): string => {
       switch (tipo) {
+        case 'gimnasio':
+          return 'gimnasio';
         case 'eleva':
           return 'eleva';
         case 'oido_matematico':
@@ -2768,6 +2770,7 @@ class Database {
     };
 
     const MODULE_CATALOG: { key: string; nombre: string; criterio: string }[] = [
+      { key: 'gimnasio', nombre: 'Misión 0 · Gimnasio (CPA)', criterio: 'CE.MAT.1 · CE.MAT.2 · CE.MAT.3' },
       { key: 'laboratorio_ideal', nombre: 'Laboratorio IDEAL (Problemas)', criterio: 'CE1 · CE3' },
       { key: 'oido_matematico', nombre: 'Oído Matemático (Dictado)', criterio: 'CE2 (E1)' },
       { key: 'salon_juegos', nombre: 'Salón de Juegos (CPA)', criterio: 'CE3 (E2)' },

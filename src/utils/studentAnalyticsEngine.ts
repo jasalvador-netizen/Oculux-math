@@ -21,6 +21,7 @@ import {
 // ============================================================================
 
 export type ModuloAnaliticaKey =
+  | 'gimnasio'
   | 'eleva'
   | 'estrategias_lectoras'
   | 'comprension_oral'
@@ -205,6 +206,8 @@ export function clasificarModuloSesion(
   tipoSesion?: RegistroProgresoAlumno['tipoSesion'] | string
 ): ModuloAnaliticaKey | null {
   switch (tipoSesion) {
+    case 'gimnasio':
+      return 'gimnasio';
     case 'eleva':
       return 'eleva';
     case 'laboratorio_ideal':
@@ -495,7 +498,9 @@ function calcularVelocidadLectora(
         : 'Oral';
 
     const moduloLabel =
-      mod === 'eleva'
+      mod === 'gimnasio'
+        ? 'Misión 0 · Gimnasio'
+        : mod === 'eleva'
         ? 'Copiloto / Salón'
         : mod === 'estrategias_lectoras'
         ? 'Laboratorio IDEAL'
@@ -644,10 +649,13 @@ function resumirModulo(
 
 const MODULOS_POR_COMPETENCIA: Record<string, { modulos: ModuloAnaliticaKey[]; labels: string[] }> = {
   lengua_ce1: { modulos: ['estrategias_lectoras'], labels: ['Laboratorio IDEAL'] },
-  lengua_ce2: { modulos: ['oido_maestro', 'comprension_oral'], labels: ['Oído Matemático', 'Salón de Juegos'] },
+  lengua_ce2: {
+    modulos: ['oido_maestro', 'comprension_oral', 'gimnasio'],
+    labels: ['Oído Matemático', 'Salón de Juegos', 'Misión 0 · Gimnasio'],
+  },
   lengua_ce3: {
-    modulos: ['estrategias_lectoras', 'comprension_oral', 'eleva'],
-    labels: ['Laboratorio IDEAL', 'Salón de Juegos (CPA)'],
+    modulos: ['estrategias_lectoras', 'comprension_oral', 'gimnasio', 'eleva'],
+    labels: ['Laboratorio IDEAL', 'Salón de Juegos (CPA)', 'Misión 0 · Gimnasio'],
   },
   lengua_ce4: { modulos: [], labels: ['Cuaderno CPA'] },
   lengua_ce5: { modulos: ['subo_nivel', 'eleva'], labels: ['Maestro del Número'] },
@@ -1117,6 +1125,7 @@ export function calcularAnaliticaAlumno(params: {
   const { alumno, progresos, ponderacionesCustom } = params;
   const sesionesAlumno = filtrarProgresoDeAlumno(alumno, progresos);
 
+  const gimnasioSesiones = sesionesAlumno.filter((s) => clasificarModuloSesion(s.tipoSesion) === 'gimnasio');
   const elevaSesiones = sesionesAlumno.filter((s) => clasificarModuloSesion(s.tipoSesion) === 'eleva');
   const estrategiasSesiones = sesionesAlumno.filter(
     (s) => clasificarModuloSesion(s.tipoSesion) === 'estrategias_lectoras'
@@ -1141,6 +1150,12 @@ export function calcularAnaliticaAlumno(params: {
   );
 
   const sesionesPorModulo: Record<ModuloAnaliticaKey, ResumenModuloAlumno> = {
+    gimnasio: resumirModulo(
+      'gimnasio',
+      'Misión 0 · Gimnasio (CPA)',
+      'Retirada progresiva del apoyo visual en 8 escalones (CE1/CE2/CE3)',
+      gimnasioSesiones
+    ),
     eleva: resumirModulo(
       'eleva',
       'Registro Salón / Copiloto',

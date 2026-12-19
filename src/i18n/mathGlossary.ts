@@ -479,6 +479,13 @@ export const MODULE_TEXTS: Record<
   >
 > = {
   es: {
+    gimnasio: {
+      titulo: 'Misión 0 · Gimnasio',
+      shortLabel: 'Misión 0',
+      subtitulo: 'Entrenamiento diario CPA en 8 escalones progresivos',
+      enfoque: 'Cimientos CPA',
+      badge: '8 Escalones',
+    },
     salon_juegos: {
       titulo: 'Salón de Juegos Matemáticos',
       shortLabel: 'Salón Juegos',
@@ -523,6 +530,13 @@ export const MODULE_TEXTS: Record<
     },
   },
   eu: {
+    gimnasio: {
+      titulo: '0. Misioa · Gimnasioa',
+      shortLabel: '0. Misioa',
+      subtitulo: 'Eguneroko CPA entrenamendua 8 maila progresibotan',
+      enfoque: 'CPA oinarriak',
+      badge: '8 Maila',
+    },
     salon_juegos: {
       titulo: 'Matematika Joko Aretoa',
       shortLabel: 'Joko Aretoa',
@@ -567,6 +581,13 @@ export const MODULE_TEXTS: Record<
     },
   },
   ca: {
+    gimnasio: {
+      titulo: 'Missió 0 · Gimnàs',
+      shortLabel: 'Missió 0',
+      subtitulo: 'Entrenament diari CPA en 8 esglaons progressius',
+      enfoque: 'Fonaments CPA',
+      badge: '8 Esglaons',
+    },
     salon_juegos: {
       titulo: 'Saló de Jocs Matemàtics',
       shortLabel: 'Saló Jocs',
@@ -611,6 +632,13 @@ export const MODULE_TEXTS: Record<
     },
   },
   gl: {
+    gimnasio: {
+      titulo: 'Misión 0 · Ximnasio',
+      shortLabel: 'Misión 0',
+      subtitulo: 'Adestramento diario CPA en 8 chanzos progresivos',
+      enfoque: 'Cimentos CPA',
+      badge: '8 Chanzos',
+    },
     salon_juegos: {
       titulo: 'Salón de Xogos Matemáticos',
       shortLabel: 'Salón Xogos',

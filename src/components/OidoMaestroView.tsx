@@ -438,10 +438,10 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
           {session && !session.completed && currentEntry ? (
             <div
               key={currentEntry.challenge.instanceId}
-              className="oculux-challenge-enter flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 items-stretch"
+              className="oculux-challenge-enter flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-3 sm:gap-4 md:items-stretch overflow-y-auto md:overflow-hidden pb-3 md:pb-0"
             >
               {/* ZONA IZQUIERDA: Reproductor + Bloc de Notas Digital + Pista inline */}
-              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
+              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col gap-3 shrink-0 md:shrink md:min-h-0 md:overflow-y-auto">
                 <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-3.5 space-y-2 shrink-0">
                   <div className="flex items-center justify-between gap-2">
                     <div
@@ -547,44 +547,44 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                 </div>
 
                 {/* Bloc de Notas Digital compacto */}
-                <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-3.5 space-y-2 flex-1 min-h-0 flex flex-col">
-                  <div className="flex items-center justify-between shrink-0">
+                <div className="oculux-stage-subcard rounded-2xl p-3 sm:p-3.5 flex flex-col gap-2 shrink-0 md:shrink md:flex-1 md:min-h-0">
+                  <div className="flex items-center justify-between gap-2 shrink-0">
                     <div
-                      className="flex items-center gap-1.5 text-[11px] font-black uppercase"
+                      className="flex items-center gap-1.5 text-[11px] font-black uppercase min-w-0"
                       style={{ color: 'var(--stage-accent)' }}
                     >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>{t('oido.notepadTitle')}</span>
+                      <FileText className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{t('oido.notepadTitle')}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setBlocNotas('')}
-                      className="text-[11px] inline-flex items-center gap-1 cursor-pointer opacity-75 hover:opacity-100"
+                      className="text-[11px] inline-flex items-center gap-1 shrink-0 cursor-pointer opacity-75 hover:opacity-100"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>{t('oido.clearNotes')}</span>
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap gap-1 shrink-0">
+                  <div className="flex flex-wrap gap-1.5 shrink-0">
                     {activePayload.pistasBlocNotas.map((pista) => (
                       <button
                         key={pista}
                         type="button"
                         onClick={() => appendToBloc(`${pista} · `)}
-                        className="oculux-stage-option px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer"
+                        className="oculux-stage-option px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer"
                       >
                         + {pista}
                       </button>
                     ))}
                   </div>
-                  <div className="flex flex-wrap gap-1 shrink-0">
+                  <div className="flex flex-wrap gap-1.5 shrink-0">
                     {SYMBOL_BUTTONS.map((sym) => (
                       <button
                         key={sym}
                         type="button"
                         onClick={() => appendToBloc(sym)}
-                        className="oculux-stage-option min-w-[26px] h-6 px-1 rounded text-[11px] font-mono font-bold cursor-pointer"
+                        className="oculux-stage-option min-w-[34px] h-8 px-2 rounded-lg text-xs font-mono font-bold inline-flex items-center justify-center shrink-0 cursor-pointer"
                       >
                         {sym}
                       </button>
@@ -594,22 +594,25 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                   <textarea
                     value={blocNotas}
                     onChange={(e) => setBlocNotas(e.target.value)}
-                    rows={2}
+                    rows={3}
                     placeholder={t('oido.notepadPlaceholder')}
-                    className="oculux-stage-card w-full flex-1 min-h-[52px] rounded-xl p-2.5 text-xs sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-violet-500 resize-none"
+                    className="oculux-stage-card w-full min-h-[76px] md:min-h-[56px] md:flex-1 rounded-xl p-2.5 text-xs sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-violet-500 resize-none"
                   />
                 </div>
 
-                <InGameHelpBubble
-                  tip={pick({
-                    es: `${activeMission.tematica}: escucha sin prisa y apunta los datos clave en tu bloc.`,
-                    eu: `${activeMission.tematica}: entzun lasai eta idatzi datu nagusiak zure ohar-blokean.`,
-                    ca: `${activeMission.tematica}: escolta sense pressa i apunta les dades clau al bloc.`,
-                    gl: `${activeMission.tematica}: escoita sen présa e apunta os datos clave no teu bloc.`,
-                  })}
-                  cycle={activeCycle}
-                  isDarkStage={isDarkStage}
-                />
+                {/* Truco de ayuda en bloque independiente debajo del bloc */}
+                <div className="w-full shrink-0 pt-0.5">
+                  <InGameHelpBubble
+                    tip={pick({
+                      es: `${activeMission.tematica}: escucha sin prisa y apunta los datos clave en tu bloc.`,
+                      eu: `${activeMission.tematica}: entzun lasai eta idatzi datu nagusiak zure ohar-blokean.`,
+                      ca: `${activeMission.tematica}: escolta sense pressa i apunta les dades clau al bloc.`,
+                      gl: `${activeMission.tematica}: escoita sen présa e apunta os datos clave no teu bloc.`,
+                    })}
+                    cycle={activeCycle}
+                    isDarkStage={isDarkStage}
+                  />
+                </div>
 
                 <InlineVisualHintCard
                   open={isVisualHintOpen}
@@ -619,7 +622,7 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
               </div>
 
               {/* ZONA DERECHA: Enunciado + Opciones + Feedback compacto */}
-              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-5 flex flex-col justify-between gap-2.5 min-h-0">
+              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-5 flex flex-col justify-between gap-2.5 shrink-0 md:shrink md:min-h-0">
                 <div className="shrink-0">
                   <span
                     className="text-[11px] font-black uppercase tracking-wider block"

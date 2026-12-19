@@ -465,8 +465,8 @@ export const ModuleAccessControlPanel: React.FC<ModuleAccessControlPanelProps> =
               </div>
               <span className="text-xs font-bold text-slate-600">
                 {schoolAllModules
-                  ? 'Acceso completo (8/8 módulos)'
-                  : `${schoolSelectedModules.length}/8 módulos seleccionados`}
+                  ? `Acceso completo (${ALL_STUDENT_MODULES.length}/${ALL_STUDENT_MODULES.length} módulos)`
+                  : `${schoolSelectedModules.length}/${ALL_STUDENT_MODULES.length} módulos seleccionados`}
               </span>
             </div>
 
@@ -482,7 +482,7 @@ export const ModuleAccessControlPanel: React.FC<ModuleAccessControlPanelProps> =
                         : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                     }`}
                   >
-                    Todos los módulos (8/8)
+                    Todos los módulos ({ALL_STUDENT_MODULES.length}/{ALL_STUDENT_MODULES.length})
                   </button>
                   <button
                     type="button"

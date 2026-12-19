@@ -115,20 +115,29 @@ export const MiniNavIcons: React.FC<MiniNavIconsProps> = ({
         )}
 
         {/* 0. Misión 0: Gimnasio */}
-        <button
-          type="button"
-          onClick={() => onTabChange('gimnasio')}
-          title={pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })}
-          className={`relative flex items-center justify-center p-2 rounded-xl transition-all shrink-0 border ${
-            currentTab === 'gimnasio'
-              ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs scale-102 ring-2 ring-amber-300 cursor-pointer'
-              : isDark
-              ? 'bg-slate-800/80 hover:bg-slate-700 text-amber-300 border-slate-700 cursor-pointer'
-              : 'bg-white hover:bg-amber-50 text-amber-600 border-slate-200 shadow-2xs cursor-pointer'
-          }`}
-        >
-          <Dumbbell className="w-4 h-4" />
-        </button>
+        {showModule('gimnasio') && (
+          <button
+            type="button"
+            disabled={isLockedMod('gimnasio')}
+            onClick={() => !isLockedMod('gimnasio') && onTabChange('gimnasio')}
+            title={
+              isLockedMod('gimnasio')
+                ? `${pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })} · 🔒 ${lockMsg}`
+                : pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })
+            }
+            className={`relative flex items-center justify-center p-2 rounded-xl transition-all shrink-0 border ${
+              isLockedMod('gimnasio')
+                ? 'opacity-45 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
+                : currentTab === 'gimnasio'
+                ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs scale-102 ring-2 ring-amber-300 cursor-pointer'
+                : isDark
+                ? 'bg-slate-800/80 hover:bg-slate-700 text-amber-300 border-slate-700 cursor-pointer'
+                : 'bg-white hover:bg-amber-50 text-amber-600 border-slate-200 shadow-2xs cursor-pointer'
+            }`}
+          >
+            <Dumbbell className="w-4 h-4" />
+          </button>
+        )}
 
         {/* 1. Salón de Juegos */}
         {showModule('eleva') && (

@@ -152,6 +152,7 @@ const STORAGE_KEY = 'oculux_carta_nautica_math_v1';
 const SETTINGS_EVENT_NAME = 'oculux_math_mastery_settings_updated';
 
 const EMPTY_COMPLETED = (): Record<ModuloMatematicasId, number[]> => ({
+  gimnasio: [],
   salon_juegos: [],
   flash_numerico: [],
   laboratorio_ideal: [],
@@ -509,6 +510,9 @@ export function recordGimnasioSession(params: {
   concretoStreak?: number;
   pictoricoStreak?: number;
   isDocente?: boolean;
+  stepTitle?: string;
+  adaptiveBreakdown?: AdaptiveLevelBreakdown;
+  erroresConceptuales?: ErrorConceptualTipo[];
 }): {
   state: GimnasioCourseState;
   promotedFrom: number | null;
@@ -659,18 +663,31 @@ export function recordGimnasioSession(params: {
   current.gimnasio = nextState;
   store.byStudentAndCourse[bucketKey] = current;
   saveMathStore(store);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT_NAME));
-  }
 
-  void syncGimnasioSessionToBackend({
+  // Registrar también en el historial canónico de matemáticas (cuaderno, analítica y backend/Firestore)
+  recordMathMissionResult({
     alumnoId: params.alumnoId || alumnoKey,
     alumnoNombre,
     colegioId: params.colegioId,
     aulaId: params.aulaId,
     curso,
-    log: sessionLog,
+    modulo: 'gimnasio',
+    misionNumero: step,
+    tituloMision: params.stepTitle || `Misión 0 · Escalón ${step}`,
+    modo: 'individual',
+    aciertos,
+    total,
+    duracionSegundos: sessionLog.duracionSegundos,
+    erroresConceptuales: params.erroresConceptuales,
+    erroresSinCorregir: 0,
+    estadoDominio: stepPromotes || prevStepStats.completed ? 'dominada' : 'en_progreso',
+    adaptiveBreakdown: params.adaptiveBreakdown,
+    fastMasteryEarned: stepPromotes && stepPhase === 'abstracto',
   });
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT_NAME));
+  }
 
   return {
     state: nextState,
@@ -678,80 +695,6 @@ export function recordGimnasioSession(params: {
     promotedTo,
     courseCompletedAll8,
   };
-}
-
-async function syncGimnasioSessionToBackend(params: {
-  alumnoId: string;
-  alumnoNombre: string;
-  colegioId?: string;
-  aulaId?: string;
-  curso: CursoPrimaria;
-  log: GimnasioSessionLog;
-}): Promise<void> {
-  const calificacionCurricular =
-    params.log.porcentaje >= 85
-      ? 'Verde'
-      : params.log.porcentaje >= 65
-      ? 'Amarillo'
-      : params.log.porcentaje >= 45
-      ? 'Naranja'
-      : 'Rojo';
-
-  try {
-    await fetch('/api/progress', {
-      method: 'POST',
-      headers: getOculuxAuthHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        alumnoId: params.alumnoId,
-        alumnoNombre: params.alumnoNombre,
-        colegioId: params.colegioId || 'col_1',
-        aulaId: params.aulaId || 'aula_1',
-        curso: params.curso,
-        tipoSesion: 'gimnasio',
-        tituloActividad: `Misión 0 · Escalón ${params.log.escalon}`,
-        precisionLectura: params.log.porcentaje,
-        puntuacionComprension: params.log.porcentaje,
-        tiempoEntrenadoSegundos: params.log.duracionSegundos,
-        totalFallos: Math.max(0, params.log.total - params.log.aciertos),
-        scoreFinal: Math.min(5000, params.log.aciertos * 120 + params.log.abstractHits * 40),
-        calificacionCurricular,
-        observaciones: `Oculux Math · Misión 0 Gimnasio · Nivel ${params.log.escalon}`,
-      }),
-    });
-  } catch {
-    // offline fallback ok
-  }
-
-  const fbUser = auth.currentUser;
-  if (fbUser && fbUser.uid) {
-    const docId = `math_${params.log.id}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120);
-    const path = `progress/${docId}`;
-    const courseNum = Math.max(1, Math.min(6, parseInt(String(params.curso), 10) || 1));
-    try {
-      await setDoc(doc(db, 'progress', docId), {
-        alumnoId: fbUser.uid,
-        alumnoNombre: (params.alumnoNombre || 'Explorador').trim().slice(0, 80) || 'Explorador',
-        colegioId: String(params.colegioId || 'col_1').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'col_1',
-        aulaId: String(params.aulaId || 'aula_1').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'aula_1',
-        curso: String(params.curso).slice(0, 40),
-        course: courseNum,
-        tipoSesion: 'gimnasio',
-        actividadId: `gimnasio_e${params.log.escalon}`,
-        tituloActividad: `Misión 0 · Escalón ${params.log.escalon}`,
-        precisionLectura: Math.max(0, Math.min(100, Math.round(params.log.porcentaje))),
-        scoreFinal: Math.max(0, Math.min(5000, Math.round(params.log.aciertos * 120))),
-        tiempoEntrenadoSegundos: Math.max(1, Math.min(3600, Math.round(params.log.duracionSegundos || 5))),
-        calificacionCurricular,
-        createdAt: serverTimestamp(),
-      });
-    } catch (err) {
-      try {
-        handleFirestoreError(err, FirestoreOperationType.CREATE, path);
-      } catch {
-        // non-blocking
-      }
-    }
-  }
 }
 
 export function saveDiagnosticResult(params: {
@@ -1013,9 +956,12 @@ async function syncMathResultToBackend(
         aulaId: input.aulaId || 'aula_1',
         curso,
         tipoSesion: input.modulo,
+        actividadId: `${input.modulo}_m${log.misionNumero}`,
         tituloActividad: `${log.tituloMision} (M${log.misionNumero})`,
         precisionLectura: log.porcentaje,
         puntuacionComprension: log.porcentaje,
+        preguntasAcertadas: log.aciertos,
+        preguntasTotales: log.total,
         tiempoEntrenadoSegundos: log.duracionSegundos,
         totalFallos: Math.max(0, log.total - log.aciertos),
         scoreFinal: Math.min(5000, log.aciertos * 120 + log.estrellas * 50),
@@ -1102,8 +1048,8 @@ export interface StudentAnalyticsSummary {
 
 export interface CourseTeacherAnalytics {
   curso: CursoPrimaria;
-  totalMisionesCurso: 72;
-  misionesCompletadasPorModulo: Record<ModuloMatematicasId, number[]>; // count (students or completions) per mission 1..12
+  totalMisionesCurso: number;
+  misionesCompletadasPorModulo: Record<ModuloMatematicasId, number[]>; // count per step/mission
   erroresFrecuentes: { tipo: ErrorConceptualTipo; cantidad: number }[];
   alumnosResumen: StudentAnalyticsSummary[];
   gruposAutonomos: StudentAnalyticsSummary[];
@@ -1122,6 +1068,7 @@ export function getCourseTeacherAnalytics(
   const modulesMeta = getMathModulesMeta(locale);
 
   const missionMatrix: Record<ModuloMatematicasId, number[]> = {
+    gimnasio: Array(8).fill(0),
     salon_juegos: Array(12).fill(0),
     flash_numerico: Array(12).fill(0),
     laboratorio_ideal: Array(12).fill(0),
@@ -1397,7 +1344,7 @@ export function getCourseTeacherAnalytics(
       cursoAsignado: st.cursoAsignado,
       esAdaptacionCurricular: st.esAdaptacionCurricular,
       misionesCompletadas: completedCount,
-      porcentajeCartaNautica: Math.round((completedCount / 72) * 100),
+      porcentajeCartaNautica: Math.round((completedCount / 80) * 100),
       mediaAciertos,
       mediaNotaCriterial,
       erroresPrincipales: erroresSorted.slice(0, 2),
@@ -1429,7 +1376,7 @@ export function getCourseTeacherAnalytics(
 
   return {
     curso,
-    totalMisionesCurso: 72,
+    totalMisionesCurso: 80,
     misionesCompletadasPorModulo: missionMatrix,
     erroresFrecuentes,
     alumnosResumen,

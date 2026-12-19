@@ -490,7 +490,7 @@ export const MathTeacherPanel: React.FC<MathTeacherPanelProps> = ({
             })}
           </span>
           <span className="text-2xl font-black font-mono tabular-nums text-white mt-1 block">
-            72 <span className="text-xs font-bold text-slate-400">(6 × 12)</span>
+            80 <span className="text-xs font-bold text-slate-400">(8 + 6 × 12)</span>
           </span>
         </div>
         <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
@@ -732,9 +732,9 @@ export const MathTeacherPanel: React.FC<MathTeacherPanelProps> = ({
               <thead className="bg-slate-900 text-slate-300 border-b border-slate-800 font-bold">
                 <tr>
                   <th className="p-2 min-w-[150px]">{t('teacher.tableStudent')}</th>
-                  {Array.from({ length: 12 }).map((_, i) => (
+                  {Array.from({ length: matrixModuleFilter === 'gimnasio' ? 8 : 12 }).map((_, i) => (
                     <th key={i} className="p-2 text-center font-mono">
-                      M{i + 1}
+                      {matrixModuleFilter === 'gimnasio' ? `E${i + 1}` : `M${i + 1}`}
                     </th>
                   ))}
                 </tr>
@@ -750,7 +750,7 @@ export const MathTeacherPanel: React.FC<MathTeacherPanelProps> = ({
                         </span>
                       )}
                     </td>
-                    {Array.from({ length: 12 }).map((_, idx) => {
+                    {Array.from({ length: matrixModuleFilter === 'gimnasio' ? 8 : 12 }).map((_, idx) => {
                       const mNum = idx + 1;
                       const cell = al.calificacionesPorMision[`${matrixModuleFilter}_${mNum}`];
                       if (!cell) {
@@ -1061,24 +1061,26 @@ export const MathTeacherPanel: React.FC<MathTeacherPanelProps> = ({
 
         <div className="space-y-2.5 overflow-x-auto">
           {modulesMeta.map((mod) => {
-            const counts = analytics.misionesCompletadasPorModulo[mod.id] || Array(12).fill(0);
+            const isGim = mod.id === 'gimnasio';
+            const counts = analytics.misionesCompletadasPorModulo[mod.id] || Array(isGim ? 8 : 12).fill(0);
+            const prefix = isGim ? 'E' : 'M';
             return (
               <div key={mod.id} className="flex items-center gap-3 min-w-[600px]">
                 <div className="w-40 shrink-0 text-xs font-bold text-slate-200 truncate">
                   {mod.nombre}
                 </div>
-                <div className="grid grid-cols-12 gap-1.5 flex-1">
+                <div className={`grid gap-1.5 flex-1 ${isGim ? 'grid-cols-8' : 'grid-cols-12'}`}>
                   {counts.map((cnt, idx) => (
                     <div
                       key={idx}
-                      title={`${mod.nombre} · M${idx + 1}: ${cnt}`}
+                      title={`${mod.nombre} · ${prefix}${idx + 1}: ${cnt}`}
                       className={`h-8 rounded-lg flex flex-col items-center justify-center text-[10px] font-mono tabular-nums font-black border ${
                         cnt > 0
                           ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
                           : 'bg-slate-900 border-slate-800 text-slate-500'
                       }`}
                     >
-                      <span className="leading-none">M{idx + 1}</span>
+                      <span className="leading-none">{prefix}{idx + 1}</span>
                       <span className="text-[9px] opacity-80">{cnt}</span>
                     </div>
                   ))}
@@ -1208,7 +1210,7 @@ export const MathTeacherPanel: React.FC<MathTeacherPanelProps> = ({
                       <div className="min-w-0">
                         <span className="font-black text-white block truncate">{al.alumnoNombre}</span>
                         <span className="text-[10px] text-slate-400 block truncate">
-                          {al.misionesCompletadas}/72
+                          {al.misionesCompletadas}/80
                         </span>
                       </div>
                       <Award className="w-4 h-4 text-emerald-400 shrink-0" />

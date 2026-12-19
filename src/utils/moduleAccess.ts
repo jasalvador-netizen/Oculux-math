@@ -28,6 +28,14 @@ export interface ModuloAlumnoMeta {
 
 export const MODULOS_ALUMNO_CATALOGO: ModuloAlumnoMeta[] = [
   {
+    id: 'gimnasio',
+    titulo: 'Misión 0 · Gimnasio',
+    nombreCorto: 'Misión 0',
+    descripcion: 'Entrenamiento diario CPA en 8 escalones progresivos con manipulativos',
+    criterio: 'CE1 · CE2 · CE3',
+    icono: '🏋️',
+  },
+  {
     id: 'eleva',
     titulo: 'Salón de Juegos · Misiones',
     nombreCorto: 'Salón Juegos',
@@ -277,6 +285,8 @@ export function resolveAllowedModulesForStudent(
 
 export function tabToModuloAlumnoId(tab: string): ModuloAlumnoId | null {
   switch (tab) {
+    case 'gimnasio':
+      return 'gimnasio';
     case 'eleva':
     case 'evaluador':
       return 'eleva';

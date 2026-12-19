@@ -323,6 +323,7 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
   const modulosLista: ResumenModuloAlumno[] = useMemo(() => {
     if (!analitica) return [];
     return [
+      analitica.sesionesPorModulo.gimnasio,
       analitica.sesionesPorModulo.eleva,
       analitica.sesionesPorModulo.comprension_oral,
       analitica.sesionesPorModulo.oido_maestro,
@@ -643,7 +644,7 @@ export const StudentAnalyticsView: React.FC<StudentAnalyticsViewProps> = ({
                       { id: 'consolidado', label: 'Consolidado' },
                       { id: 'comprension_oral', label: 'Salón de Juegos (CPA)' },
                       { id: 'estrategias_lectoras', label: 'Laboratorio IDEAL' },
-                      { id: 'modulos', label: 'Todos los Módulos (8)' },
+                      { id: 'modulos', label: 'Todos los Módulos (9)' },
                     ] as const
                   ).map((t) => (
                     <button

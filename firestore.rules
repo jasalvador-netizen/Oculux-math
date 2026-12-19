@@ -254,7 +254,8 @@ service cloud.firestore {
           'laboratorio_ideal',
           'oido_matematico',
           'maestro_numero',
-          'detective_imposibles'
+          'detective_imposibles',
+          'gimnasio'
         ] &&
         (!('criterionId' in data) || data.criterionId in ['CE2', 'CE3', 'CE4', 'CE9']) &&
         (!('modality' in data) || data.modality in ['INDIVIDUAL', 'COPILOTO']) &&
@@ -300,7 +301,8 @@ service cloud.firestore {
             'laboratorio_ideal',
             'oido_matematico',
             'maestro_numero',
-            'detective_imposibles'
+            'detective_imposibles',
+            'gimnasio'
           ]
             ? (
                 (!('pcpm' in data) || (data.pcpm is number && data.pcpm >= 0 && data.pcpm <= 300)) &&

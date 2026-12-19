@@ -36,6 +36,7 @@ interface StudentProgressViewProps {
 }
 
 const MATH_MODULE_TO_TAB: Record<ModuloMatematicasId, ModuloAlumnoId> = {
+  gimnasio: 'gimnasio',
   salon_juegos: 'eleva',
   flash_numerico: 'taquitoscopio',
   laboratorio_ideal: 'estrategias',
@@ -111,7 +112,7 @@ export const StudentProgressView: React.FC<StudentProgressViewProps> = ({
         icon={<Trophy className="w-5 h-5" />}
         accent="blue"
         completedCount={totalCompleted}
-        totalCount={72}
+        totalCount={80}
         isDarkStage={isDarkStage}
       />
 
@@ -220,8 +221,9 @@ export const StudentProgressView: React.FC<StudentProgressViewProps> = ({
       {/* Progreso por módulo */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {modulesMeta.map((mod) => {
+          const maxCount = mod.id === 'gimnasio' ? 8 : 12;
           const doneCount = progress.completedByModule[mod.id]?.length || 0;
-          const pct = Math.round((doneCount / 12) * 100);
+          const pct = Math.round((doneCount / maxCount) * 100);
           const tabId = MATH_MODULE_TO_TAB[mod.id];
           const canLaunch =
             currentUser.rol !== 'alumno' || allowedStudentModules.includes(tabId);
@@ -235,7 +237,7 @@ export const StudentProgressView: React.FC<StudentProgressViewProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-black">{mod.nombre}</span>
                   <span className={`text-xs font-mono font-black tabular-nums ${isDarkStage ? 'text-blue-300' : 'text-blue-700'}`}>
-                    {doneCount} / 12
+                    {doneCount} / {maxCount}
                   </span>
                 </div>
                 <div className="w-full h-2.5 rounded-full bg-slate-200/60 dark:bg-slate-900 overflow-hidden border border-slate-300/60 dark:border-slate-800">

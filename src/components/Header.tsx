@@ -777,21 +777,31 @@ export const Header: React.FC<HeaderProps> = ({
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onTabChange('gimnasio')}
-                  title={pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })}
-                  className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
-                    currentTab === 'gimnasio'
-                      ? 'bg-amber-400 text-slate-950 shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
-                  }`}
-                >
-                  <Dumbbell className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'gimnasio' ? 'text-slate-950' : 'text-amber-500'}`} />
-                  <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 whitespace-nowrap">
-                    M0
-                  </span>
-                </button>
+                {showStudentMod('gimnasio') && (
+                  <button
+                    type="button"
+                    disabled={isLockedMod('gimnasio')}
+                    onClick={() => !isLockedMod('gimnasio') && onTabChange('gimnasio')}
+                    title={
+                      isLockedMod('gimnasio')
+                        ? `${pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })} · 🔒 ${lockTooltip}`
+                        : pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })
+                    }
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
+                      isLockedMod('gimnasio')
+                        ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
+                        : currentTab === 'gimnasio'
+                        ? 'bg-amber-400 text-slate-950 shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
+                    }`}
+                  >
+                    {isLockedMod('gimnasio') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1.5" />}
+                    <Dumbbell className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'gimnasio' ? 'text-slate-950' : 'text-amber-500'}`} />
+                    <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 whitespace-nowrap">
+                      M0
+                    </span>
+                  </button>
+                )}
 
                 {showStudentMod('eleva') && (
                   <button
@@ -986,14 +996,22 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => onTabChange('gimnasio')}
-                  title={pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })}
+                  disabled={isLockedMod('gimnasio')}
+                  onClick={() => !isLockedMod('gimnasio') && onTabChange('gimnasio')}
+                  title={
+                    isLockedMod('gimnasio')
+                      ? `${pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })} · 🔒 ${lockTooltip}`
+                      : pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })
+                  }
                   className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
-                    currentTab === 'gimnasio'
+                    isLockedMod('gimnasio')
+                      ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
+                      : currentTab === 'gimnasio'
                       ? 'bg-amber-400 text-slate-950 shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                   }`}
                 >
+                  {isLockedMod('gimnasio') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1" />}
                   <Dumbbell className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'gimnasio' ? 'text-slate-950' : 'text-amber-500'}`} />
                   <span className="text-[10px] font-black tracking-tight mt-1 whitespace-nowrap">
                     M0

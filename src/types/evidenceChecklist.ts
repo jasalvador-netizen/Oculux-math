@@ -319,7 +319,7 @@ export const ORIGEN_MODULO_EVIDENCIAS: Record<
   },
   lengua_ce3: {
     0: { modulo: 'Laboratorio IDEAL', etiquetaCorta: 'Laboratorio IDEAL' },
-    1: { modulo: 'Salón de Juegos', etiquetaCorta: 'Salón de Juegos CPA' },
+    1: { modulo: 'Salón de Juegos', etiquetaCorta: 'Salón Juegos / Misión 0' },
     2: { modulo: 'Checklist PDF', etiquetaCorta: 'Checklist Cálculo CPA' },
   },
   lengua_ce4: {

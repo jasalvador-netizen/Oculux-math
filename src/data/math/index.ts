@@ -135,6 +135,7 @@ export interface MathModuleMeta {
 }
 
 const MODULE_COLORS: Record<ModuloMatematicasId, string> = {
+  gimnasio: '#ca8a04',
   salon_juegos: '#059669',
   flash_numerico: '#0284c7',
   laboratorio_ideal: '#4f46e5',
@@ -145,6 +146,7 @@ const MODULE_COLORS: Record<ModuloMatematicasId, string> = {
 
 const MODULE_DESCRIPTIONS_EXTRA: Record<SupportedLocale, Record<ModuloMatematicasId, string>> = {
   es: {
+    gimnasio: 'Cálculo y numeración en 8 escalones con retirada progresiva CPA.',
     salon_juegos: 'Shut the Box, El 99, Sudokus, Tangram y Clasificación en 12 misiones.',
     flash_numerico: 'Subitización visual (1-3 s) y cálculo relámpago mental.',
     laboratorio_ideal: 'Resolución guiada en 5 fases sin trucos de palabras clave.',
@@ -153,6 +155,7 @@ const MODULE_DESCRIPTIONS_EXTRA: Record<SupportedLocale, Record<ModuloMatematica
     detective_imposibles: 'Herramientas de verificación para detectar casos posibles e imposibles.',
   },
   eu: {
+    gimnasio: 'Kalkulua eta zenbaketa 8 mailatan CPA laguntzaren erretiratze progresiboarekin.',
     salon_juegos: 'Itxi Kutxa, 99a, Sudokuak, Tangrama eta Sailkapena 12 misiotan.',
     flash_numerico: 'Ikusizko subitizazioa (1-3 s) eta buruzko tximista-kalkulua.',
     laboratorio_ideal: 'Gako-hitzen trikimailurik gabe 5 fasetan gidatutako ebazpena.',
@@ -161,6 +164,7 @@ const MODULE_DESCRIPTIONS_EXTRA: Record<SupportedLocale, Record<ModuloMatematica
     detective_imposibles: 'Kasu posibleak eta ezinezkoak antzemateko egiaztapen-tresnak.',
   },
   ca: {
+    gimnasio: 'Càlcul i numeració en 8 esglaons amb retirada progressiva CPA.',
     salon_juegos: 'Tanca la Caixa, El 99, Sudokus, Tangram i Classificació en 12 missions.',
     flash_numerico: 'Subitització visual (1-3 s) i càlcul llampec mental.',
     laboratorio_ideal: 'Resolució guiada en 5 fases sense trucs de paraules clau.',
@@ -169,6 +173,7 @@ const MODULE_DESCRIPTIONS_EXTRA: Record<SupportedLocale, Record<ModuloMatematica
     detective_imposibles: 'Eines de verificació per detectar casos possibles i impossibles.',
   },
   gl: {
+    gimnasio: 'Cálculo e numeración en 8 chanzos con retirada progresiva CPA.',
     salon_juegos: 'Pecha a Caixa, O 99, Sudokus, Tangram e Clasificación en 12 misións.',
     flash_numerico: 'Subitización visual (1-3 s) e cálculo lóstrego mental.',
     laboratorio_ideal: 'Resolución guiada en 5 fases sen trucos de palabras clave.',
@@ -182,6 +187,7 @@ export function getMathModulesMeta(locale: SupportedLocale = getActiveLocale()):
   const texts = MODULE_TEXTS[locale] || MODULE_TEXTS.es;
   const descs = MODULE_DESCRIPTIONS_EXTRA[locale] || MODULE_DESCRIPTIONS_EXTRA.es;
   const order: ModuloMatematicasId[] = [
+    'gimnasio',
     'salon_juegos',
     'flash_numerico',
     'laboratorio_ideal',
