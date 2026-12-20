@@ -26,6 +26,17 @@ import type {
   ModuloAlumnoId,
   CursoModuloAccesoConfig,
 } from '../types/assessment.ts';
+import type {
+  CustomActivityItem,
+  CustomActivityModule,
+  MissionAccessModule,
+  MissionAccessRule,
+  SupportedLang,
+  TranslationStatus,
+  ActivityLocalePatch,
+  ActivityLanguagePatchesMap,
+  LocalizedActivityContent,
+} from '../data/math/types.ts';
 import { SUPER_ADMIN_EMAILS, buildSuperAdminProfile } from '../config/superAdmins.ts';
 import {
   normalizeSchoolModuleAccess,
@@ -71,8 +82,59 @@ export interface DatabaseSchema {
   copilotSessions: CoPilotoSesion[];
   cooperativeSessions?: SesionEquipoCooperativo[];
   proposals?: CurriculumProposal[];
+  customActivities?: CustomActivityItem[];
+  activityPatches?: ActivityLanguagePatchesMap;
+  missionAccessRules?: Record<string, MissionAccessRule>;
   accessControls?: ReglaHorarioAcceso[];
   apiUsageLogs?: ApiUsageLogEntry[];
+}
+
+const SUPPORTED_LANGS: SupportedLang[] = ['es', 'ca', 'eu', 'gl'];
+
+function isSafeKey(k: string): boolean {
+  return Boolean(k && k !== '__proto__' && k !== 'constructor' && k !== 'prototype');
+}
+
+function normalizeSupportedLang(lang?: string): SupportedLang {
+  if (lang === 'ca' || lang === 'eu' || lang === 'gl') return lang;
+  return 'es';
+}
+
+export function normalizeCustomActivityRecord(item: CustomActivityItem): CustomActivityItem {
+  const refLang: SupportedLang = normalizeSupportedLang(item.referenceLanguage || item.language);
+  const scope: 'school' | 'global' = item.scope === 'global' ? 'global' : 'school';
+  const rawEnabled = Array.isArray(item.enabledLanguages)
+    ? Array.from(new Set(item.enabledLanguages.filter((l): l is SupportedLang => SUPPORTED_LANGS.includes(l))))
+    : [refLang];
+  if (!rawEnabled.includes(refLang)) {
+    rawEnabled.unshift(refLang);
+  }
+  const existingStatus = item.translationStatus || ({} as Partial<Record<SupportedLang, TranslationStatus>>);
+  const existingTranslations = item.translations || {};
+  const status: Record<SupportedLang, TranslationStatus> = {
+    es: existingStatus.es || 'missing',
+    ca: existingStatus.ca || 'missing',
+    eu: existingStatus.eu || 'missing',
+    gl: existingStatus.gl || 'missing',
+  };
+  status[refLang] = 'published';
+  for (const l of SUPPORTED_LANGS) {
+    if (l !== refLang && existingTranslations[l] && status[l] === 'missing') {
+      status[l] = rawEnabled.includes(l) ? 'published' : 'draft';
+    }
+    if (status[l] === 'published' && !rawEnabled.includes(l)) {
+      rawEnabled.push(l);
+    }
+  }
+  return {
+    ...item,
+    language: refLang,
+    referenceLanguage: refLang,
+    scope,
+    enabledLanguages: rawEnabled,
+    translationStatus: status,
+    translations: existingTranslations,
+  };
 }
 
 export const COURSE_PROGRESSION: Record<string, string> = {
@@ -1637,6 +1699,26 @@ class Database {
       }
     }
 
+    // Migration 9: Normalize customActivities multilingual fields & ensure activityPatches exists
+    if (!loaded.activityPatches || typeof loaded.activityPatches !== 'object') {
+      loaded.activityPatches = {};
+      needsSave = true;
+    }
+    if (Array.isArray(loaded.customActivities)) {
+      loaded.customActivities = loaded.customActivities.map((item) => {
+        const normalized = normalizeCustomActivityRecord(item);
+        if (
+          !item.referenceLanguage ||
+          !item.scope ||
+          !Array.isArray(item.enabledLanguages) ||
+          !item.translationStatus
+        ) {
+          needsSave = true;
+        }
+        return normalized;
+      });
+    }
+
     if (needsSave || !fs.existsSync(DB_FILE)) {
       this.saveData(loaded);
     }
@@ -2276,18 +2358,26 @@ class Database {
   public createUser(user: Partial<Usuario>): Usuario {
     const isAlumno = (user.rol || 'alumno') === 'alumno';
     const cleanPin = user.codigoPin?.trim() || (isAlumno ? String(Math.floor(1000 + Math.random() * 9000)) : undefined);
+    const cleanLanguages = Array.isArray(user.assignedLanguages)
+      ? Array.from(
+          new Set(
+            user.assignedLanguages.filter((l): l is SupportedLang => SUPPORTED_LANGS.includes(l as SupportedLang))
+          )
+        )
+      : undefined;
     const newUser: Usuario = {
       id: user.id || `usr_${Date.now()}`,
       nombre: user.nombre || 'Usuario',
       apellidos: user.apellidos || '',
       email: user.email || `${user.nombre?.toLowerCase().replace(/\s+/g, '') || 'usuario'}@escuela.es`,
       rol: user.rol || 'alumno',
+      assignedLanguages: user.rol === 'translator' ? cleanLanguages || [] : cleanLanguages,
       codigoPin: cleanPin,
       institucionId: user.institucionId,
       colegioId: user.colegioId,
       aulaId: user.aulaId,
-      curso: user.curso || '2º Primaria',
-      cursoMisionesAsignado: user.cursoMisionesAsignado || user.curso || '2º Primaria',
+      curso: isAlumno ? user.curso || '2º Primaria' : user.curso,
+      cursoMisionesAsignado: isAlumno ? user.cursoMisionesAsignado || user.curso || '2º Primaria' : user.cursoMisionesAsignado,
       tiempoTotalPracticaSegundos: 0,
       tiempoLecturaPilotoSegundos: 0,
       tiempoEscuchaCopilotoSegundos: 0,
@@ -2324,6 +2414,8 @@ class Database {
       nombre?: string;
       apellidos?: string;
       email?: string;
+      rol?: RolUsuario;
+      assignedLanguages?: SupportedLang[];
       codigoPin?: string;
       curso?: string;
       institucionId?: string;
@@ -2407,6 +2499,16 @@ class Database {
     }
     if (patch.permitirProponerMejoras !== undefined) {
       user.permitirProponerMejoras = patch.permitirProponerMejoras;
+    }
+    if (patch.rol !== undefined) {
+      user.rol = patch.rol;
+    }
+    if (patch.assignedLanguages !== undefined) {
+      user.assignedLanguages = Array.from(
+        new Set(
+          patch.assignedLanguages.filter((l): l is SupportedLang => SUPPORTED_LANGS.includes(l))
+        )
+      );
     }
 
     if (user.rol === 'profesor' && (patch.nombre !== undefined || patch.apellidos !== undefined)) {
@@ -3505,6 +3607,223 @@ class Database {
     user.permitirProponerMejoras = esColaborador;
     this.saveData(this.data);
     return user;
+  }
+
+  public getCustomActivities(filter?: {
+    module?: CustomActivityModule;
+    grade?: number;
+    activeOnly?: boolean;
+    lang?: SupportedLang;
+    scope?: 'school' | 'global';
+  }): CustomActivityItem[] {
+    this.data.customActivities = (this.data.customActivities || []).map(normalizeCustomActivityRecord);
+    let list = this.data.customActivities;
+    if (filter?.module) {
+      list = list.filter((a) => a.module === filter.module);
+    }
+    if (typeof filter?.grade === 'number' && filter.grade >= 1 && filter.grade <= 6) {
+      list = list.filter((a) => a.grade === filter.grade);
+    }
+    if (filter?.activeOnly) {
+      list = list.filter((a) => a.isActive !== false);
+    }
+    if (filter?.scope) {
+      list = list.filter((a) => (a.scope || 'school') === filter.scope);
+    }
+    if (filter?.lang && SUPPORTED_LANGS.includes(filter.lang)) {
+      list = list.filter((a) => (a.enabledLanguages || [a.referenceLanguage || a.language]).includes(filter.lang!));
+    }
+    return [...list].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  public getCustomActivityById(id: string): CustomActivityItem | null {
+    this.data.customActivities = this.data.customActivities || [];
+    const found = this.data.customActivities.find((a) => a.id === id);
+    return found ? normalizeCustomActivityRecord(found) : null;
+  }
+
+  public createCustomActivity(
+    item: Omit<CustomActivityItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+  ): CustomActivityItem {
+    this.data.customActivities = this.data.customActivities || [];
+    const safeId =
+      item.id && /^[a-zA-Z0-9_-]{3,80}$/.test(item.id)
+        ? item.id
+        : `ca_${item.module}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+    const nowIso = new Date().toISOString();
+    const record: CustomActivityItem = normalizeCustomActivityRecord({
+      ...item,
+      id: safeId,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      isActive: item.isActive !== false,
+    });
+    const existingIdx = this.data.customActivities.findIndex((a) => a.id === safeId);
+    if (existingIdx >= 0) {
+      this.data.customActivities[existingIdx] = record;
+    } else {
+      this.data.customActivities.unshift(record);
+    }
+    this.saveData(this.data);
+    return record;
+  }
+
+  public updateCustomActivity(
+    id: string,
+    patch: Partial<Omit<CustomActivityItem, 'id' | 'createdAt' | 'createdBy'>>
+  ): CustomActivityItem | null {
+    this.data.customActivities = this.data.customActivities || [];
+    const idx = this.data.customActivities.findIndex((a) => a.id === id);
+    if (idx < 0) return null;
+    const prev = normalizeCustomActivityRecord(this.data.customActivities[idx]);
+    const updated: CustomActivityItem = normalizeCustomActivityRecord({
+      ...prev,
+      ...patch,
+      id: prev.id,
+      createdBy: prev.createdBy,
+      createdAt: prev.createdAt,
+      updatedAt: new Date().toISOString(),
+    });
+    this.data.customActivities[idx] = updated;
+    this.saveData(this.data);
+    return updated;
+  }
+
+  public updateCustomActivityTranslation(
+    id: string,
+    lang: SupportedLang,
+    content: LocalizedActivityContent,
+    status: 'draft' | 'published',
+    actorEmail?: string
+  ): CustomActivityItem | null {
+    if (!SUPPORTED_LANGS.includes(lang)) return null;
+    this.data.customActivities = this.data.customActivities || [];
+    const idx = this.data.customActivities.findIndex((a) => a.id === id);
+    if (idx < 0) return null;
+    const prev = normalizeCustomActivityRecord(this.data.customActivities[idx]);
+    const refLang = prev.referenceLanguage || prev.language || 'es';
+    const nextTranslations = { ...(prev.translations || {}) };
+    const nextStatus = { ...(prev.translationStatus || { es: 'missing', ca: 'missing', eu: 'missing', gl: 'missing' }) };
+    const nextEnabled = new Set<SupportedLang>(prev.enabledLanguages || [refLang]);
+    const nowIso = new Date().toISOString();
+
+    nextTranslations[lang] = {
+      ...content,
+      updatedBy: actorEmail || content.updatedBy,
+      updatedAt: nowIso,
+    };
+
+    if (lang === refLang) {
+      prev.title = content.title || prev.title;
+      prev.description = content.description ?? prev.description;
+      nextStatus[lang] = 'published';
+      nextEnabled.add(lang);
+    } else {
+      nextStatus[lang] = status;
+      if (status === 'published') {
+        nextEnabled.add(lang);
+      } else {
+        nextEnabled.delete(lang);
+      }
+    }
+
+    const updated = normalizeCustomActivityRecord({
+      ...prev,
+      translations: nextTranslations,
+      translationStatus: nextStatus,
+      enabledLanguages: Array.from(nextEnabled),
+      updatedAt: nowIso,
+    });
+    this.data.customActivities[idx] = updated;
+    this.saveData(this.data);
+    return updated;
+  }
+
+  public deleteCustomActivity(id: string): boolean {
+    this.data.customActivities = this.data.customActivities || [];
+    const before = this.data.customActivities.length;
+    this.data.customActivities = this.data.customActivities.filter((a) => a.id !== id);
+    if (this.data.customActivities.length === before) return false;
+    this.saveData(this.data);
+    return true;
+  }
+
+  public getActivityPatches(): ActivityLanguagePatchesMap {
+    this.data.activityPatches = this.data.activityPatches || {};
+    return this.data.activityPatches;
+  }
+
+  public upsertActivityPatch(
+    activityId: string,
+    lang: SupportedLang,
+    patch: ActivityLocalePatch
+  ): Partial<Record<SupportedLang, ActivityLocalePatch>> | null {
+    if (!isSafeKey(activityId) || !SUPPORTED_LANGS.includes(lang)) return null;
+    this.data.activityPatches = this.data.activityPatches || {};
+    const existingForActivity = this.data.activityPatches[activityId] || {};
+    const nextPatch: ActivityLocalePatch = {
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    this.data.activityPatches[activityId] = {
+      ...existingForActivity,
+      [lang]: nextPatch,
+    };
+    this.saveData(this.data);
+    return this.data.activityPatches[activityId];
+  }
+
+  public deleteActivityPatch(activityId: string, lang: SupportedLang): boolean {
+    if (!isSafeKey(activityId) || !SUPPORTED_LANGS.includes(lang)) return false;
+    this.data.activityPatches = this.data.activityPatches || {};
+    const existingForActivity = this.data.activityPatches[activityId];
+    if (!existingForActivity || !existingForActivity[lang]) return false;
+    const nextForActivity = { ...existingForActivity };
+    delete nextForActivity[lang];
+    if (Object.keys(nextForActivity).length === 0) {
+      delete this.data.activityPatches[activityId];
+    } else {
+      this.data.activityPatches[activityId] = nextForActivity;
+    }
+    this.saveData(this.data);
+    return true;
+  }
+
+  public getMissionAccessRules(filter?: {
+    module?: MissionAccessModule;
+    classId?: string;
+    grade?: number;
+  }): MissionAccessRule[] {
+    this.data.missionAccessRules = this.data.missionAccessRules || {};
+    let list = Object.values(this.data.missionAccessRules);
+    if (filter?.module) {
+      list = list.filter((r) => r.module === filter.module);
+    }
+    if (filter?.classId) {
+      list = list.filter((r) => r.classId === filter.classId);
+    }
+    if (typeof filter?.grade === 'number' && filter.grade >= 1 && filter.grade <= 6) {
+      list = list.filter((r) => r.grade === filter.grade);
+    }
+    return list;
+  }
+
+  public upsertMissionAccessRules(rules: MissionAccessRule[]): MissionAccessRule[] {
+    this.data.missionAccessRules = this.data.missionAccessRules || {};
+    const saved: MissionAccessRule[] = [];
+    for (const r of rules) {
+      if (!r || !r.key || r.key === '__proto__' || r.key === 'constructor' || r.key === 'prototype') {
+        continue;
+      }
+      this.data.missionAccessRules[r.key] = r;
+      saved.push(r);
+    }
+    if (saved.length > 0) {
+      this.saveData(this.data);
+    }
+    return saved;
   }
 }
 

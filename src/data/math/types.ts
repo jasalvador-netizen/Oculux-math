@@ -20,6 +20,79 @@ export type ModuloMatematicasId =
 
 export type ScaffoldingLevel = 1 | 2 | 3;
 
+export type ResponseFormatPayload =
+  | { format: 'multiple_choice'; options: string[]; correctIndex: number }
+  | { format: 'numeric_input'; exactValue: number; tolerance?: number; unit?: string }
+  | { format: 'boolean'; isTrue: boolean }
+  | { format: 'ordering'; items: string[]; directionLabel?: string };
+
+export type ResponseFormatType = ResponseFormatPayload['format'];
+
+export type SupportedLang = 'es' | 'ca' | 'eu' | 'gl';
+
+export type TranslationStatus = 'missing' | 'draft' | 'published';
+
+export interface ActivityLocalePatch {
+  title?: string;
+  description?: string;
+  prompt?: string;
+  options?: string[];
+  correctIndex?: number;
+  items?: string[];
+  directionLabel?: string;
+  unit?: string;
+  responseFormat?: ResponseFormatPayload;
+  hint?: string;
+  explanation?: string;
+  dificultad?: 'inicial' | 'intermedio' | 'avanzado';
+  notasPedagogicas?: string;
+  issueType?: string;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export type ActivityLanguagePatchesMap = Record<
+  string,
+  Partial<Record<SupportedLang, ActivityLocalePatch>>
+>;
+
+export interface LocalizedActivityContent {
+  title: string;
+  description: string;
+  prompt?: string;
+  options?: string[];
+  orderingItems?: string[];
+  orderingDirection?: string;
+  unit?: string;
+  hint?: string;
+  explanation?: string;
+  ttsText?: string;
+  questions?: {
+    prompt: string;
+    options: string[];
+    explanation?: string;
+  }[];
+  setLabels?: [string, string];
+  aiSuggested?: boolean;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export interface MathQuestionOverlayPatch {
+  activityId?: string;
+  title?: string;
+  prompt?: string;
+  options?: string[];
+  correctIndex?: number;
+  responseFormat?: ResponseFormatPayload;
+  hint?: string;
+  explanation?: string;
+  dificultad?: 'inicial' | 'intermedio' | 'avanzado';
+  locale?: 'es' | 'ca' | 'eu' | 'gl';
+  notasPedagogicas?: string;
+  isCustomNew?: boolean;
+}
+
 export interface AdaptiveLevelBreakdown {
   nivel1Pct: number;
   nivel2Pct: number;
@@ -144,6 +217,10 @@ export interface SalonMision {
   sudokuMagico?: SudokuMagicoConfig;
   tangram?: TangramConfig;
   clasificacionOrden?: ClasificacionOrdenConfig;
+  isCustomActivity?: boolean;
+  customBadge?: string;
+  customActivityId?: string;
+  customPrompt?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -184,6 +261,11 @@ export interface FlashMision {
   exposicionDefaultMs: number; // 1000 a 3000 ms
   objetivoCurricular: string;
   items: FlashItem[]; // 5 ítems por misión
+  overlayPatch?: MathQuestionOverlayPatch;
+  isCustomActivity?: boolean;
+  customBadge?: string;
+  customActivityId?: string;
+  customFlashConfig?: CustomFlashPayload;
 }
 
 // ---------------------------------------------------------------------------
@@ -315,6 +397,20 @@ export interface LaboratorioIdealMision {
   verificacionOpciones: string[];
   verificacionCorrectaIndex: number;
   errorAsociado: ErrorConceptualTipo;
+  overlayPatch?: MathQuestionOverlayPatch;
+  isCustomActivity?: boolean;
+  customBadge?: string;
+  customActivityId?: string;
+  customAnswerFormat?: ResponseFormatType;
+  customResponseFormat?: ResponseFormatPayload;
+  customCorrectNumeric?: number;
+  customNumericTolerance?: number;
+  customNumericUnit?: string;
+  customCorrectBoolean?: boolean;
+  customOrderingItems?: string[];
+  customOrderingDirection?: string;
+  customHint?: string;
+  customExplanation?: string;
 }
 
 export type IdealLocaleKey = 'es' | 'eu' | 'ca' | 'gl';
@@ -369,6 +465,10 @@ export interface OidoMatematicoMision {
   guionAudio: string; // Se lee con Web Speech API, oculto al inicio
   pistasBlocNotas: string[]; // Etiquetas sugeridas para el bloc digital
   preguntas: OidoPregunta[]; // 3 preguntas escalonadas por misión
+  overlayPatch?: MathQuestionOverlayPatch;
+  isCustomActivity?: boolean;
+  customBadge?: string;
+  customActivityId?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -484,6 +584,19 @@ export interface MaestroNumeroMision {
     | 'Geometría';
   capsulaCpa: CapsulaCpaConfig;
   retos: MaestroReto[]; // 3 retos prácticos por misión
+  overlayPatch?: MathQuestionOverlayPatch;
+  isCustomActivity?: boolean;
+  customBadge?: string;
+  customActivityId?: string;
+  customAnswerFormat?: ResponseFormatType;
+  customResponseFormat?: ResponseFormatPayload;
+  customCorrectNumeric?: number;
+  customNumericTolerance?: number;
+  customNumericUnit?: string;
+  customCorrectBoolean?: boolean;
+  customOrderingItems?: string[];
+  customOrderingDirection?: string;
+  customHint?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -512,6 +625,14 @@ export interface DetectiveImposiblesMision {
   justificacionCorrectaIndex: number;
   explicacionExperta: string;
   errorAsociado: ErrorConceptualTipo;
+  overlayPatch?: MathQuestionOverlayPatch;
+  isCustomActivity?: boolean;
+  customBadge?: string;
+  customActivityId?: string;
+  customWorkbenchTool?: 'Base10Workbench' | 'NumberLineWorkbench' | 'GeometrySpaceWorkbench';
+  customTargetValue?: number | string;
+  customUnit?: string;
+  customHint?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -526,3 +647,159 @@ export interface GradeMathCurriculum {
   maestroNumero: MaestroNumeroMision[]; // 12
   detectiveImposibles: DetectiveImposiblesMision[]; // 12
 }
+
+// ---------------------------------------------------------------------------
+// 7. SISTEMA UNIFICADO DE ACTIVIDADES PERSONALIZADAS POR MÓDULO
+// ---------------------------------------------------------------------------
+export type CustomActivityModule =
+  | 'gimnasio'
+  | 'maestro'
+  | 'flash'
+  | 'salon'
+  | 'manipulativos'
+  | 'oido_maestro';
+
+export type CustomActivityLanguage = SupportedLang;
+
+export type CustomActivityOperation = 'suma' | 'resta' | 'multiplicacion' | 'division';
+
+export type CustomMaestroFormat = ResponseFormatType;
+
+export type CustomSalonTemplate = 'venn_carroll' | 'sudoku_magico' | 'cartas_el99';
+
+export type CustomManipulativoTool =
+  | 'Base10Workbench'
+  | 'NumberLineWorkbench'
+  | 'GeometrySpaceWorkbench';
+
+export interface CustomGimnasioPayload {
+  operation: CustomActivityOperation;
+  operandARange: [number, number];
+  operandBRange: [number, number];
+  dividendDecimals: 0 | 1 | 2;
+  divisorDecimals: 0 | 1 | 2;
+  roundTo: 0 | 1 | 2;
+  exerciseCount: number;
+  hint?: string;
+  explanation?: string;
+}
+
+export interface CustomMaestroPayload {
+  prompt: string;
+  format: CustomMaestroFormat;
+  options?: string[];
+  correctIndex?: number;
+  correctNumericAnswer?: number;
+  tolerance?: number;
+  unit?: string;
+  correctBoolean?: boolean;
+  orderingItems?: string[];
+  orderingDirection?: string;
+  responseFormat?: ResponseFormatPayload;
+  hint?: string;
+  explanation?: string;
+  targetSubmodule?: 'maestro' | 'ideal';
+}
+
+export interface CustomFlashPayload {
+  operation: CustomActivityOperation;
+  minVal: number;
+  maxVal: number;
+  allowDecimals: boolean;
+  decimalPlaces?: 1 | 2;
+  timeLimitSec: number;
+  totalQuestions: number;
+  hint?: string;
+}
+
+export interface CustomSalonPayload {
+  template: CustomSalonTemplate;
+  prompt: string;
+  difficulty?: 'inicial' | 'intermedio' | 'avanzado';
+  targetSumOrLimit?: number;
+  setLabels?: [string, string];
+  gridSize?: 3 | 4 | 6;
+  hint?: string;
+  explanation?: string;
+}
+
+export interface CustomManipulativosPayload {
+  tool: CustomManipulativoTool;
+  prompt: string;
+  targetValue: number | string;
+  unit?: string;
+  hint?: string;
+  explanation?: string;
+}
+
+export interface CustomOidoMaestroQuestion {
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation?: string;
+}
+
+export interface CustomOidoMaestroPayload {
+  ttsText: string;
+  questions: CustomOidoMaestroQuestion[];
+  hint?: string;
+}
+
+export type CustomActivityPayload =
+  | CustomGimnasioPayload
+  | CustomMaestroPayload
+  | CustomFlashPayload
+  | CustomSalonPayload
+  | CustomManipulativosPayload
+  | CustomOidoMaestroPayload;
+
+export interface CustomActivityItem<TPayload extends CustomActivityPayload = CustomActivityPayload> {
+  id: string;
+  module: CustomActivityModule;
+  grade: 1 | 2 | 3 | 4 | 5 | 6;
+  title: string;
+  description: string;
+  language: CustomActivityLanguage;
+  referenceLanguage?: SupportedLang;
+  scope?: 'school' | 'global';
+  enabledLanguages?: SupportedLang[];
+  translationStatus?: Record<SupportedLang, TranslationStatus>;
+  translations?: Partial<Record<SupportedLang, LocalizedActivityContent>>;
+  payload: TPayload;
+  createdBy: string;
+  createdByName?: string;
+  colegioId?: string;
+  createdAt: string;
+  updatedAt?: string;
+  isActive: boolean;
+}
+
+export type MissionAccessModule =
+  | 'gimnasio'
+  | 'maestro'
+  | 'flash'
+  | 'salon'
+  | 'manipulativos'
+  | 'oido_maestro'
+  | 'final_mission';
+
+export type MissionAvailabilityStatus =
+  | 'open'
+  | 'closed_manual'
+  | 'scheduled'
+  | 'expired';
+
+export interface MissionAccessRule {
+  /** Key format: `${classId || grade}_${module}_${missionId}` */
+  key: string;
+  classId?: string;
+  grade?: 1 | 2 | 3 | 4 | 5 | 6;
+  module: MissionAccessModule;
+  missionId: string;
+  isOpen: boolean;
+  openFrom?: string;
+  openUntil?: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+

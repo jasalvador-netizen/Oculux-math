@@ -1,8 +1,11 @@
 import {
   getGimnasioStep,
   resolveCicloForCurso,
+  resolveManipulativeForOperation,
   type CursoPrimaria,
+  type GimnasioCustomMissionParams,
   type GimnasioManipulativeKind,
+  type LocalizedGimnasioStep,
 } from '../../data/math';
 import { getActiveLocale, type SupportedLocale } from '../../i18n';
 import {
@@ -80,6 +83,10 @@ export type GimnasioManipulativeSpec =
       a: number;
       b?: number;
       op?: '+' | '-' | '×' | '÷';
+      dividendDecimals?: 0 | 1 | 2;
+      divisorDecimals?: 0 | 1 | 2;
+      scalePow10?: 1 | 10 | 100;
+      roundTo?: 0 | 1 | 2;
     }
   | {
       kind: 'cuadricula_10x10';
@@ -107,11 +114,12 @@ export interface GimnasioChallenge {
   id: string;
   curso: CursoPrimaria;
   ciclo: 1 | 2 | 3;
-  escalon: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  escalon: number;
   stepTitle: string;
   competenciaLomloe: string;
   manipulativo: GimnasioManipulativeKind;
   isSpiralReview: boolean;
+  isCustomMission?: boolean;
   prompt: string;
   hint: string;
   explanation: string;
@@ -2087,16 +2095,419 @@ function generateUniqueForStep(
   return result;
 }
 
+export interface ParameterizedDivisionOptions {
+  curso?: CursoPrimaria;
+  escalon?: number;
+  stepTitle?: string;
+  competenciaLomloe?: string;
+  hint?: string;
+  locale?: SupportedLocale;
+  dividendDecimals?: 0 | 1 | 2;
+  divisorDecimals?: 0 | 1 | 2;
+  dividendRange?: [number, number];
+  divisorRange?: [number, number];
+  roundTo?: 0 | 1 | 2;
+}
+
+function clampDec(v: number | undefined): 0 | 1 | 2 {
+  if (v === 2) return 2;
+  if (v === 1) return 1;
+  return 0;
+}
+
+function normalizeRange(range: [number, number] | undefined, fallback: [number, number]): [number, number] {
+  const r0 = Number(range?.[0]);
+  const r1 = Number(range?.[1]);
+  const min = Number.isFinite(r0) ? Math.max(0.01, r0) : fallback[0];
+  const max = Number.isFinite(r1) ? Math.max(min, r1) : Math.max(min, fallback[1]);
+  return [min, max];
+}
+
+function randomDecimalInRange(min: number, max: number, decimals: 0 | 1 | 2): number {
+  const pow = Math.pow(10, decimals);
+  const lo = Math.max(1, Math.round(min * pow));
+  const hi = Math.max(lo, Math.round(max * pow));
+  const intVal = randInt(lo, hi);
+  return intVal / pow;
+}
+
+function roundToDecimals(val: number, decimals: 0 | 1 | 2): number {
+  const pow = Math.pow(10, decimals);
+  return Math.round(val * pow) / pow;
+}
+
+/**
+ * Genera una división parametrizada (con soporte opcional para decimales en dividendo,
+ * divisor y redondeo del cociente).
+ */
+export function generateParameterizedDivisionChallenge(
+  opts: ParameterizedDivisionOptions = {}
+): GimnasioChallenge {
+  const curso: CursoPrimaria = opts.curso || '6º Primaria';
+  const ciclo = resolveCicloForCurso(curso);
+  const escalon = opts.escalon ?? 9;
+  const locale = opts.locale || getActiveLocale();
+  const dividendDecimals = clampDec(opts.dividendDecimals);
+  const divisorDecimals = clampDec(opts.divisorDecimals);
+  const roundTo = clampDec(opts.roundTo);
+  const [divMin, divMax] = normalizeRange(opts.dividendRange, [10, 99]);
+  const [dsrMin, dsrMax] = normalizeRange(opts.divisorRange, [1, 10]);
+
+  const id = nextInstanceId(`gim_pdiv_${curso[0]}_s${escalon}`);
+  const hasAnyDecimals = dividendDecimals > 0 || divisorDecimals > 0;
+  const maxDec = Math.max(dividendDecimals, divisorDecimals) as 0 | 1 | 2;
+  const scalePow10: 1 | 10 | 100 =
+    maxDec === 2 ? 100 : maxDec === 1 ? 10 : 1;
+
+  // Buscar par (dividendo, divisor) limpio y coherente
+  let divisor = randomDecimalInRange(dsrMin, dsrMax, divisorDecimals);
+  if (divisor <= 0) divisor = Math.pow(10, -divisorDecimals);
+
+  let dividend = randomDecimalInRange(Math.max(divMin, divisor), Math.max(divMax, divisor * 2), dividendDecimals);
+
+  // Cuando roundTo === 0 intentamos generar una división exacta con cociente entero limpio
+  if (roundTo === 0) {
+    let found = false;
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const candDivisor = randomDecimalInRange(dsrMin, dsrMax, divisorDecimals);
+      if (candDivisor <= 0) continue;
+      const minQ = Math.max(2, Math.floor(divMin / candDivisor));
+      const maxQ = Math.max(minQ, Math.min(99, Math.floor(divMax / candDivisor)));
+      if (maxQ < 2) continue;
+      const q = randInt(minQ, maxQ);
+      const exactD = roundToDecimals(candDivisor * q, Math.max(dividendDecimals, divisorDecimals) as 0 | 1 | 2);
+      if (exactD >= divMin && exactD <= Math.max(divMax, exactD) && exactD <= 9999) {
+        divisor = candDivisor;
+        dividend = roundToDecimals(exactD, dividendDecimals === 0 && !Number.isInteger(exactD) ? maxDec : dividendDecimals);
+        if (Math.abs(dividend - exactD) < 0.0001) {
+          found = true;
+          break;
+        }
+      }
+    }
+    if (!found && dividend < divisor) {
+      dividend = roundToDecimals(divisor * randInt(2, 9), maxDec);
+    }
+  } else {
+    for (let attempt = 0; attempt < 25; attempt += 1) {
+      const dsr = randomDecimalInRange(dsrMin, dsrMax, divisorDecimals);
+      if (dsr <= 0) continue;
+      const dvd = randomDecimalInRange(Math.max(divMin, dsr), Math.max(divMax, dsr * 2), dividendDecimals);
+      if (dvd / dsr >= 0.5 && dvd / dsr <= 999) {
+        divisor = dsr;
+        dividend = dvd;
+        break;
+      }
+    }
+  }
+
+  const rawQuotient = dividend / divisor;
+  const roundedQuotient = roundToDecimals(rawQuotient, roundTo);
+  const aScaled = Math.round(dividend * scalePow10);
+  const bScaled = Math.round(divisor * scalePow10);
+  const dvdStr = trimDecimalZero(dividend, dividendDecimals > 0 ? dividendDecimals : maxDec);
+  const dsrStr = trimDecimalZero(divisor, divisorDecimals > 0 ? divisorDecimals : maxDec);
+  const qStr = trimDecimalZero(roundedQuotient, roundTo);
+
+  const shiftHint =
+    divisorDecimals > 0 || dividendDecimals > 0
+      ? pickL(
+          {
+            es: `Multiplica dividendo y divisor por ${scalePow10} para eliminar la coma del divisor: ${dvdStr} ÷ ${dsrStr} → ${aScaled} ÷ ${bScaled}.`,
+            eu: `Biderkatu zatikizuna eta zatitzailea ${scalePow10}ez koma kentzeko: ${dvdStr} ÷ ${dsrStr} → ${aScaled} ÷ ${bScaled}.`,
+            ca: `Multiplica dividend i divisor per ${scalePow10} per eliminar la coma del divisor: ${dvdStr} ÷ ${dsrStr} → ${aScaled} ÷ ${bScaled}.`,
+            gl: `Multiplica dividendo e divisor por ${scalePow10} para eliminar a coma do divisor: ${dvdStr} ÷ ${dsrStr} → ${aScaled} ÷ ${bScaled}.`,
+          },
+          locale
+        )
+      : pickL(
+          {
+            es: `Divide ${dvdStr} entre ${dsrStr} cuidando el valor posicional.`,
+            eu: `Zatitu ${dvdStr} ÷ ${dsrStr} posizio-balioa zainduz.`,
+            ca: `Divideix ${dvdStr} entre ${dsrStr} cuidant el valor posicional.`,
+            gl: `Divide ${dvdStr} entre ${dsrStr} coidando o valor posicional.`,
+          },
+          locale
+        );
+
+  const prompt =
+    divisorDecimals > 0 || dividendDecimals > 0
+      ? pickL(
+          {
+            es:
+              roundTo > 0
+                ? `Calcula y redondea a ${roundTo} ${roundTo === 1 ? 'decimal' : 'decimales'} (×${scalePow10}):  ${dvdStr} ÷ ${dsrStr}`
+                : `Multiplica ambos términos por ${scalePow10} y divide:  ${dvdStr} ÷ ${dsrStr}`,
+            eu:
+              roundTo > 0
+                ? `Kalkulatu eta biribildu ${roundTo} hamartarrera (×${scalePow10}):  ${dvdStr} ÷ ${dsrStr}`
+                : `Biderkatu bi gaiak ${scalePow10}ez eta zatitu:  ${dvdStr} ÷ ${dsrStr}`,
+            ca:
+              roundTo > 0
+                ? `Calcula i arrodoneix a ${roundTo} ${roundTo === 1 ? 'decimal' : 'decimals'} (×${scalePow10}):  ${dvdStr} ÷ ${dsrStr}`
+                : `Multiplica tots dos termes per ${scalePow10} i divideix:  ${dvdStr} ÷ ${dsrStr}`,
+            gl:
+              roundTo > 0
+                ? `Calcula e arredonda a ${roundTo} ${roundTo === 1 ? 'decimal' : 'decimais'} (×${scalePow10}):  ${dvdStr} ÷ ${dsrStr}`
+                : `Multiplica ambos termos por ${scalePow10} e divide:  ${dvdStr} ÷ ${dsrStr}`,
+          },
+          locale
+        )
+      : pickL(
+          {
+            es: `Calcula la división:  ${dvdStr} ÷ ${dsrStr}`,
+            eu: `Kalkulatu zatiketa:  ${dvdStr} ÷ ${dsrStr}`,
+            ca: `Calcula la divisió:  ${dvdStr} ÷ ${dsrStr}`,
+            gl: `Calcula a división:  ${dvdStr} ÷ ${dsrStr}`,
+          },
+          locale
+        );
+
+  const distractorCandidates = [
+    trimDecimalZero(roundToDecimals(roundedQuotient * 10, roundTo), roundTo),
+    trimDecimalZero(roundToDecimals(roundedQuotient / 10, Math.min(2, roundTo + 1) as 0 | 1 | 2), Math.min(2, roundTo + 1)),
+    trimDecimalZero(roundToDecimals(roundedQuotient + (roundTo === 0 ? 2 : 0.5), roundTo), roundTo),
+    trimDecimalZero(Math.max(0.1, roundToDecimals(roundedQuotient - (roundTo === 0 ? 1 : 0.2), roundTo)), roundTo),
+  ];
+
+  const { opciones, correctaIndex } = buildUniqueStringOptions(qStr, distractorCandidates, 4, id);
+
+  const explanation =
+    hasAnyDecimals
+      ? `×${scalePow10}: ${aScaled} ÷ ${bScaled} = ${qStr}`
+      : `${dvdStr} ÷ ${dsrStr} = ${qStr}`;
+
+  const useDecimalTable = hasAnyDecimals || roundTo > 0;
+  const manipulativeSpec: GimnasioManipulativeSpec = useDecimalTable
+    ? {
+        kind: 'tabla_decimal',
+        mode: divisorDecimals > 0 || dividendDecimals > 0 ? 'div_dec' : 'div_nat',
+        a: dividend,
+        b: divisor,
+        op: '÷',
+        dividendDecimals,
+        divisorDecimals,
+        scalePow10,
+        roundTo,
+      }
+    : {
+        kind: 'division_cdu',
+        mode: bScaled >= 10 ? 'two_digit_est' : aScaled % bScaled === 0 ? 'exact_b10' : 'with_rem',
+        dividend: aScaled,
+        divisor: bScaled,
+        quotient: Math.floor(aScaled / bScaled),
+        remainder: aScaled % bScaled,
+      };
+
+  return {
+    id,
+    curso,
+    ciclo,
+    escalon,
+    stepTitle: opts.stepTitle || 'División parametrizada',
+    competenciaLomloe: opts.competenciaLomloe || 'CE.MAT.2 · Cálculo parametrizado',
+    manipulativo: useDecimalTable ? 'tabla_decimal' : 'division_cdu',
+    isSpiralReview: false,
+    isCustomMission: true,
+    prompt,
+    hint: opts.hint || shiftHint,
+    explanation,
+    options: opciones,
+    correctIndex: correctaIndex,
+    answerText: qStr,
+    signature: `pdiv_${aScaled}_${bScaled}_${scalePow10}_${roundTo}`,
+    manipulativeSpec,
+  };
+}
+
+/**
+ * Genera un reto parametrizado para cualquiera de las 4 operaciones básicas
+ * (suma, resta, multiplicación o división) con soporte opcional de decimales.
+ */
+export function generateCustomGimnasioChallenge(
+  params: GimnasioCustomMissionParams,
+  meta: {
+    curso: CursoPrimaria;
+    escalon: number;
+    stepTitle: string;
+    competenciaLomloe?: string;
+    hint?: string;
+    locale?: SupportedLocale;
+  }
+): GimnasioChallenge {
+  const locale = meta.locale || getActiveLocale();
+  const dividendDecimals = clampDec(params.dividendDecimals);
+  const divisorDecimals = clampDec(params.divisorDecimals);
+  const roundTo = clampDec(params.roundTo);
+
+  if (params.operation === 'division') {
+    return generateParameterizedDivisionChallenge({
+      curso: meta.curso,
+      escalon: meta.escalon,
+      stepTitle: meta.stepTitle,
+      competenciaLomloe: meta.competenciaLomloe,
+      hint: meta.hint,
+      locale,
+      dividendDecimals,
+      divisorDecimals,
+      dividendRange: params.dividendRange,
+      divisorRange: params.divisorRange,
+      roundTo,
+    });
+  }
+
+  const ciclo = resolveCicloForCurso(meta.curso);
+  const id = nextInstanceId(`gim_cust_${meta.curso[0]}_s${meta.escalon}`);
+  const [minA, maxA] = normalizeRange(params.dividendRange, [10, 99]);
+  const [minB, maxB] = normalizeRange(params.divisorRange, [2, 20]);
+  const maxDec = Math.max(dividendDecimals, divisorDecimals) as 0 | 1 | 2;
+  const isDec = maxDec > 0;
+  const manip = resolveManipulativeForOperation(params.operation, dividendDecimals, divisorDecimals);
+
+  let a = randomDecimalInRange(minA, maxA, dividendDecimals);
+  let b = randomDecimalInRange(minB, maxB, divisorDecimals);
+  if (params.operation === 'resta' && a < b) {
+    const tmp = a;
+    a = b;
+    b = tmp;
+  }
+
+  const opSymbol = params.operation === 'suma' ? '+' : params.operation === 'resta' ? '−' : '×';
+  const rawAns =
+    params.operation === 'suma' ? a + b : params.operation === 'resta' ? a - b : a * b;
+  const ansDec: 0 | 1 | 2 =
+    params.operation === 'multiplicacion'
+      ? (Math.min(2, dividendDecimals + divisorDecimals) as 0 | 1 | 2)
+      : maxDec;
+  const ans = roundToDecimals(rawAns, ansDec);
+
+  const aStr = trimDecimalZero(a, dividendDecimals);
+  const bStr = trimDecimalZero(b, divisorDecimals);
+  const ansStr = trimDecimalZero(ans, ansDec);
+
+  const prompt = pickL(
+    {
+      es: `Calcula:  ${aStr} ${opSymbol} ${bStr}`,
+      eu: `Kalkulatu:  ${aStr} ${opSymbol} ${bStr}`,
+      ca: `Calcula:  ${aStr} ${opSymbol} ${bStr}`,
+      gl: `Calcula:  ${aStr} ${opSymbol} ${bStr}`,
+    },
+    locale
+  );
+
+  const stepDelta = isDec ? 0.5 : 2;
+  const { opciones, correctaIndex } = buildUniqueStringOptions(
+    ansStr,
+    [
+      trimDecimalZero(roundToDecimals(ans + stepDelta, ansDec), ansDec),
+      trimDecimalZero(Math.max(0, roundToDecimals(ans - stepDelta, ansDec)), ansDec),
+      trimDecimalZero(roundToDecimals(ans + (isDec ? 1 : 10), ansDec), ansDec),
+      trimDecimalZero(Math.max(0, roundToDecimals(ans - (isDec ? 0.1 : 1), ansDec)), ansDec),
+    ],
+    4,
+    id
+  );
+
+  let manipulativeSpec: GimnasioManipulativeSpec;
+  if (isDec) {
+    manipulativeSpec = {
+      kind: 'tabla_decimal',
+      mode: params.operation === 'multiplicacion' ? 'mult' : 'add_sub',
+      a,
+      b,
+      op: params.operation === 'suma' ? '+' : params.operation === 'resta' ? '-' : '×',
+    };
+  } else if (params.operation === 'multiplicacion') {
+    const splitA = a >= 10 ? [Math.floor(a / 10) * 10, a % 10].filter((x) => x > 0) : [a];
+    const splitB = b >= 10 ? [Math.floor(b / 10) * 10, b % 10].filter((x) => x > 0) : [b];
+    manipulativeSpec = { kind: 'modelo_area', a, b, splitA, splitB };
+  } else {
+    manipulativeSpec = {
+      kind: 'base_10',
+      mode: params.operation === 'suma' ? 'add' : 'sub',
+      a,
+      b,
+    };
+  }
+
+  return {
+    id,
+    curso: meta.curso,
+    ciclo,
+    escalon: meta.escalon,
+    stepTitle: meta.stepTitle,
+    competenciaLomloe: meta.competenciaLomloe || 'CE.MAT.2 · Cálculo parametrizado',
+    manipulativo: manip,
+    isSpiralReview: false,
+    isCustomMission: true,
+    prompt,
+    hint:
+      meta.hint ||
+      (isDec
+        ? 'Alinea las cifras según la coma decimal antes de operar.'
+        : 'Opera con orden columna a columna y revisa las llevadas.'),
+    explanation: `${aStr} ${opSymbol} ${bStr} = ${ansStr}`,
+    options: opciones,
+    correctIndex: correctaIndex,
+    answerText: ansStr,
+    signature: `pcust_${params.operation}_${aStr}_${bStr}`,
+    manipulativeSpec,
+  };
+}
+
+/**
+ * Genera una tanda de retos únicos para una misión personalizada del Gimnasio.
+ */
+export function generateCustomGimnasioSession(
+  mission: LocalizedGimnasioStep,
+  count = 5,
+  locale: SupportedLocale = getActiveLocale()
+): GimnasioChallenge[] {
+  const params = mission.customParams;
+  if (!params) return [];
+  const used = new Set<string>();
+  const out: GimnasioChallenge[] = [];
+  let safety = 0;
+  while (out.length < count && safety < count * 20) {
+    safety += 1;
+    const ch = generateCustomGimnasioChallenge(params, {
+      curso: mission.curso,
+      escalon: mission.escalon,
+      stepTitle: mission.titulo,
+      competenciaLomloe: mission.competenciaLomloe,
+      hint: mission.pistaCpa,
+      locale,
+    });
+    if (!used.has(ch.signature) || safety > count * 15) {
+      used.add(ch.signature);
+      out.push(ch);
+    }
+  }
+  return out;
+}
+
 /**
  * Genera una micro-sesión adaptativa de 5 retos:
+ * - Si se pasa customMission (o escalon > 8): genera 5 retos parametrizados.
  * - Si currentStep === 1: 5 retos del Escalón 1.
  * - Si currentStep >= 2: 4 retos del escalón actual + 1 reto de repaso en espiral de un escalón anterior ya superado.
  */
 export function generateGimnasioSession(
   curso: CursoPrimaria,
   currentStepInput: number,
-  locale: SupportedLocale = getActiveLocale()
+  locale: SupportedLocale = getActiveLocale(),
+  customMission?: LocalizedGimnasioStep | null
 ): GimnasioChallenge[] {
+  if (customMission?.isCustomMission && customMission.customParams) {
+    return generateCustomGimnasioSession(customMission, 5, locale);
+  }
+  if (currentStepInput > 8) {
+    const stepMeta = getGimnasioStep(curso, currentStepInput, locale);
+    if (stepMeta?.isCustomMission && stepMeta.customParams) {
+      return generateCustomGimnasioSession(stepMeta, 5, locale);
+    }
+  }
+
   const currentStep = Math.max(1, Math.min(8, Math.round(currentStepInput || 1))) as
     | 1
     | 2
@@ -2134,6 +2545,12 @@ export function generateGimnasioStepExamples(
   count: number,
   locale: SupportedLocale = getActiveLocale()
 ): GimnasioChallenge[] {
+  if (escalonInput > 8) {
+    const stepMeta = getGimnasioStep(curso, escalonInput, locale);
+    if (stepMeta?.isCustomMission && stepMeta.customParams) {
+      return generateCustomGimnasioSession(stepMeta, Math.max(1, count), locale);
+    }
+  }
   const escalon = Math.max(1, Math.min(8, Math.round(escalonInput || 1))) as
     | 1
     | 2

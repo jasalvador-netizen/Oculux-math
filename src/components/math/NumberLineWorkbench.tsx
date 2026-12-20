@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { formatNumberLocale, getMathGlossary, useTranslation } from '../../i18n';
 import { gameAudio } from '../../utils/gameAudioAndEffects';
+import { CustomWorkbenchPromptBar } from './CustomWorkbenchPromptBar';
 
 interface NumberLineJump {
   id: number;
@@ -26,6 +27,10 @@ interface NumberLineWorkbenchProps {
   resetKey?: string | number;
   iconOnlyActions?: boolean;
   initialMode?: 'saltos' | 'fracciones';
+  guidedPrompt?: string;
+  guidedTarget?: number | string;
+  guidedUnit?: string;
+  guidedHint?: string;
 }
 
 const BACKWARD_STEPS = [-100, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1];
@@ -36,6 +41,10 @@ export const NumberLineWorkbench: React.FC<NumberLineWorkbenchProps> = ({
   resetKey,
   iconOnlyActions = false,
   initialMode = 'saltos',
+  guidedPrompt,
+  guidedTarget,
+  guidedUnit,
+  guidedHint,
 }) => {
   const { locale, pick } = useTranslation();
   const glossary = getMathGlossary(locale);
@@ -494,6 +503,13 @@ export const NumberLineWorkbench: React.FC<NumberLineWorkbenchProps> = ({
 
   return (
     <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+      <CustomWorkbenchPromptBar
+        tool="NumberLineWorkbench"
+        guidedPrompt={guidedPrompt}
+        guidedTarget={guidedTarget}
+        guidedUnit={guidedUnit}
+        guidedHint={guidedHint}
+      />
       {/* Cabecera */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">

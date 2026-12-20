@@ -82,6 +82,7 @@
     "roles": {
       "alumno": "Jokalari Modua",
       "profesor": "Irakaslea / Tutorea",
+      "translator": "Itzultzailea",
       "coordinador_etapa": "Etapa Koordinatzailea",
       "responsable_institucion": "Erakunde Arduraduna",
       "super_admin": "Super Admin"

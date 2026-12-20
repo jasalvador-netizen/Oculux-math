@@ -80,6 +80,7 @@ function getRoleRank(user?: (Usuario & { __isRolePreview?: boolean }) | null): n
   if (user.rol === 'responsable_institucion') return 4;
   if (user.rol === 'coordinador_etapa') return 3;
   if (user.rol === 'profesor') return 2;
+  if (user.rol === 'translator') return 1;
   return 1;
 }
 
@@ -395,6 +396,7 @@ function resolveSessionUser(
             'responsable_institucion',
             'coordinador_etapa',
             'profesor',
+            'translator',
             'alumno',
           ];
           if (
@@ -2148,6 +2150,12 @@ app.post('/api/users', requireStaff, (req: AuthenticatedRequest, res) => {
         error: 'No puedes crear cuentas con un rol igual o superior al tuyo.',
       });
     }
+    if (requestedRole === 'translator' && actorRank < 5) {
+      return res.status(403).json({
+        success: false,
+        error: 'Solo SuperAdmin puede crear cuentas con rol Traductor.',
+      });
+    }
     const cleanEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     if (cleanEmail && db.getUserByEmail(cleanEmail)) {
       return res.status(409).json({
@@ -2156,6 +2164,24 @@ app.post('/api/users', requireStaff, (req: AuthenticatedRequest, res) => {
       });
     }
     const payload = { ...req.body };
+    if (requestedRole === 'translator') {
+      const langs = Array.isArray(req.body?.assignedLanguages)
+        ? Array.from(
+            new Set(
+              req.body.assignedLanguages.filter((l: unknown) =>
+                typeof l === 'string' && ALLOWED_CUSTOM_ACTIVITY_LANGS.has(l)
+              )
+            )
+          )
+        : [];
+      if (langs.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Debes asignar al menos un idioma al traductor (ES, CA, EU o GL).',
+        });
+      }
+      payload.assignedLanguages = langs;
+    }
     if (actorRank === 2) {
       const scope = getTeacherClassroomScope(actor);
       if (scope.classrooms.length === 0) {
@@ -2253,6 +2279,8 @@ app.put('/api/users/:id', requireStaff, (req: AuthenticatedRequest, res) => {
       nombre?: string;
       apellidos?: string;
       email?: string;
+      rol?: RolUsuario;
+      assignedLanguages?: ('es' | 'ca' | 'eu' | 'gl')[];
       codigoPin?: string;
       curso?: string;
       institucionId?: string;
@@ -2395,6 +2423,37 @@ app.put('/api/users/:id', requireStaff, (req: AuthenticatedRequest, res) => {
     }
     if (typeof body.permitirProponerMejoras === 'boolean' && actorRank >= 3) {
       patch.permitirProponerMejoras = body.permitirProponerMejoras;
+    }
+    if (body.rol !== undefined) {
+      if (actorRank < 5) {
+        return res.status(403).json({ success: false, error: 'Solo SuperAdmin puede modificar el rol de un usuario.' });
+      }
+      const allowedTargetRoles: RolUsuario[] = ['profesor', 'translator', 'coordinador_etapa', 'responsable_institucion', 'alumno'];
+      if (!allowedTargetRoles.includes(body.rol)) {
+        return res.status(400).json({ success: false, error: 'Rol de usuario no válido.' });
+      }
+      patch.rol = body.rol;
+    }
+    if (body.assignedLanguages !== undefined) {
+      if (actorRank < 5) {
+        return res.status(403).json({ success: false, error: 'Solo SuperAdmin puede asignar idiomas de traducción.' });
+      }
+      if (!Array.isArray(body.assignedLanguages)) {
+        return res.status(400).json({ success: false, error: 'El listado de idiomas asignados debe ser un array.' });
+      }
+      const cleanLangs = Array.from(
+        new Set<'es' | 'ca' | 'eu' | 'gl'>(
+          body.assignedLanguages.filter(
+            (l: unknown): l is 'es' | 'ca' | 'eu' | 'gl' =>
+              typeof l === 'string' && ALLOWED_CUSTOM_ACTIVITY_LANGS.has(l)
+          )
+        )
+      );
+      const effectiveRole = patch.rol || target.rol;
+      if (effectiveRole === 'translator' && cleanLangs.length === 0) {
+        return res.status(400).json({ success: false, error: 'Un traductor debe tener al menos un idioma asignado.' });
+      }
+      patch.assignedLanguages = cleanLangs;
     }
 
     const updated = db.updateUser(target.id, patch);
@@ -5922,6 +5981,809 @@ app.patch('/api/curriculum-proposals/:id', requireStaff, (req: AuthenticatedRequ
       return res.status(404).json({ error: 'Propuesta no encontrada.' });
     }
     return res.json({ success: true, proposal: updated });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// --- API: Sistema Unificado de Actividades Personalizadas por Módulo ---
+const ALLOWED_CUSTOM_ACTIVITY_MODULES = new Set([
+  'gimnasio',
+  'maestro',
+  'flash',
+  'salon',
+  'manipulativos',
+  'oido_maestro',
+]);
+const ALLOWED_CUSTOM_ACTIVITY_LANGS = new Set(['es', 'ca', 'eu', 'gl']);
+
+function sanitizeCustomActivityId(raw: unknown): string {
+  return String(raw || '').trim();
+}
+
+function clampGrade1To6(raw: unknown): 1 | 2 | 3 | 4 | 5 | 6 {
+  const n = Math.round(Number(raw));
+  if (!Number.isFinite(n)) return 2;
+  return Math.max(1, Math.min(6, n)) as 1 | 2 | 3 | 4 | 5 | 6;
+}
+
+function sanitizeCustomPayloadSize(payload: unknown): boolean {
+  try {
+    const serialized = JSON.stringify(payload ?? {});
+    return serialized.length <= 24000;
+  } catch {
+    return false;
+  }
+}
+
+function isDangerousKeyInObject(val: unknown): boolean {
+  if (!val || typeof val !== 'object') return false;
+  if (Array.isArray(val)) return val.some(isDangerousKeyInObject);
+  for (const k of Object.keys(val as Record<string, unknown>)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') return true;
+    if (isDangerousKeyInObject((val as Record<string, unknown>)[k])) return true;
+  }
+  return false;
+}
+
+app.get('/api/custom-activities', (req, res) => {
+  try {
+    const moduleParam = String(req.query.module || '').trim();
+    const gradeParam = req.query.grade !== undefined ? Number(req.query.grade) : undefined;
+    const activeOnly = req.query.activeOnly === 'true' || req.query.activeOnly === '1';
+    const langParam = String(req.query.lang || '').trim();
+    const scopeParam = String(req.query.scope || '').trim();
+
+    const moduleFilter =
+      moduleParam && ALLOWED_CUSTOM_ACTIVITY_MODULES.has(moduleParam)
+        ? (moduleParam as any)
+        : undefined;
+    const gradeFilter =
+      gradeParam !== undefined && Number.isFinite(gradeParam) && gradeParam >= 1 && gradeParam <= 6
+        ? Math.round(gradeParam)
+        : undefined;
+    const langFilter =
+      langParam && ALLOWED_CUSTOM_ACTIVITY_LANGS.has(langParam)
+        ? (langParam as 'es' | 'ca' | 'eu' | 'gl')
+        : undefined;
+    const scopeFilter =
+      scopeParam === 'global' || scopeParam === 'school'
+        ? (scopeParam as 'global' | 'school')
+        : undefined;
+
+    const activities = db.getCustomActivities({
+      module: moduleFilter,
+      grade: gradeFilter,
+      activeOnly,
+      lang: langFilter,
+      scope: scopeFilter,
+    });
+    return res.json({ success: true, activities });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/custom-activities', requireStaff, (req: AuthenticatedRequest, res) => {
+  try {
+    const actor = req.authUser!;
+    const body = req.body || {};
+    const moduleKey = String(body.module || '').trim();
+    if (!ALLOWED_CUSTOM_ACTIVITY_MODULES.has(moduleKey)) {
+      return res.status(400).json({ error: 'Módulo no válido para actividad personalizada.' });
+    }
+    const title = String(body.title || '').trim().slice(0, 140);
+    if (!title) {
+      return res.status(400).json({ error: 'El título de la actividad es obligatorio.' });
+    }
+    const description = String(body.description || '').trim().slice(0, 600);
+    const languageRaw = String(body.referenceLanguage || body.language || 'es').trim();
+    const referenceLanguage = (ALLOWED_CUSTOM_ACTIVITY_LANGS.has(languageRaw) ? languageRaw : 'es') as
+      | 'es'
+      | 'ca'
+      | 'eu'
+      | 'gl';
+    const scope: 'school' | 'global' = body.scope === 'global' ? 'global' : 'school';
+    const rawEnabled = Array.isArray(body.enabledLanguages)
+      ? Array.from(
+          new Set<'es' | 'ca' | 'eu' | 'gl'>(
+            body.enabledLanguages.filter(
+              (l: unknown): l is 'es' | 'ca' | 'eu' | 'gl' =>
+                typeof l === 'string' && ALLOWED_CUSTOM_ACTIVITY_LANGS.has(l)
+            )
+          )
+        )
+      : [referenceLanguage];
+    if (!rawEnabled.includes(referenceLanguage)) {
+      rawEnabled.unshift(referenceLanguage);
+    }
+
+    const grade = clampGrade1To6(body.grade);
+    const payload = body.payload;
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return res.status(400).json({ error: 'El objeto payload de la actividad es obligatorio.' });
+    }
+    if (isDangerousKeyInObject(payload) || !sanitizeCustomPayloadSize(payload)) {
+      return res.status(400).json({ error: 'El contenido de la actividad no es válido o supera el tamaño permitido.' });
+    }
+    if (body.translations && (isDangerousKeyInObject(body.translations) || !sanitizeCustomPayloadSize(body.translations))) {
+      return res.status(400).json({ error: 'Las traducciones adjuntas no son válidas.' });
+    }
+
+    const translationStatus: Record<'es' | 'ca' | 'eu' | 'gl', 'missing' | 'draft' | 'published'> = {
+      es: 'missing',
+      ca: 'missing',
+      eu: 'missing',
+      gl: 'missing',
+    };
+    translationStatus[referenceLanguage] = 'published';
+    const cleanTranslations =
+      body.translations && typeof body.translations === 'object' && !Array.isArray(body.translations)
+        ? { ...body.translations }
+        : {};
+    if (referenceLanguage !== 'es' && cleanTranslations.es) {
+      const esPublished = Boolean(body.publishEsBridge) || rawEnabled.includes('es');
+      translationStatus.es = esPublished ? 'published' : 'draft';
+      if (!esPublished) {
+        const idxEs = rawEnabled.indexOf('es');
+        if (idxEs >= 0) rawEnabled.splice(idxEs, 1);
+      } else if (!rawEnabled.includes('es')) {
+        rawEnabled.push('es');
+      }
+    }
+
+    const created = db.createCustomActivity({
+      id: typeof body.id === 'string' && /^[a-zA-Z0-9_-]{3,80}$/.test(body.id) ? body.id : undefined,
+      module: moduleKey as any,
+      grade,
+      title,
+      description,
+      language: referenceLanguage,
+      referenceLanguage,
+      scope,
+      enabledLanguages: rawEnabled,
+      translationStatus,
+      translations: cleanTranslations,
+      payload,
+      createdBy: actor.id,
+      createdByName: actor.nombre || actor.email || 'Docente',
+      colegioId: actor.colegioId || undefined,
+      isActive: body.isActive !== false,
+    });
+
+    return res.status(201).json({ success: true, activity: created });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/custom-activities/:id', requireStaff, (req: AuthenticatedRequest, res) => {
+  try {
+    const actor = req.authUser!;
+    const id = sanitizeCustomActivityId(req.params.id);
+    if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) {
+      return res.status(400).json({ error: 'Identificador de actividad no válido.' });
+    }
+    const existing = db.getCustomActivityById(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Actividad personalizada no encontrada.' });
+    }
+    const rank = getRoleRank(actor);
+    if (rank < 3 && existing.createdBy !== actor.id) {
+      return res.status(403).json({ error: 'Solo el docente autor o coordinación puede editar esta actividad.' });
+    }
+    if (rank === 3 && existing.colegioId && !getCoordinatorSchoolIds(actor).has(existing.colegioId)) {
+      return res.status(403).json({ error: 'Solo puedes editar actividades de tu colegio asignado.' });
+    }
+
+    const body = req.body || {};
+    const patch: Record<string, any> = {};
+    if (body.title !== undefined) {
+      const t = String(body.title).trim().slice(0, 140);
+      if (!t) return res.status(400).json({ error: 'El título no puede estar vacío.' });
+      patch.title = t;
+    }
+    if (body.description !== undefined) {
+      patch.description = String(body.description).trim().slice(0, 600);
+    }
+    if (body.grade !== undefined) {
+      patch.grade = clampGrade1To6(body.grade);
+    }
+    if (body.referenceLanguage !== undefined || body.language !== undefined) {
+      const l = String(body.referenceLanguage || body.language).trim();
+      if (!ALLOWED_CUSTOM_ACTIVITY_LANGS.has(l)) {
+        return res.status(400).json({ error: 'Idioma no válido.' });
+      }
+      patch.language = l;
+      patch.referenceLanguage = l;
+    }
+    if (body.scope !== undefined) {
+      patch.scope = body.scope === 'global' ? 'global' : 'school';
+    }
+    if (Array.isArray(body.enabledLanguages)) {
+      const cleanEnabled = Array.from(
+        new Set(
+          body.enabledLanguages.filter(
+            (l: unknown): l is 'es' | 'ca' | 'eu' | 'gl' =>
+              typeof l === 'string' && ALLOWED_CUSTOM_ACTIVITY_LANGS.has(l)
+          )
+        )
+      );
+      patch.enabledLanguages = cleanEnabled;
+    }
+    if (body.translations !== undefined) {
+      if (isDangerousKeyInObject(body.translations) || !sanitizeCustomPayloadSize(body.translations)) {
+        return res.status(400).json({ error: 'El bloque de traducciones no es válido.' });
+      }
+      patch.translations = body.translations;
+    }
+    if (body.translationStatus !== undefined && typeof body.translationStatus === 'object') {
+      patch.translationStatus = body.translationStatus;
+    }
+    if (body.module !== undefined) {
+      const m = String(body.module).trim();
+      if (!ALLOWED_CUSTOM_ACTIVITY_MODULES.has(m)) {
+        return res.status(400).json({ error: 'Módulo no válido.' });
+      }
+      patch.module = m;
+    }
+    if (body.isActive !== undefined) {
+      patch.isActive = Boolean(body.isActive);
+    }
+    if (body.payload !== undefined) {
+      if (!body.payload || typeof body.payload !== 'object' || Array.isArray(body.payload)) {
+        return res.status(400).json({ error: 'El payload no es válido.' });
+      }
+      if (isDangerousKeyInObject(body.payload) || !sanitizeCustomPayloadSize(body.payload)) {
+        return res.status(400).json({ error: 'El payload no es válido o supera el tamaño permitido.' });
+      }
+      patch.payload = body.payload;
+    }
+
+    const updated = db.updateCustomActivity(id, patch);
+    if (!updated) {
+      return res.status(404).json({ error: 'No se pudo actualizar la actividad.' });
+    }
+    return res.json({ success: true, activity: updated });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/custom-activities/:id/translations/:lang', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const actor = req.authUser!;
+    const isTranslator = actor.rol === 'translator';
+    if (!isStaffRole(actor.rol) && !isTranslator) {
+      return res.status(403).json({ error: 'No tienes permiso para traducir actividades.' });
+    }
+
+    const lang = String(req.params.lang || '').trim() as 'es' | 'ca' | 'eu' | 'gl';
+    if (!ALLOWED_CUSTOM_ACTIVITY_LANGS.has(lang)) {
+      return res.status(400).json({ error: 'Idioma de traducción no válido.' });
+    }
+    if (isTranslator) {
+      const assigned = Array.isArray(actor.assignedLanguages) ? actor.assignedLanguages : [];
+      if (!assigned.includes(lang)) {
+        return res.status(403).json({
+          error: `No tienes asignado el idioma "${lang}" para editar o publicar traducciones.`,
+        });
+      }
+      if (
+        req.body?.referenceLanguage !== undefined ||
+        req.body?.scope !== undefined ||
+        req.body?.module !== undefined ||
+        req.body?.grade !== undefined
+      ) {
+        return res.status(403).json({
+          error: 'El perfil traductor no puede modificar el idioma de referencia, alcance ni parámetros de la actividad.',
+        });
+      }
+    }
+
+    const id = sanitizeCustomActivityId(req.params.id);
+    if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) {
+      return res.status(400).json({ error: 'Identificador de actividad no válido.' });
+    }
+    const existing = db.getCustomActivityById(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Actividad personalizada no encontrada.' });
+    }
+
+    const rank = getRoleRank(actor);
+    if (!isTranslator && rank < 3 && existing.createdBy !== actor.id && existing.scope !== 'global') {
+      return res.status(403).json({ error: 'Solo el autor, coordinación o SuperAdmin puede traducir esta actividad de centro.' });
+    }
+
+    const body = req.body || {};
+    const rawContent = body.content || body;
+    if (!rawContent || typeof rawContent !== 'object' || Array.isArray(rawContent) || isDangerousKeyInObject(rawContent)) {
+      return res.status(400).json({ error: 'El contenido de la traducción no es válido.' });
+    }
+    if (!sanitizeCustomPayloadSize(rawContent)) {
+      return res.status(400).json({ error: 'La traducción supera el tamaño máximo permitido.' });
+    }
+
+    const title = String(rawContent.title || '').trim().slice(0, 140);
+    if (!title) {
+      return res.status(400).json({ error: 'El título traducido es obligatorio.' });
+    }
+    const description = String(rawContent.description || '').trim().slice(0, 600);
+    const status: 'draft' | 'published' = body.status === 'published' ? 'published' : 'draft';
+
+    const cleanContent: any = {
+      title,
+      description,
+      ...(rawContent.prompt !== undefined ? { prompt: String(rawContent.prompt).slice(0, 2000) } : {}),
+      ...(Array.isArray(rawContent.options)
+        ? { options: rawContent.options.map((o: unknown) => String(o ?? '').slice(0, 300)).slice(0, 10) }
+        : {}),
+      ...(Array.isArray(rawContent.orderingItems)
+        ? { orderingItems: rawContent.orderingItems.map((o: unknown) => String(o ?? '').slice(0, 300)).slice(0, 12) }
+        : {}),
+      ...(rawContent.orderingDirection !== undefined
+        ? { orderingDirection: String(rawContent.orderingDirection).slice(0, 200) }
+        : {}),
+      ...(rawContent.unit !== undefined ? { unit: String(rawContent.unit).slice(0, 40) } : {}),
+      ...(rawContent.hint !== undefined ? { hint: String(rawContent.hint).slice(0, 800) } : {}),
+      ...(rawContent.explanation !== undefined
+        ? { explanation: String(rawContent.explanation).slice(0, 1200) }
+        : {}),
+      ...(rawContent.ttsText !== undefined ? { ttsText: String(rawContent.ttsText).slice(0, 3000) } : {}),
+      ...(Array.isArray(rawContent.questions)
+        ? {
+            questions: rawContent.questions.slice(0, 10).map((q: any) => ({
+              prompt: String(q?.prompt || '').slice(0, 1000),
+              options: Array.isArray(q?.options)
+                ? q.options.slice(0, 6).map((o: unknown) => String(o ?? '').slice(0, 300))
+                : [],
+              ...(q?.explanation !== undefined ? { explanation: String(q.explanation).slice(0, 800) } : {}),
+            })),
+          }
+        : {}),
+      ...(Array.isArray(rawContent.setLabels) && rawContent.setLabels.length === 2
+        ? {
+            setLabels: [
+              String(rawContent.setLabels[0] ?? '').slice(0, 100),
+              String(rawContent.setLabels[1] ?? '').slice(0, 100),
+            ],
+          }
+        : {}),
+      aiSuggested: Boolean(rawContent.aiSuggested),
+    };
+
+    const updated = db.updateCustomActivityTranslation(
+      id,
+      lang,
+      cleanContent,
+      status,
+      actor.email || actor.nombre || actor.id
+    );
+    if (!updated) {
+      return res.status(404).json({ error: 'No se pudo guardar la traducción.' });
+    }
+    return res.json({ success: true, activity: updated });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/custom-activities/:id', requireStaff, (req: AuthenticatedRequest, res) => {
+  try {
+    const actor = req.authUser!;
+    const id = sanitizeCustomActivityId(req.params.id);
+    if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) {
+      return res.status(400).json({ error: 'Identificador de actividad no válido.' });
+    }
+    const existing = db.getCustomActivityById(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Actividad personalizada no encontrada.' });
+    }
+    const rank = getRoleRank(actor);
+    if (rank < 3 && existing.createdBy !== actor.id) {
+      return res.status(403).json({ error: 'Solo el docente autor o coordinación puede eliminar esta actividad.' });
+    }
+    if (rank === 3 && existing.colegioId && !getCoordinatorSchoolIds(actor).has(existing.colegioId)) {
+      return res.status(403).json({ error: 'Solo puedes eliminar actividades de tu colegio asignado.' });
+    }
+
+    const deleted = db.deleteCustomActivity(id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Actividad no encontrada.' });
+    }
+    return res.json({ success: true, deletedId: id });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================================================
+// PARCHES AISLADOS POR IDIOMA Y TRADUCCIÓN IA PUENTE
+// ============================================================================
+app.get('/api/activity-patches', (_req, res) => {
+  try {
+    const patches = db.getActivityPatches();
+    return res.json({ success: true, patches });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/activity-patches/:activityId/:lang', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const actor = req.authUser!;
+    const isTranslator = actor.rol === 'translator';
+    if (!isStaffRole(actor.rol) && !isTranslator) {
+      return res.status(403).json({ error: 'Acceso denegado para guardar correcciones curriculares.' });
+    }
+    const activityId = sanitizeSafeToken(req.params.activityId, 140);
+    const lang = String(req.params.lang || '').trim() as 'es' | 'ca' | 'eu' | 'gl';
+    if (!activityId) {
+      return res.status(400).json({ error: 'Identificador de actividad no válido.' });
+    }
+    if (!ALLOWED_CUSTOM_ACTIVITY_LANGS.has(lang)) {
+      return res.status(400).json({ error: 'Idioma no válido.' });
+    }
+    if (isTranslator) {
+      const assigned = Array.isArray(actor.assignedLanguages) ? actor.assignedLanguages : [];
+      if (!assigned.includes(lang)) {
+        return res.status(403).json({
+          error: `No tienes permiso para corregir el idioma "${lang}".`,
+        });
+      }
+    }
+
+    const body = req.body || {};
+    if (!body || typeof body !== 'object' || Array.isArray(body) || isDangerousKeyInObject(body)) {
+      return res.status(400).json({ error: 'Datos de corrección no válidos.' });
+    }
+    if (!sanitizeCustomPayloadSize(body)) {
+      return res.status(400).json({ error: 'El parche supera el tamaño máximo permitido.' });
+    }
+
+    const patch: any = {
+      ...(body.title !== undefined ? { title: String(body.title).slice(0, 200) } : {}),
+      ...(body.description !== undefined ? { description: String(body.description).slice(0, 800) } : {}),
+      ...(body.prompt !== undefined ? { prompt: String(body.prompt).slice(0, 2000) } : {}),
+      ...(Array.isArray(body.options)
+        ? { options: body.options.slice(0, 10).map((o: unknown) => String(o ?? '').slice(0, 300)) }
+        : {}),
+      ...(body.correctIndex !== undefined && Number.isFinite(Number(body.correctIndex))
+        ? { correctIndex: Math.max(0, Math.round(Number(body.correctIndex))) }
+        : {}),
+      ...(Array.isArray(body.items)
+        ? { items: body.items.slice(0, 12).map((o: unknown) => String(o ?? '').slice(0, 300)) }
+        : {}),
+      ...(body.directionLabel !== undefined ? { directionLabel: String(body.directionLabel).slice(0, 200) } : {}),
+      ...(body.unit !== undefined ? { unit: String(body.unit).slice(0, 40) } : {}),
+      ...(body.responseFormat !== undefined && typeof body.responseFormat === 'object'
+        ? { responseFormat: body.responseFormat }
+        : {}),
+      ...(body.hint !== undefined ? { hint: String(body.hint).slice(0, 800) } : {}),
+      ...(body.explanation !== undefined ? { explanation: String(body.explanation).slice(0, 1200) } : {}),
+      ...(body.dificultad === 'inicial' || body.dificultad === 'intermedio' || body.dificultad === 'avanzado'
+        ? { dificultad: body.dificultad }
+        : {}),
+      ...(body.notasPedagogicas !== undefined ? { notasPedagogicas: String(body.notasPedagogicas).slice(0, 1000) } : {}),
+      ...(body.issueType !== undefined ? { issueType: String(body.issueType).slice(0, 80) } : {}),
+      updatedBy: actor.email || actor.nombre || actor.id,
+    };
+
+    const patchesForActivity = db.upsertActivityPatch(activityId, lang, patch);
+    if (!patchesForActivity) {
+      return res.status(400).json({ error: 'No se pudo guardar el parche para el idioma seleccionado.' });
+    }
+    return res.json({
+      success: true,
+      patchesForActivity,
+      patches: db.getActivityPatches(),
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/activity-patches/:activityId/:lang', requireAuth, (req: AuthenticatedRequest, res) => {
+  try {
+    const actor = req.authUser!;
+    const isTranslator = actor.rol === 'translator';
+    if (!isStaffRole(actor.rol) && !isTranslator) {
+      return res.status(403).json({ error: 'Acceso denegado para restaurar textos originales.' });
+    }
+    const activityId = sanitizeSafeToken(req.params.activityId, 140);
+    const lang = String(req.params.lang || '').trim() as 'es' | 'ca' | 'eu' | 'gl';
+    if (!activityId || !ALLOWED_CUSTOM_ACTIVITY_LANGS.has(lang)) {
+      return res.status(400).json({ error: 'Parámetros no válidos.' });
+    }
+    if (isTranslator) {
+      const assigned = Array.isArray(actor.assignedLanguages) ? actor.assignedLanguages : [];
+      if (!assigned.includes(lang)) {
+        return res.status(403).json({
+          error: `No tienes permiso para restaurar el idioma "${lang}".`,
+        });
+      }
+    }
+
+    db.deleteActivityPatch(activityId, lang);
+    return res.json({
+      success: true,
+      activityId,
+      lang,
+      patches: db.getActivityPatches(),
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/translate-draft', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const startMs = Date.now();
+  try {
+    const actor = req.authUser!;
+    const isTranslator = actor.rol === 'translator';
+    if (!isStaffRole(actor.rol) && !isTranslator) {
+      return res.status(403).json({ error: 'No tienes permiso para solicitar borradores de traducción.' });
+    }
+
+    const body = req.body || {};
+    const sourceLang = String(body.sourceLang || 'es').trim() as 'es' | 'ca' | 'eu' | 'gl';
+    const targetLang = String(body.targetLang || 'es').trim() as 'es' | 'ca' | 'eu' | 'gl';
+    if (!ALLOWED_CUSTOM_ACTIVITY_LANGS.has(sourceLang) || !ALLOWED_CUSTOM_ACTIVITY_LANGS.has(targetLang)) {
+      return res.status(400).json({ error: 'Idioma de origen o destino no válido.' });
+    }
+    if (isTranslator) {
+      const assigned = Array.isArray(actor.assignedLanguages) ? actor.assignedLanguages : [];
+      if (!assigned.includes(targetLang)) {
+        return res.status(403).json({
+          error: `No tienes asignado el idioma destino "${targetLang}" para generar borradores.`,
+        });
+      }
+    }
+
+    if (!apiKey) {
+      return res.status(503).json({
+        error: 'La clave de Gemini (GEMINI_API_KEY) no está configurada en el servidor para sugerir borradores.',
+      });
+    }
+
+    const sourceContent = body.sourceContent;
+    if (!sourceContent || typeof sourceContent !== 'object' || Array.isArray(sourceContent) || isDangerousKeyInObject(sourceContent)) {
+      return res.status(400).json({ error: 'El contenido origen a traducir no es válido.' });
+    }
+    if (!sanitizeCustomPayloadSize(sourceContent)) {
+      return res.status(400).json({ error: 'El contenido a traducir supera el tamaño permitido.' });
+    }
+
+    const langNames: Record<'es' | 'ca' | 'eu' | 'gl', string> = {
+      es: 'Castellano (Español neutro escolar de España)',
+      ca: 'Català (Catalán escolar)',
+      eu: 'Euskara (Euskera batua escolar)',
+      gl: 'Galego (Gallego normativo escolar)',
+    };
+
+    const gradeLabel = body.grade ? `${clampGrade1To6(body.grade)}º de Educación Primaria` : 'Educación Primaria';
+    const moduleLabel = String(body.module || 'matemáticas');
+
+    const systemInstruction = `Eres un especialista en traducción pedagógica de Matemáticas de ${gradeLabel} (España).
+Traduce el contenido de una actividad escolar de ${langNames[sourceLang]} a ${langNames[targetLang]} manteniendo rigor matemático absoluto.
+REGLAS ESTRICTAS:
+1. NO modifiques ningún número, operación, símbolo matemático (+, -, ×, ÷, =, %, <, >), ni magnitud numérica.
+2. Adapta únicamente el texto natural al registro claro y natural para alumnado de ${gradeLabel} en el módulo "${moduleLabel}".
+3. Conserva exactamente la misma longitud y orden en los arrays (options, orderingItems, questions, setLabels). Si un campo no existe en el origen, omítelo o devuélvelo vacío.`;
+
+    const promptInput = `Contenido origen (${sourceLang}):\n${JSON.stringify(sourceContent, null, 2)}`;
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: promptInput,
+      system_instruction: systemInstruction,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            description: { type: 'string' },
+            prompt: { type: 'string' },
+            options: { type: 'array', items: { type: 'string' } },
+            orderingItems: { type: 'array', items: { type: 'string' } },
+            orderingDirection: { type: 'string' },
+            unit: { type: 'string' },
+            hint: { type: 'string' },
+            explanation: { type: 'string' },
+            ttsText: { type: 'string' },
+            setLabels: { type: 'array', items: { type: 'string' } },
+            questions: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  prompt: { type: 'string' },
+                  options: { type: 'array', items: { type: 'string' } },
+                  explanation: { type: 'string' },
+                },
+                required: ['prompt', 'options'],
+              },
+            },
+          },
+          required: ['title', 'description'],
+        },
+      },
+      store: false,
+    });
+
+    const rawText = (interaction as any).output_text || '';
+    const parsed = JSON.parse(rawText);
+
+    db.logApiUsage({
+      endpoint: '/api/translate-draft',
+      model: 'gemini-helium',
+      durationMs: Date.now() - startMs,
+      tokensPrompt: (interaction as any).usage?.total_input_tokens || 0,
+      tokensCompletion: (interaction as any).usage?.total_output_tokens || 0,
+      tokensTotal: (interaction as any).usage?.total_tokens || 0,
+      status: 'success',
+      actorEmail: actor.email,
+      actorNombre: actor.nombre,
+    });
+
+    return res.json({
+      success: true,
+      aiSuggested: true,
+      targetLang,
+      draft: parsed,
+    });
+  } catch (err: any) {
+    console.error('Error en /api/translate-draft:', err);
+    db.logApiUsage({
+      endpoint: '/api/translate-draft',
+      model: 'gemini-helium',
+      durationMs: Date.now() - startMs,
+      tokensPrompt: 0,
+      tokensCompletion: 0,
+      tokensTotal: 0,
+      status: 'error',
+      actorEmail: req.authUser?.email,
+      actorNombre: req.authUser?.nombre,
+    });
+    return res.status(502).json({
+      error: err?.message || 'No se pudo generar el borrador de traducción con IA.',
+    });
+  }
+});
+
+// ============================================================================
+// CONTROL DE VISIBILIDAD Y PROGRAMACIÓN DE MISIONES (/api/mission-access)
+// ============================================================================
+const ALLOWED_MISSION_ACCESS_MODULES = new Set([
+  'gimnasio',
+  'maestro',
+  'flash',
+  'salon',
+  'manipulativos',
+  'oido_maestro',
+  'final_mission',
+]);
+
+function sanitizeIsoDate(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  const d = new Date(raw.trim());
+  if (!Number.isFinite(d.getTime())) return undefined;
+  return d.toISOString();
+}
+
+function sanitizeSafeToken(raw: unknown, maxLen = 80): string {
+  const s = String(raw || '').trim();
+  if (!s || s.length > maxLen) return '';
+  return /^[a-zA-Z0-9_.-]+$/.test(s) ? s : '';
+}
+
+app.get('/api/mission-access', (req, res) => {
+  try {
+    const moduleParam = String(req.query.module || '').trim();
+    const classIdParam = sanitizeSafeToken(req.query.classId, 80);
+    const gradeParam = req.query.grade !== undefined ? Number(req.query.grade) : undefined;
+
+    const moduleFilter =
+      moduleParam && ALLOWED_MISSION_ACCESS_MODULES.has(moduleParam)
+        ? (moduleParam as any)
+        : undefined;
+    const gradeFilter =
+      gradeParam !== undefined && Number.isFinite(gradeParam) && gradeParam >= 1 && gradeParam <= 6
+        ? Math.round(gradeParam)
+        : undefined;
+
+    const rules = db.getMissionAccessRules({
+      module: moduleFilter,
+      classId: classIdParam || undefined,
+      grade: gradeFilter,
+    });
+    return res.json({ success: true, rules });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/mission-access', requireStaff, (req: AuthenticatedRequest, res) => {
+  try {
+    const actor = req.authUser!;
+    const body = req.body || {};
+    if (isDangerousKeyInObject(body)) {
+      return res.status(400).json({ error: 'Solicitud no válida.' });
+    }
+
+    const rawItems: unknown[] = Array.isArray(body.rules)
+      ? body.rules
+      : body.rule && typeof body.rule === 'object'
+      ? [body.rule]
+      : body.module && body.missionId
+      ? [body]
+      : [];
+
+    if (rawItems.length === 0 || rawItems.length > 200) {
+      return res.status(400).json({ error: 'Envía entre 1 y 200 reglas de acceso válidas.' });
+    }
+
+    const nowIso = new Date().toISOString();
+    const validated: Array<{
+      key: string;
+      classId?: string;
+      grade?: 1 | 2 | 3 | 4 | 5 | 6;
+      module: any;
+      missionId: string;
+      isOpen: boolean;
+      openFrom?: string;
+      openUntil?: string;
+      updatedBy: string;
+      updatedAt: string;
+    }> = [];
+
+    for (const item of rawItems) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const obj = item as Record<string, unknown>;
+      const moduleKey = String(obj.module || '').trim();
+      if (!ALLOWED_MISSION_ACCESS_MODULES.has(moduleKey)) {
+        return res.status(400).json({ error: `Módulo no válido: ${moduleKey}` });
+      }
+      const missionId = sanitizeSafeToken(obj.missionId, 120);
+      if (!missionId) {
+        return res.status(400).json({ error: 'Identificador de misión no válido.' });
+      }
+      const classId = sanitizeSafeToken(obj.classId, 80) || undefined;
+      const grade =
+        obj.grade !== undefined && Number.isFinite(Number(obj.grade))
+          ? clampGrade1To6(obj.grade)
+          : undefined;
+      const scopePart = classId || (grade ? String(grade) : 'global');
+      const key = `${scopePart}_${moduleKey}_${missionId}`;
+
+      const openFrom = sanitizeIsoDate(obj.openFrom);
+      const openUntil = sanitizeIsoDate(obj.openUntil);
+      if (openFrom && openUntil && new Date(openFrom).getTime() > new Date(openUntil).getTime()) {
+        return res.status(400).json({ error: 'La fecha de apertura no puede ser posterior a la fecha de cierre.' });
+      }
+
+      validated.push({
+        key,
+        ...(classId ? { classId } : {}),
+        ...(grade !== undefined ? { grade } : {}),
+        module: moduleKey,
+        missionId,
+        isOpen: obj.isOpen !== false,
+        ...(openFrom ? { openFrom } : {}),
+        ...(openUntil ? { openUntil } : {}),
+        updatedBy: actor.id,
+        updatedAt: nowIso,
+      });
+    }
+
+    if (validated.length === 0) {
+      return res.status(400).json({ error: 'No se encontró ninguna regla válida para guardar.' });
+    }
+
+    const saved = db.upsertMissionAccessRules(validated);
+    return res.json({ success: true, rules: saved });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }

@@ -34,6 +34,7 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import { ResponseFormatWidget } from './math/ResponseFormatWidget';
 import {
   InGameHelpBubble,
   MissionCard,
@@ -68,6 +69,15 @@ import {
   type DetectiveChallengePayload,
 } from '../engine/ChallengeGenerator';
 import { shuffleOptionsWithIndex } from '../utils/mathOptionShuffler';
+import {
+  applyMathOverlaysToDetectiveMissions,
+  getGradeNumberFromCurso,
+  mergeCustomActivitiesIntoDetectiveMissions,
+  useActivityPatches,
+  useApprovedCurriculumProposals,
+  useCustomActivities,
+} from '../utils/curriculumOverlayHelper';
+import { useMissionAccess } from '../utils/missionAccessHelper';
 import { getPublicStudentAlias } from '../utils/elevaProgressPersistence';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
 import { useTranslation } from '../i18n/I18nContext';
@@ -179,7 +189,34 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
   const isDocente = currentUser.rol !== 'alumno';
   const studentKey = normalizeStudentKey(currentUser.id, currentUser.nombre);
 
-  const misiones = useMemo(() => getDetectiveMissions(cursoNorm, locale), [cursoNorm, locale]);
+  const { approvedProposals: detectiveProposals } =
+    useApprovedCurriculumProposals('manipulativos_cpa');
+  const { activityPatches } = useActivityPatches();
+  const { customActivities: customManipulativos } = useCustomActivities(
+    'manipulativos',
+    getGradeNumberFromCurso(cursoNorm),
+    true
+  );
+  const { getAvailability: getMissionAvailability } = useMissionAccess({
+    classId: currentUser?.aulaId,
+    grade: getGradeNumberFromCurso(cursoNorm),
+  });
+  const misiones = useMemo(
+    () =>
+      mergeCustomActivitiesIntoDetectiveMissions(
+        applyMathOverlaysToDetectiveMissions(
+          getDetectiveMissions(cursoNorm, locale),
+          cursoNorm,
+          detectiveProposals,
+          activityPatches,
+          locale
+        ),
+        cursoNorm,
+        customManipulativos,
+        { currentLang: locale }
+      ),
+    [cursoNorm, locale, detectiveProposals, activityPatches, customManipulativos]
+  );
   const [selectedMissionNum, setSelectedMissionNum] = useState<number>(1);
   const [attemptCount, setAttemptCount] = useState<number>(0);
   const [vista, setVista] = useState<'mapa' | 'investigacion'>('mapa');
@@ -214,6 +251,7 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
   // Dictamen del alumno
   const [verdictChoice, setVerdictChoice] = useState<boolean | null>(null);
   const [justifIdx, setJustifIdx] = useState<number | null>(null);
+  const [structuredJustifCorrect, setStructuredJustifCorrect] = useState<boolean | null>(null);
   const [submitted, setSubmitted] = useState<boolean>(false);
 
   const [vistaDocente, setVistaDocente] = useState<boolean>(false);
@@ -302,6 +340,7 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
     setClockDurMin(30);
     setVerdictChoice(null);
     setJustifIdx(null);
+    setStructuredJustifCorrect(null);
     setVisualHintManual(false);
     setSubmitted(false);
   };
@@ -372,10 +411,22 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
     setVisualHintManual((v) => !v);
   };
 
+  const activeDetectiveFormat = activeCaso.overlayPatch?.responseFormat;
+  const usesDetectiveStructured = Boolean(
+    activeDetectiveFormat &&
+      activeDetectiveFormat.format !== 'multiple_choice' &&
+      !currentEntry?.isRetry
+  );
+
   const handleSubmitVerdict = () => {
-    if (verdictChoice === null || justifIdx === null || !session || !currentEntry) return;
+    const justifReady = usesDetectiveStructured
+      ? structuredJustifCorrect !== null
+      : justifIdx !== null;
+    if (verdictChoice === null || !justifReady || !session || !currentEntry) return;
     const okVerdict = verdictChoice === activeCaso.esPosible;
-    const okJustif = justifIdx === shuffledJustif.correctIndex;
+    const okJustif = usesDetectiveStructured
+      ? Boolean(structuredJustifCorrect)
+      : justifIdx === shuffledJustif.correctIndex;
     const fullOk = okVerdict && okJustif;
 
     setSubmitted(true);
@@ -1044,6 +1095,19 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
                       >
                         2. {t('detective.justifyPrompt')}
                       </span>
+                      {usesDetectiveStructured && activeDetectiveFormat ? (
+                        <ResponseFormatWidget
+                          key={`${activeCaso.id}_${currentEntry?.entryId || 'case'}_${attemptCount}`}
+                          responseFormat={activeDetectiveFormat}
+                          seed={`${studentKey}_${activeCaso.id}_${currentEntry?.entryId || 'case'}_${attemptCount}`}
+                          answered={submitted}
+                          onAnswer={(ok) => {
+                            setStructuredJustifCorrect(ok);
+                            setJustifIdx(0);
+                          }}
+                          compact
+                        />
+                      ) : (
                       <div className="grid grid-cols-1 gap-2">
                         {shuffledJustif.options.map((opt, idx) => (
                           <button
@@ -1071,12 +1135,16 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
                           </button>
                         ))}
                       </div>
+                      )}
                     </div>
 
                     <div className="flex justify-end shrink-0">
                       <button
                         type="button"
-                        disabled={verdictChoice === null || justifIdx === null}
+                        disabled={
+                          verdictChoice === null ||
+                          (usesDetectiveStructured ? structuredJustifCorrect === null : justifIdx === null)
+                        }
                         onClick={handleSubmitVerdict}
                         className="min-h-[44px] px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 border border-amber-600 border-b-4 active:translate-y-0.5 disabled:opacity-40 text-slate-950 text-xs sm:text-sm font-black inline-flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-transform"
                       >
@@ -1198,14 +1266,21 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
               const mKey = `detective_imposibles_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
               const status = getMissionMasteryStatus(studentProgress, 'detective_imposibles', m.numero);
-              const unlocked = isMissionUnlocked(studentProgress, 'detective_imposibles', m.numero, isDocente);
+              const unlocked =
+                Boolean(m.isCustomActivity) ||
+                isMissionUnlocked(studentProgress, 'detective_imposibles', m.numero, isDocente);
+              const access = getMissionAvailability('manipulativos', m.id);
 
               return (
                 <MissionCard
                   key={m.id}
                   badge={`M${m.numero}`}
                   lockLabel={`M${m.numero - 1}`}
+                  availabilityStatus={access.status}
+                  accessLockLabel={access.lockLabel}
+                  teacherPreview={isDocente}
                   title={m.titulo}
+                  customBadge={m.customBadge}
                   topicIcon={
                     <MissionTopicIcon
                       topic={resolveDetectiveTopicIcon(m)}
@@ -1983,6 +2058,19 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
                       <span className="text-xs font-black uppercase tracking-wider text-rose-300 block">
                         2. {t('detective.justifyPrompt')}
                       </span>
+                      {usesDetectiveStructured && activeDetectiveFormat ? (
+                        <ResponseFormatWidget
+                          key={`${activeCaso.id}_${currentEntry?.entryId || 'case'}_${attemptCount}_inline`}
+                          responseFormat={activeDetectiveFormat}
+                          seed={`${studentKey}_${activeCaso.id}_${currentEntry?.entryId || 'case'}_${attemptCount}`}
+                          answered={submitted}
+                          onAnswer={(ok) => {
+                            setStructuredJustifCorrect(ok);
+                            setJustifIdx(0);
+                          }}
+                          compact
+                        />
+                      ) : (
                       <div className="grid grid-cols-1 gap-2.5">
                         {shuffledJustif.options.map((opt, idx) => (
                           <button
@@ -2002,12 +2090,16 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
                           </button>
                         ))}
                       </div>
+                      )}
                     </div>
 
                     <div className="flex justify-end">
                       <button
                         type="button"
-                        disabled={verdictChoice === null || justifIdx === null}
+                        disabled={
+                          verdictChoice === null ||
+                          (usesDetectiveStructured ? structuredJustifCorrect === null : justifIdx === null)
+                        }
                         onClick={handleSubmitVerdict}
                         className="min-h-[46px] px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-slate-950 text-xs font-black inline-flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
                       >

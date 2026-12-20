@@ -499,6 +499,7 @@ export interface InfoMicrohabilidad {
 export type RolUsuario =
   | 'alumno'
   | 'profesor'
+  | 'translator'
   | 'coordinador_etapa'
   | 'responsable_institucion'
   | 'super_admin'
@@ -510,6 +511,7 @@ export interface Usuario {
   apellidos?: string;
   email: string; // Obligatorio para acceso con cuenta Google o Microsoft
   rol: RolUsuario;
+  assignedLanguages?: ('es' | 'ca' | 'eu' | 'gl')[];
   codigoPin?: string; // Código de 4 cifras para acceso rápido en Modo Copiloto
   institucionId?: string;
   colegioId?: string;
@@ -553,7 +555,18 @@ export interface CurriculumProposal {
   docenteNombre: string;
   colegioId?: string;
   curso: string;
-  modulo: 'evaluador' | 'taquitoscopio' | 'estrategias' | 'eleva' | 'subo_nivel' | 'logica_conjuntos';
+  modulo:
+    | 'gimnasio'
+    | 'curriculo_maestro'
+    | 'juegos_logica'
+    | 'manipulativos_cpa'
+    | 'oido_maestro'
+    | 'logica_conjuntos'
+    | 'evaluador'
+    | 'taquitoscopio'
+    | 'estrategias'
+    | 'eleva'
+    | 'subo_nivel';
   tipoAccion: 'crear' | 'editar' | 'eliminar';
   tipologia?:
     | 'cuestionario_lectura'

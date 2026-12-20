@@ -1,58 +1,113 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
+  Dumbbell,
+  BookOpen,
+  Gamepad2,
+  Blocks,
+  Headphones,
+  Search,
   Sparkles,
   CheckCircle2,
   Clock,
   XCircle,
+  X,
   Plus,
-  Send,
-  BookOpen,
-  Shield,
-  Layers,
-  FileText,
-  AlertCircle,
-  Cpu,
-  RefreshCw,
-  Edit3,
   Trash2,
-  GitCompare,
-  CheckSquare,
-  Search,
-  Zap,
-  Wand2,
-  Gamepad2,
-  FolderOpen,
-  ArrowRight,
+  Send,
+  Play,
+  RotateCcw,
+  Eye,
+  Edit3,
+  AlertCircle,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
+  Layers,
+  Lightbulb,
+  ListChecks,
+  Hash,
+  Scale,
+  ArrowUpDown,
+  Globe,
+  Lock,
+  Check,
+  FileText,
 } from 'lucide-react';
-import { Usuario, CurriculumProposal, ProposalStatus } from '../types/assessment';
+import type {
+  Usuario,
+  CurriculumProposal,
+  ProposalStatus,
+} from '../types/assessment';
 import { isSuperAdminEmail } from '../config/superAdmins';
 import {
-  CATEGORIAS_BANCO_TAQUITO,
-  ConsoleActivityItem,
-  MODULOS_CONSOLA,
-  ModuloJuegoId,
-  TIPOLOGIAS_REGISTRO,
-  getCatalogoActividadesModulo,
-  getGruposPorModulo,
+  MODULOS_MATEMATICAS_PROPUESTAS,
+  type MathActivityCatalogItem,
+  type MathLaunchTabId,
+  type MathProposalDifficulty,
+  type MathProposalModuleId,
+  extractActivityPayload,
+  getMathCatalogActivities,
+  getModuleMetaById,
+  getProposalsForActivity,
+  resolveProposalModuleLabel,
 } from '../utils/curriculumCatalogRegistry';
 import {
-  TaquitoWordEntry,
+  deleteActivityPatchRemote,
   isProposalApproved,
+  normalizeCustomActivityClient,
   notifyCurriculumProposalsUpdated,
-  parseProposalJsonSafe,
+  parseLocaleNumber,
+  requestAiBridgeDraft,
+  saveActivityPatchRemote,
+  saveCustomActivityTranslationRemote,
+  saveLocalProposalBackup,
+  useActivityPatches,
+  useCustomActivities,
 } from '../utils/curriculumOverlayHelper';
-import { generarDistractoresPalabra, PalabraEstimulo } from '../data/taquitoscopioData';
+import {
+  resolveCicloForCurso,
+  resolveManipulativeForOperation,
+  saveLocalCustomGimnasioMission,
+  type GimnasioCustomMissionParams,
+  type GimnasioOperationType,
+  type LocalizedGimnasioStep,
+} from '../data/math/gimnasioCatalog';
+import type {
+  ActivityLocalePatch,
+  CursoPrimaria,
+  CustomActivityItem,
+  CustomActivityModule,
+  CustomFlashPayload,
+  CustomGimnasioPayload,
+  CustomMaestroPayload,
+  CustomManipulativosPayload,
+  CustomOidoMaestroPayload,
+  CustomSalonPayload,
+  LocalizedActivityContent,
+  ResponseFormatPayload,
+  ResponseFormatType,
+  SupportedLang,
+  TranslationStatus,
+} from '../data/math/types';
+import {
+  generateCustomGimnasioSession,
+  type GimnasioChallenge,
+} from '../engine/generators/gimnasioGenerators';
 import { gameAudio } from '../utils/gameAudioAndEffects';
 import { getOculuxAuthHeaders } from '../utils/authHeaders';
 import { useTranslation } from '../i18n/I18nContext';
 import { formatCursoLabel } from '../i18n/mathGlossary';
 import { useOculuxBridgeOptional } from '../context/OculuxContextBridge';
+import { UnifiedCustomActivityPanel } from './UnifiedCustomActivityPanel';
+import { ResponseFormatWidget } from './math/ResponseFormatWidget';
 
 interface PropuestasCurricularesViewProps {
   currentUser: Usuario;
   onUpdateUser?: (updated: Usuario) => void;
+  onLaunchTab?: (tab: MathLaunchTabId) => void;
 }
+
+type SupportedContentLocale = 'es' | 'ca' | 'eu' | 'gl';
 
 const CURSOS_DISPONIBLES = [
   '1º Primaria',
@@ -63,123 +118,489 @@ const CURSOS_DISPONIBLES = [
   '6º Primaria',
 ];
 
-const ICONOS_TAQUITO_RAPIDOS = ['⚡', '🐉', '🚀', '🔮', '🎯', '🌟', '🦉', '🧩', '📚', '🏆', '🎈', '🌊'];
+const LOCALE_OPTIONS: { id: SupportedContentLocale; label: string; name: string }[] = [
+  { id: 'es', label: 'ES', name: 'Castellano' },
+  { id: 'ca', label: 'CA', name: 'Català' },
+  { id: 'eu', label: 'EU', name: 'Euskara' },
+  { id: 'gl', label: 'GL', name: 'Galego' },
+];
+
+const DIFFICULTY_OPTIONS: { id: MathProposalDifficulty; label: string }[] = [
+  { id: 'inicial', label: 'Inicial' },
+  { id: 'intermedio', label: 'Intermedio' },
+  { id: 'avanzado', label: 'Avanzado' },
+];
+
+const MAX_OPTIONS = 6;
+const MIN_OPTIONS = 2;
+const MAX_ORDER_ITEMS = 8;
+
+const RESPONSE_FORMAT_OPTIONS: {
+  id: ResponseFormatType;
+  label: string;
+  shortLabel: string;
+  icon: 'mc' | 'num' | 'bool' | 'order';
+}[] = [
+  { id: 'multiple_choice', label: 'Opción múltiple', shortLabel: 'Múltiple', icon: 'mc' },
+  { id: 'numeric_input', label: 'Numérica exacta', shortLabel: 'Numérica', icon: 'num' },
+  { id: 'boolean', label: 'Verdadero / Falso', shortLabel: 'V / F', icon: 'bool' },
+  { id: 'ordering', label: 'Ordenar / Clasificar', shortLabel: 'Ordenar', icon: 'order' },
+];
+
+function renderModuleIcon(moduleId: MathProposalModuleId, className = 'w-5 h-5') {
+  switch (moduleId) {
+    case 'gimnasio':
+      return <Dumbbell className={className} />;
+    case 'curriculo_maestro':
+      return <BookOpen className={className} />;
+    case 'juegos_logica':
+      return <Gamepad2 className={className} />;
+    case 'manipulativos_cpa':
+      return <Blocks className={className} />;
+    case 'oido_maestro':
+      return <Headphones className={className} />;
+    default:
+      return <Layers className={className} />;
+  }
+}
+
+function mapDifficultyToLogicLevel(
+  diff: MathProposalDifficulty
+): 'aprendiz' | 'explorador' | 'experto' {
+  if (diff === 'inicial') return 'aprendiz';
+  if (diff === 'avanzado') return 'experto';
+  return 'explorador';
+}
+
+function buildProposalJsonPayload(params: {
+  item: MathActivityCatalogItem | null;
+  title: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  responseFormat?: ResponseFormatPayload;
+  hint: string;
+  explanation: string;
+  dificultad: MathProposalDifficulty;
+  locale: SupportedContentLocale;
+  notasPedagogicas: string;
+}): string {
+  const {
+    item,
+    title,
+    prompt,
+    options,
+    correctIndex,
+    responseFormat,
+    hint,
+    explanation,
+    dificultad,
+    locale,
+    notasPedagogicas,
+  } = params;
+
+  const trimmedTitle = title.trim();
+  const trimmedPrompt = prompt.trim();
+  const trimmedHint = hint.trim();
+  const trimmedExplanation = explanation.trim();
+  const trimmedNotes = notasPedagogicas.trim();
+
+  // Preserve valid option indices when trimming blanks
+  const cleanedOptions: string[] = [];
+  let remappedCorrectIndex = -1;
+  options.forEach((raw, idx) => {
+    const t = raw.trim();
+    if (!t) return;
+    if (idx === correctIndex) remappedCorrectIndex = cleanedOptions.length;
+    cleanedOptions.push(t);
+  });
+
+  // Derive backward-compatible options/correctIndex aliases when another format is active
+  let compatOptions = cleanedOptions;
+  let compatCorrectIndex = remappedCorrectIndex >= 0 ? remappedCorrectIndex : 0;
+  let resolvedFormat: ResponseFormatPayload | undefined = responseFormat;
+
+  if (!resolvedFormat && cleanedOptions.length >= MIN_OPTIONS) {
+    resolvedFormat = {
+      format: 'multiple_choice',
+      options: cleanedOptions,
+      correctIndex: compatCorrectIndex,
+    };
+  }
+
+  if (resolvedFormat?.format === 'boolean') {
+    compatOptions = ['Verdadero', 'Falso'];
+    compatCorrectIndex = resolvedFormat.isTrue ? 0 : 1;
+  } else if (resolvedFormat?.format === 'numeric_input') {
+    const v = resolvedFormat.exactValue;
+    const u = resolvedFormat.unit ? ` ${resolvedFormat.unit}` : '';
+    compatOptions = [`${v}${u}`, `${v + 1}${u}`, `${Math.max(0, v - 1)}${u}`];
+    compatCorrectIndex = 0;
+  } else if (resolvedFormat?.format === 'ordering') {
+    compatOptions = [...resolvedFormat.items];
+    compatCorrectIndex = 0;
+  } else if (resolvedFormat?.format === 'multiple_choice') {
+    compatOptions = [...resolvedFormat.options];
+    compatCorrectIndex = resolvedFormat.correctIndex;
+  }
+
+  const baseStructured = {
+    title: trimmedTitle,
+    prompt: trimmedPrompt,
+    format: resolvedFormat?.format || 'multiple_choice',
+    ...(resolvedFormat ? { responseFormat: resolvedFormat } : {}),
+    options: compatOptions,
+    correctIndex: compatCorrectIndex,
+    hint: trimmedHint,
+    explanation: trimmedExplanation,
+    dificultad,
+    locale,
+    notasPedagogicas: trimmedNotes,
+    // Compatibility aliases for earlier overlays/views
+    enunciado: trimmedPrompt,
+    pistas: trimmedHint ? [trimmedHint] : [],
+  };
+
+  const lc = item?.logicChallenge;
+  if (lc) {
+    const level = mapDifficultyToLogicLevel(dificultad);
+    const hintLevel1 = trimmedHint || lc.hintLevel1;
+    const hintLevel2 = lc.hintLevel2;
+
+    if (lc.kind === 'venn') {
+      return JSON.stringify(
+        {
+          ...baseStructured,
+          level,
+          variant: lc.variant,
+          outsideLabel: lc.outsideLabel || 'Fuera',
+          sets: lc.sets.map((s) => ({
+            id: s.id,
+            label: s.label,
+            ruleDesc: s.ruleDesc,
+            color: s.color,
+          })),
+          items: lc.items.map((it) => ({
+            id: it.id,
+            label: it.label,
+            targetRegion: it.targetRegion,
+            hintText: it.hintText || '',
+          })),
+          hintLevel1,
+          hintLevel2,
+        },
+        null,
+        2
+      );
+    }
+
+    if (lc.kind === 'mindmap') {
+      return JSON.stringify(
+        {
+          ...baseStructured,
+          level,
+          centralLabel: lc.centralNode.label,
+          centralIcon: lc.centralNode.icon || '🧠',
+          branches: lc.branches.map((b) => ({
+            id: b.id,
+            connectorLabel: b.connectorLabel || '',
+            nodeLabel: b.nodeLabel,
+            correctTokenId: b.correctTokenId || '',
+            clue: b.attributeClue || '',
+          })),
+          tokens: lc.tokens.map((t) => ({
+            id: t.id,
+            label: t.label,
+            explanation: t.explanation,
+          })),
+          hintLevel1,
+          hintLevel2,
+        },
+        null,
+        2
+      );
+    }
+
+    if (lc.kind === 'carroll') {
+      return JSON.stringify(
+        {
+          ...baseStructured,
+          level,
+          row0: lc.rowHeaders[0]?.label || '',
+          row1: lc.rowHeaders[1]?.label || '',
+          col0: lc.colHeaders[0]?.label || '',
+          col1: lc.colHeaders[1]?.label || '',
+          items: lc.items.map((it) => ({
+            id: it.id,
+            label: it.label,
+            targetCell: it.targetCell,
+          })),
+          hintLevel1,
+          hintLevel2,
+        },
+        null,
+        2
+      );
+    }
+  }
+
+  return JSON.stringify(
+    {
+      ...baseStructured,
+      componente: item?.componenteLabel || 'Actividad personalizada',
+      nivel: item?.nivel || dificultad,
+      competenciaLomloe: item?.competenciaLomloe || 'Personalizada docente',
+    },
+    null,
+    2
+  );
+}
+
+const CUSTOM_MODULE_LABELS: Record<CustomActivityModule, string> = {
+  gimnasio: 'Gimnasio',
+  maestro: 'Maestro / IDEAL',
+  flash: 'Cálculo Flash',
+  salon: 'Salón y Lógica',
+  manipulativos: 'Manipulativos CPA',
+  oido_maestro: 'Oído Maestro',
+};
+
+function extractLocalizedContentFromActivity(
+  act: CustomActivityItem,
+  lang: SupportedLang
+): LocalizedActivityContent {
+  const refLang = act.referenceLanguage || act.language || 'es';
+  if (lang === refLang) {
+    const base: LocalizedActivityContent = {
+      title: act.title || '',
+      description: act.description || '',
+    };
+    if (act.module === 'maestro') {
+      const p = act.payload as CustomMaestroPayload;
+      base.prompt = p.prompt || '';
+      if (p.format === 'multiple_choice' || !p.format) {
+        base.options = Array.isArray(p.options) ? [...p.options] : [];
+      } else if (p.format === 'ordering') {
+        base.orderingItems = Array.isArray(p.orderingItems) ? [...p.orderingItems] : [];
+        base.orderingDirection = p.orderingDirection || '';
+      } else if (p.format === 'numeric_input') {
+        base.unit = p.unit || '';
+      }
+      base.hint = p.hint || '';
+      base.explanation = p.explanation || '';
+    } else if (act.module === 'gimnasio') {
+      const p = act.payload as CustomGimnasioPayload;
+      base.hint = p.hint || '';
+    } else if (act.module === 'flash') {
+      const p = act.payload as CustomFlashPayload;
+      base.hint = p.hint || '';
+    } else if (act.module === 'salon') {
+      const p = act.payload as CustomSalonPayload;
+      base.prompt = p.prompt || '';
+      if (p.template === 'venn_carroll') {
+        base.setLabels = p.setLabels ? [p.setLabels[0] || '', p.setLabels[1] || ''] : ['', ''];
+      }
+      base.hint = p.hint || '';
+    } else if (act.module === 'manipulativos') {
+      const p = act.payload as CustomManipulativosPayload;
+      base.prompt = p.prompt || '';
+      base.unit = p.unit || '';
+      base.hint = p.hint || '';
+      base.explanation = p.explanation || '';
+    } else if (act.module === 'oido_maestro') {
+      const p = act.payload as CustomOidoMaestroPayload;
+      base.ttsText = p.ttsText || '';
+      base.hint = p.hint || '';
+      base.questions = Array.isArray(p.questions)
+        ? p.questions.map((q) => ({
+            prompt: q.prompt || '',
+            options: Array.isArray(q.options) ? [...q.options] : [],
+            explanation: q.explanation || '',
+          }))
+        : [];
+    }
+    return base;
+  }
+
+  const refContent = extractLocalizedContentFromActivity(act, refLang);
+  const existing = act.translations?.[lang];
+  if (!existing) {
+    return {
+      title: '',
+      description: '',
+      ...(refContent.prompt !== undefined ? { prompt: '' } : {}),
+      ...(refContent.options ? { options: refContent.options.map(() => '') } : {}),
+      ...(refContent.orderingItems ? { orderingItems: refContent.orderingItems.map(() => '') } : {}),
+      ...(refContent.orderingDirection !== undefined ? { orderingDirection: '' } : {}),
+      ...(refContent.unit !== undefined ? { unit: '' } : {}),
+      ...(refContent.hint !== undefined ? { hint: '' } : {}),
+      ...(refContent.explanation !== undefined ? { explanation: '' } : {}),
+      ...(refContent.ttsText !== undefined ? { ttsText: '' } : {}),
+      ...(refContent.setLabels ? { setLabels: ['', ''] as [string, string] } : {}),
+      ...(refContent.questions
+        ? {
+            questions: refContent.questions.map((q) => ({
+              prompt: '',
+              options: q.options.map(() => ''),
+              explanation: '',
+            })),
+          }
+        : {}),
+    };
+  }
+
+  return {
+    title: existing.title || '',
+    description: existing.description || '',
+    ...(refContent.prompt !== undefined ? { prompt: existing.prompt ?? '' } : {}),
+    ...(refContent.options
+      ? {
+          options: refContent.options.map((_, i) => existing.options?.[i] ?? ''),
+        }
+      : {}),
+    ...(refContent.orderingItems
+      ? {
+          orderingItems: refContent.orderingItems.map(
+            (_, i) => existing.orderingItems?.[i] ?? ''
+          ),
+        }
+      : {}),
+    ...(refContent.orderingDirection !== undefined
+      ? { orderingDirection: existing.orderingDirection ?? '' }
+      : {}),
+    ...(refContent.unit !== undefined ? { unit: existing.unit ?? '' } : {}),
+    ...(refContent.hint !== undefined ? { hint: existing.hint ?? '' } : {}),
+    ...(refContent.explanation !== undefined ? { explanation: existing.explanation ?? '' } : {}),
+    ...(refContent.ttsText !== undefined ? { ttsText: existing.ttsText ?? '' } : {}),
+    ...(refContent.setLabels
+      ? {
+          setLabels: [
+            existing.setLabels?.[0] ?? '',
+            existing.setLabels?.[1] ?? '',
+          ] as [string, string],
+        }
+      : {}),
+    ...(refContent.questions
+      ? {
+          questions: refContent.questions.map((q, idx) => ({
+            prompt: existing.questions?.[idx]?.prompt ?? '',
+            options: q.options.map((_, oi) => existing.questions?.[idx]?.options?.[oi] ?? ''),
+            explanation: existing.questions?.[idx]?.explanation ?? '',
+          })),
+        }
+      : {}),
+    aiSuggested: existing.aiSuggested,
+  };
+}
 
 export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProps> = ({
   currentUser,
+  onLaunchTab,
 }) => {
-  const { locale, pick } = useTranslation();
+  const { locale: appLocale, pick } = useTranslation();
   const bridge = useOculuxBridgeOptional();
+
+  const normalizedAppLocale: SupportedContentLocale =
+    appLocale === 'ca' || appLocale === 'eu' || appLocale === 'gl' ? appLocale : 'es';
+
+  const { activityPatches, refresh: refreshActivityPatches } = useActivityPatches();
+  const { customActivities, refresh: refreshCustomActivities } = useCustomActivities(
+    undefined,
+    undefined,
+    false
+  );
+
+  const isTranslator = currentUser.rol === 'translator';
+  const translatorLangs = useMemo<SupportedLang[]>(() => {
+    const raw = Array.isArray(currentUser.assignedLanguages)
+      ? currentUser.assignedLanguages
+      : [];
+    return raw.filter(
+      (l): l is SupportedLang => l === 'es' || l === 'ca' || l === 'eu' || l === 'gl'
+    );
+  }, [currentUser.assignedLanguages]);
+
   const [proposals, setProposals] = useState<CurriculumProposal[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Sub-pestaña interna
-  const [subTab, setSubTab] = useState<'nueva' | 'mis_propuestas' | 'supervision'>('nueva');
+  // Vista principal vs seguimiento vs matriz global de traducciones
+  const [viewMode, setViewMode] = useState<'catalogo' | 'seguimiento' | 'traducciones'>(
+    currentUser.rol === 'translator' ? 'traducciones' : 'catalogo'
+  );
 
-  // Contexto de Consola Visual
-  const [modulo, setModulo] = useState<ModuloJuegoId>('taquitoscopio');
-  const [curso, setCurso] = useState<string>('2º Primaria');
-  const [grupoFiltro, setGrupoFiltro] = useState<string>('todos');
+  // Filtros de matriz global de traducciones
+  const [matrixModuleFilter, setMatrixModuleFilter] = useState<CustomActivityModule | 'todos'>('todos');
+  const [matrixLangPendingFilter, setMatrixLangPendingFilter] = useState<SupportedLang | 'all'>('all');
+  const [matrixOnlyPending, setMatrixOnlyPending] = useState<boolean>(false);
+  const [matrixMissingEsBridgeOnly, setMatrixMissingEsBridgeOnly] = useState<boolean>(false);
+
+  // Editor paralelo de traducciones
+  const [translationEditorTarget, setTranslationEditorTarget] = useState<{
+    activity: CustomActivityItem;
+    targetLang: SupportedLang;
+  } | null>(null);
+  const [sideSourceLang, setSideSourceLang] = useState<SupportedLang>('es');
+  const [sideDraft, setSideDraft] = useState<LocalizedActivityContent>({
+    title: '',
+    description: '',
+  });
+  const [sideAiLoading, setSideAiLoading] = useState(false);
+  const [sideSaving, setSideSaving] = useState(false);
+  const [sideError, setSideError] = useState<string | null>(null);
+  const [sideFeedback, setSideFeedback] = useState<string | null>(null);
+
+  // Paso 1: 3 controles limpios
+  const [curso, setCurso] = useState<string>(
+    CURSOS_DISPONIBLES.includes(currentUser.curso || '') ? String(currentUser.curso) : '3º Primaria'
+  );
+  const [moduloFiltro, setModuloFiltro] = useState<MathProposalModuleId | 'todos'>('todos');
   const [busqueda, setBusqueda] = useState<string>('');
 
-  // Estado de la propuesta en edición
-  const [tipoAccion, setTipoAccion] = useState<'crear' | 'editar' | 'eliminar'>('editar');
-  const [actividadSeleccionadaId, setActividadSeleccionadaId] = useState<string>('');
-  const [grupoCategoriaDestino, setGrupoCategoriaDestino] = useState<string>('misiones_taquito');
-  const [subgrupoDestino, setSubgrupoDestino] = useState<string>('');
-  const [tipologia, setTipologia] = useState<string>('taquitoscopio_palabras');
-  const [tituloActividad, setTituloActividad] = useState('');
-  const [descripcionDetallada, setDescripcionDetallada] = useState('');
-  const [datosOriginalesJson, setDatosOriginalesJson] = useState('');
+  // Paso 3: Panel lateral enfocado (modo crear o editar)
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [unifiedModalOpen, setUnifiedModalOpen] = useState(false);
+  const [editorMode, setEditorMode] = useState<'crear' | 'editar'>('editar');
+  const [selectedActivity, setSelectedActivity] = useState<MathActivityCatalogItem | null>(null);
+  const [drawerTab, setDrawerTab] = useState<'editar' | 'vista_previa'>('editar');
 
-  // Campos dinámicos por tipología
-  // 1. Cuestionario / Lectura
-  const [cuestionarioTexto, setCuestionarioTexto] = useState('');
-  const [preguntasList, setPreguntasList] = useState<
-    { enunciado: string; opciones: [string, string, string, string]; correctaIndex: number }[]
-  >([{ enunciado: '', opciones: ['', '', '', ''], correctaIndex: 0 }]);
+  // Campos estructurados del formulario completo
+  const [formTitle, setFormTitle] = useState('');
+  const [formCurso, setFormCurso] = useState<string>('3º Primaria');
+  const [formModulo, setFormModulo] = useState<MathProposalModuleId>('oido_maestro');
+  const [formLocale, setFormLocale] = useState<SupportedContentLocale>(normalizedAppLocale);
+  const [formDificultad, setFormDificultad] = useState<MathProposalDifficulty>('intermedio');
+  const [formPrompt, setFormPrompt] = useState('');
+  const [formResponseFormat, setFormResponseFormat] =
+    useState<ResponseFormatType>('multiple_choice');
+  const [formOptions, setFormOptions] = useState<string[]>(['', '', '']);
+  const [formCorrectIndex, setFormCorrectIndex] = useState<number | null>(0);
+  const [formExactValue, setFormExactValue] = useState<string>('');
+  const [formTolerance, setFormTolerance] = useState<string>('');
+  const [formUnit, setFormUnit] = useState<string>('');
+  const [formBooleanValue, setFormBooleanValue] = useState<boolean | null>(true);
+  const [formOrderingItems, setFormOrderingItems] = useState<string[]>(['', '', '']);
+  const [formOrderingDirection, setFormOrderingDirection] = useState<string>('');
+  const [formHint, setFormHint] = useState('');
+  const [formExplanation, setFormExplanation] = useState('');
+  const [formNotas, setFormNotas] = useState('');
 
-  // 2. Cuadrícula de palabras / Invertidas
-  const [palabrasGrilla, setPalabrasGrilla] = useState<
-    { palabra: string; pista: string; invertida: boolean }[]
-  >([{ palabra: '', pista: '', invertida: false }]);
+  // Estado interactivo de "Vista previa como alumno"
+  const [previewSelectedOpt, setPreviewSelectedOpt] = useState<number | null>(null);
+  const [previewShowHint, setPreviewShowHint] = useState<boolean>(false);
 
-  // 3. Emparejamiento
-  const [paresList, setParesList] = useState<{ elementoA: string; elementoB: string }[]>([
-    { elementoA: '', elementoB: '' },
-  ]);
-
-  // 4. Clasificación / Ordenación
-  const [categoriasList, setCategoriasList] = useState<{ categoria: string; itemsStr: string }[]>([
-    { categoria: '', itemsStr: '' },
-  ]);
-
-  // 5. Completar Huecos
-  const [textoHuecos, setTextoHuecos] = useState('');
-  const [solucionesHuecos, setSolucionesHuecos] = useState('');
-
-  // 6. Minijuego de Misión
-  const [parametrosMision, setParametrosMision] = useState('');
-  const [condicionVictoria, setCondicionVictoria] = useState('');
-
-  // 7. Taquitoscopio Léxico (Palabras + Distractores + Velocidad + Categoría)
-  const [taquitoTargetType, setTaquitoTargetType] = useState<'mision' | 'banco'>('mision');
-  const [taquitoMisionDestinoId, setTaquitoMisionDestinoId] = useState<string>('');
-  const [taquitoModoInsercion, setTaquitoModoInsercion] = useState<'nueva_mision' | 'anadir_a_mision'>('nueva_mision');
-  const [taquitoCategoriaFonologica, setTaquitoCategoriaFonologica] = useState<PalabraEstimulo['categoria'] | 'todas'>('directas');
-  const [taquitoVelocidadMs, setTaquitoVelocidadMs] = useState<number>(280);
-  const [taquitoIcono, setTaquitoIcono] = useState<string>('⚡');
-  const [taquitoOrigenLectura, setTaquitoOrigenLectura] = useState<string>('');
-  const [taquitoPalabrasDetalle, setTaquitoPalabrasDetalle] = useState<TaquitoWordEntry[]>([]);
-  const [taquitoLoteRapido, setTaquitoLoteRapido] = useState<string>('');
-
-  // 8. Teoría Infantil de Subo de Nivel
-  const [teoriaConcepto, setTeoriaConcepto] = useState('');
-  const [teoriaEjemplo, setTeoriaEjemplo] = useState('');
-  const [teoriaConsejo, setTeoriaConsejo] = useState('');
-
-  // 9. Lógica Visual y Conjuntos (Venn, Mindmap, Carroll)
-  const [logicLevel, setLogicLevel] = useState<'aprendiz' | 'explorador' | 'experto' | 'maestro'>('explorador');
-  const [logicPrompt, setLogicPrompt] = useState('');
-  const [logicHint1, setLogicHint1] = useState('');
-  const [logicHint2, setLogicHint2] = useState('');
-  const [vennVariant, setVennVariant] = useState<'single' | 'disjoint' | 'intersect_2' | 'subset' | 'intersect_3'>('intersect_2');
-  const [vennSetALabel, setVennSetALabel] = useState('Múltiplos de 2');
-  const [vennSetBLabel, setVennSetBLabel] = useState('Múltiplos de 5');
-  const [vennSetCLabel, setVennSetCLabel] = useState('');
-  const [vennOutsideLabel, setVennOutsideLabel] = useState('Fuera');
-  const [vennItemsList, setVennItemsList] = useState<{ label: string; targetRegion: string; hintText: string }[]>([
-    { label: '10', targetRegion: 'AB', hintText: '' },
-    { label: '4', targetRegion: 'A', hintText: '' },
-    { label: '15', targetRegion: 'B', hintText: '' },
-    { label: '7', targetRegion: 'OUT', hintText: '' },
-  ]);
-  const [mindmapCentralLabel, setMindmapCentralLabel] = useState('Clasificación');
-  const [mindmapBranchesList, setMindmapBranchesList] = useState<
-    { connectorLabel: string; nodeLabel: string; slotAnswer: string; clue: string }[]
-  >([
-    { connectorLabel: 'tiene', nodeLabel: 'Rama 1', slotAnswer: 'Ejemplo 1', clue: '' },
-    { connectorLabel: 'tiene', nodeLabel: 'Rama 2', slotAnswer: 'Ejemplo 2', clue: '' },
-  ]);
-  const [carrollRow0, setCarrollRow0] = useState('Número Par');
-  const [carrollRow1, setCarrollRow1] = useState('Número Impar');
-  const [carrollCol0, setCarrollCol0] = useState('Múltiplo de 3');
-  const [carrollCol1, setCarrollCol1] = useState('No múltiplo de 3');
-  const [carrollItemsList, setCarrollItemsList] = useState<
-    { label: string; targetCell: 'r0c0' | 'r0c1' | 'r1c0' | 'r1c1' }[]
-  >([
-    { label: '6', targetCell: 'r0c0' },
-    { label: '4', targetCell: 'r0c1' },
-    { label: '9', targetCell: 'r1c0' },
-    { label: '5', targetCell: 'r1c1' },
-  ]);
-
-  // Modal de comparativa Antes / Después para administradores
-  const [propuestaSeleccionadaParaRevisar, setPropuestaSeleccionadaParaRevisar] =
-    useState<CurriculumProposal | null>(null);
+  // Modo específico "Misión de cálculo parametrizada" para crear misiones de Gimnasio
+  const [gimCreateMode, setGimCreateMode] = useState<'parametrica' | 'multiple_choice'>('parametrica');
+  const [gimOperation, setGimOperation] = useState<GimnasioOperationType>('division');
+  const [gimDivMin, setGimDivMin] = useState<number>(10);
+  const [gimDivMax, setGimDivMax] = useState<number>(99);
+  const [gimDsrMin, setGimDsrMin] = useState<number>(1.2);
+  const [gimDsrMax, setGimDsrMax] = useState<number>(6.5);
+  const [gimDividendDec, setGimDividendDec] = useState<0 | 1 | 2>(1);
+  const [gimDivisorDec, setGimDivisorDec] = useState<0 | 1 | 2>(1);
+  const [gimRoundTo, setGimRoundTo] = useState<0 | 1 | 2>(2);
+  const [gimSampleExamples, setGimSampleExamples] = useState<GimnasioChallenge[]>([]);
 
   const isSuperAdmin =
     currentUser.rol === 'super_admin' ||
@@ -187,537 +608,923 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
     isSuperAdminEmail(currentUser.email) ||
     currentUser.rol === 'responsable_institucion' ||
     currentUser.rol === 'coordinador_etapa';
-  const isColaboradorHabilitado = bridge?.isGoverned
+
+  const isColaboradorStaff = bridge?.isGoverned
     ? bridge.canAccessProposals(currentUser)
-    : currentUser.esColaborador || currentUser.permitirProponerMejoras || isSuperAdmin;
+    : Boolean(currentUser.esColaborador || currentUser.permitirProponerMejoras || isSuperAdmin);
+
+  const isColaboradorHabilitado = isColaboradorStaff || isTranslator;
+  const canCreateActivities = !isTranslator && isColaboradorStaff;
+  const canEditActivePatchLocale = isTranslator
+    ? translatorLangs.includes(formLocale)
+    : isColaboradorStaff;
+  const canViewTranslationMatrix = isSuperAdmin || isTranslator;
 
   useEffect(() => {
-    fetchProposals();
-  }, [currentUser.id]);
+    if (isTranslator && viewMode === 'seguimiento') {
+      setViewMode('traducciones');
+    }
+    if (!canViewTranslationMatrix && viewMode === 'traducciones') {
+      setViewMode('catalogo');
+    }
+  }, [isTranslator, canViewTranslationMatrix, viewMode]);
 
-  const fetchProposals = async () => {
+  const showFeedback = useCallback((type: 'success' | 'error', text: string) => {
+    setFeedback({ type, text });
+    if (type === 'success') {
+      window.setTimeout(() => {
+        setFeedback((prev) => (prev?.text === text ? null : prev));
+      }, 5000);
+    }
+  }, []);
+
+  const fetchProposals = useCallback(async () => {
     try {
       setLoading(true);
       const res = await fetch('/api/curriculum-proposals');
       const data = await res.json();
-      if (data.success) {
-        setProposals(data.proposals || []);
+      if (data?.success && Array.isArray(data.proposals)) {
+        setProposals(data.proposals);
       }
     } catch (e) {
       console.error('Error fetching proposals:', e);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const approvedProposals = useMemo(
-    () => proposals.filter((p) => isProposalApproved(p)),
+  useEffect(() => {
+    fetchProposals();
+  }, [fetchProposals, currentUser.id]);
+
+  // Cerrar panel lateral o editor paralelo con Escape
+  useEffect(() => {
+    if (!drawerOpen && !translationEditorTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (translationEditorTarget) setTranslationEditorTarget(null);
+        else setDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen, translationEditorTarget]);
+
+  // Resetear respuesta seleccionada cuando cambia el contenido o la pestaña de vista previa
+  useEffect(() => {
+    setPreviewSelectedOpt(null);
+    setPreviewShowHint(false);
+  }, [drawerTab, formPrompt, formResponseFormat, formOptions.length, formOrderingItems.length, selectedActivity?.id, editorMode]);
+
+  // Actividades reales de Matemáticas + parches aislados por idioma
+  const actividadesCatalogo = useMemo(
+    () => getMathCatalogActivities(curso, moduloFiltro, appLocale, proposals, activityPatches),
+    [curso, moduloFiltro, appLocale, proposals, activityPatches]
+  );
+
+  // Filtrado por buscador rápido
+  const actividadesFiltradas = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return actividadesCatalogo;
+    return actividadesCatalogo.filter(
+      (item) =>
+        item.titulo.toLowerCase().includes(q) ||
+        item.subtitulo.toLowerCase().includes(q) ||
+        item.competenciaLomloe.toLowerCase().includes(q) ||
+        item.nivel.toLowerCase().includes(q) ||
+        item.componenteLabel.toLowerCase().includes(q) ||
+        item.moduloNombre.toLowerCase().includes(q)
+    );
+  }, [actividadesCatalogo, busqueda]);
+
+  const proposalsSummaryById = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        activeProposal: CurriculumProposal | null;
+        pendingProposal: CurriculumProposal | null;
+        hasLocalePatch: boolean;
+      }
+    >();
+    actividadesCatalogo.forEach((item) => {
+      const info = getProposalsForActivity(item, proposals, normalizedAppLocale);
+      const hasLocalePatch = Boolean(activityPatches[item.id]?.[normalizedAppLocale]);
+      map.set(item.id, {
+        activeProposal: info.activeProposal,
+        pendingProposal: info.pendingProposal,
+        hasLocalePatch,
+      });
+    });
+    return map;
+  }, [actividadesCatalogo, proposals, activityPatches, normalizedAppLocale]);
+
+  const activasCount = useMemo(() => {
+    let count = 0;
+    proposalsSummaryById.forEach((v) => {
+      if (v.activeProposal || v.hasLocalePatch) count += 1;
+    });
+    return count;
+  }, [proposalsSummaryById]);
+
+  const pendientesRevision = useMemo(
+    () =>
+      proposals.filter(
+        (p) => p.estado === 'pendiente_revision' || p.estado === 'pendiente_ia'
+      ),
     [proposals]
   );
 
-  // Grupos reales del módulo + curso activo
-  const gruposModulo = useMemo(() => getGruposPorModulo(modulo, curso), [modulo, curso]);
-
-  // Catálogo real de actividades para la consola visual
-  const catalogoActividades = useMemo(
-    () => getCatalogoActividadesModulo(modulo, curso, approvedProposals),
-    [modulo, curso, approvedProposals]
+  const misPropuestas = useMemo(
+    () =>
+      isSuperAdmin
+        ? proposals
+        : proposals.filter((p) => p.docenteId === currentUser.id),
+    [proposals, isSuperAdmin, currentUser.id]
   );
 
-  const actividadesFiltradas = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    return catalogoActividades.filter((item) => {
-      if (grupoFiltro !== 'todos' && item.grupoId !== grupoFiltro) return false;
-      if (!q) return true;
-      return (
-        item.titulo.toLowerCase().includes(q) ||
-        item.subtitulo.toLowerCase().includes(q) ||
-        item.grupoNombre.toLowerCase().includes(q) ||
-        String(item.numero).includes(q)
-      );
+  // Datos y métricas para la matriz "Estado Global de Traducciones"
+  const visibleMatrixLangs = useMemo(
+    () =>
+      isTranslator
+        ? LOCALE_OPTIONS.filter((l) => translatorLangs.includes(l.id))
+        : LOCALE_OPTIONS,
+    [isTranslator, translatorLangs]
+  );
+
+  const globalCustomActivities = useMemo(
+    () =>
+      customActivities
+        .map(normalizeCustomActivityClient)
+        .filter((a) => a.scope === 'global'),
+    [customActivities]
+  );
+
+  const pendingCountsByLang = useMemo(() => {
+    const counts: Record<SupportedLang, number> = { es: 0, ca: 0, eu: 0, gl: 0 };
+    globalCustomActivities.forEach((act) => {
+      const refLang = act.referenceLanguage || 'es';
+      (['es', 'ca', 'eu', 'gl'] as SupportedLang[]).forEach((l) => {
+        if (l === refLang) return;
+        const st = act.translationStatus?.[l] || 'missing';
+        if (st !== 'published') counts[l] += 1;
+      });
     });
-  }, [catalogoActividades, grupoFiltro, busqueda]);
+    return counts;
+  }, [globalCustomActivities]);
 
-  const selectedConsoleItem = useMemo(
-    () => catalogoActividades.find((a) => a.id === actividadSeleccionadaId) || null,
-    [catalogoActividades, actividadSeleccionadaId]
+  const totalPendingVisibleCount = useMemo(
+    () =>
+      visibleMatrixLangs.reduce(
+        (sum, l) => sum + (pendingCountsByLang[l.id] || 0),
+        0
+      ),
+    [visibleMatrixLangs, pendingCountsByLang]
   );
 
-  const moduloMeta = useMemo(
-    () => MODULOS_CONSOLA.find((m) => m.id === modulo) || MODULOS_CONSOLA[0],
-    [modulo]
-  );
-
-  const applyPreloadedPayload = (item: ConsoleActivityItem, overrideTipologia?: string) => {
-    const pre = item.preload(overrideTipologia);
-    setTituloActividad(pre.tituloActividad);
-    setTipologia(pre.tipologia);
-    setGrupoCategoriaDestino(pre.grupoCategoria);
-    setSubgrupoDestino(pre.subgrupoId || '');
-    setDatosOriginalesJson(pre.datosOriginalesJson);
-
-    setCuestionarioTexto(pre.cuestionarioTexto);
-    setPreguntasList(
-      pre.preguntasList.length > 0
-        ? pre.preguntasList
-        : [{ enunciado: '', opciones: ['', '', '', ''], correctaIndex: 0 }]
-    );
-    setPalabrasGrilla(
-      pre.palabrasGrilla.length > 0
-        ? pre.palabrasGrilla
-        : [{ palabra: '', pista: '', invertida: false }]
-    );
-    setParesList(
-      pre.paresList.length > 0 ? pre.paresList : [{ elementoA: '', elementoB: '' }]
-    );
-    setCategoriasList(
-      pre.categoriasList.length > 0
-        ? pre.categoriasList
-        : [{ categoria: '', itemsStr: '' }]
-    );
-    setTextoHuecos(pre.textoHuecos);
-    setSolucionesHuecos(pre.solucionesHuecos);
-    setParametrosMision(pre.parametrosMision);
-    setCondicionVictoria(pre.condicionVictoria);
-
-    setTaquitoTargetType(pre.taquitoConfig.targetType);
-    setTaquitoMisionDestinoId(pre.taquitoConfig.misionDestinoId || item.id);
-    setTaquitoCategoriaFonologica(pre.taquitoConfig.categoriaFonologica);
-    setTaquitoVelocidadMs(pre.taquitoConfig.velocidadSugeridaMs);
-    setTaquitoIcono(pre.taquitoConfig.icono);
-    setTaquitoOrigenLectura(pre.taquitoConfig.origenLectura);
-    setTaquitoPalabrasDetalle(pre.taquitoConfig.palabrasDetalle);
-
-    setTeoriaConcepto(pre.teoriaConfig?.concepto || '');
-    setTeoriaEjemplo(pre.teoriaConfig?.ejemplo || '');
-    setTeoriaConsejo(pre.teoriaConfig?.consejo || '');
-
-    if (pre.logicVisualConfig) {
-      const lc = pre.logicVisualConfig;
-      setLogicLevel(lc.level);
-      setLogicPrompt(lc.prompt);
-      setLogicHint1(lc.hintLevel1);
-      setLogicHint2(lc.hintLevel2);
-      if (lc.vennVariant) {
-        const v = lc.vennVariant;
-        setVennVariant(
-          v === 'discover_label' || v === 'cardinality' ? 'intersect_2' : v
-        );
+  const filteredGlobalActivities = useMemo(() => {
+    return globalCustomActivities.filter((act) => {
+      if (matrixModuleFilter !== 'todos' && act.module !== matrixModuleFilter) {
+        return false;
       }
-      setVennSetALabel(lc.vennSetALabel || '');
-      setVennSetBLabel(lc.vennSetBLabel || '');
-      setVennSetCLabel(lc.vennSetCLabel || '');
-      setVennOutsideLabel(lc.vennOutsideLabel || 'Fuera');
-      setVennItemsList(
-        lc.vennItems && lc.vennItems.length > 0
-          ? lc.vennItems
-          : [{ label: '', targetRegion: 'A', hintText: '' }]
-      );
-      setMindmapCentralLabel(lc.mindmapCentralLabel || '');
-      setMindmapBranchesList(
-        lc.mindmapBranches && lc.mindmapBranches.length > 0
-          ? lc.mindmapBranches
-          : [
-              { connectorLabel: '', nodeLabel: '', slotAnswer: '', clue: '' },
-              { connectorLabel: '', nodeLabel: '', slotAnswer: '', clue: '' },
-            ]
-      );
-      setCarrollRow0(lc.carrollRow0 || '');
-      setCarrollRow1(lc.carrollRow1 || '');
-      setCarrollCol0(lc.carrollCol0 || '');
-      setCarrollCol1(lc.carrollCol1 || '');
-      setCarrollItemsList(
-        lc.carrollItems && lc.carrollItems.length > 0
-          ? lc.carrollItems
-          : [{ label: '', targetCell: 'r0c0' }]
-      );
-    }
-  };
+      const refLang = act.referenceLanguage || 'es';
+      if (matrixMissingEsBridgeOnly) {
+        const hasEsBridge =
+          refLang === 'es' ||
+          Boolean(act.translations?.es?.title) ||
+          act.translationStatus?.es === 'published';
+        if (hasEsBridge) return false;
+      }
+      if (matrixLangPendingFilter !== 'all') {
+        if (refLang === matrixLangPendingFilter) return false;
+        const st = act.translationStatus?.[matrixLangPendingFilter] || 'missing';
+        if (st === 'published') return false;
+      }
+      if (matrixOnlyPending) {
+        const hasAnyPending = visibleMatrixLangs.some((l) => {
+          if (l.id === refLang) return false;
+          const st = act.translationStatus?.[l.id] || 'missing';
+          return st !== 'published';
+        });
+        if (!hasAnyPending) return false;
+      }
+      return true;
+    });
+  }, [
+    globalCustomActivities,
+    matrixModuleFilter,
+    matrixMissingEsBridgeOnly,
+    matrixLangPendingFilter,
+    matrixOnlyPending,
+    visibleMatrixLangs,
+  ]);
 
-  // Al cambiar módulo o curso, resetear filtros y precargar primera actividad automáticamente para que la consola sea inmediata
-  useEffect(() => {
-    setGrupoFiltro('todos');
-    setBusqueda('');
-    const groups = getGruposPorModulo(modulo, curso);
-    const firstGroup = groups[0];
-    setGrupoCategoriaDestino(firstGroup?.id || '');
-    setSubgrupoDestino(firstGroup?.subgrupos?.[0]?.id || '');
+  const loadCatalogItemLanguageFields = useCallback(
+    (item: MathActivityCatalogItem, lang: SupportedContentLocale, useBaselineOnly = false) => {
+      const baselineList = getMathCatalogActivities(item.curso, item.moduloId, lang);
+      const baseItem = baselineList.find((x) => x.id === item.id) || item;
 
-    const cat = getCatalogoActividadesModulo(modulo, curso, approvedProposals);
-    if (cat.length > 0) {
-      setActividadSeleccionadaId(cat[0].id);
-      if (tipoAccion !== 'crear') {
-        applyPreloadedPayload(cat[0]);
+      const localePatch: ActivityLocalePatch | undefined = useBaselineOnly
+        ? undefined
+        : activityPatches[item.id]?.[lang];
+
+      const { activeProposal, pendingProposal } = useBaselineOnly
+        ? { activeProposal: null, pendingProposal: null }
+        : getProposalsForActivity(baseItem, proposals, lang);
+
+      setFormTitle(localePatch?.title || baseItem.titulo);
+      setFormCurso(baseItem.curso);
+      setFormModulo(baseItem.moduloId);
+      setFormLocale(lang);
+
+      if (localePatch) {
+        setFormDificultad(localePatch.dificultad || baseItem.dificultadOriginal);
+        setFormPrompt(localePatch.prompt || baseItem.enunciadoOriginal);
+        const rf = localePatch.responseFormat;
+        if (rf?.format === 'numeric_input') {
+          setFormResponseFormat('numeric_input');
+          setFormExactValue(String(rf.exactValue));
+          setFormTolerance(rf.tolerance !== undefined ? String(rf.tolerance) : '');
+          setFormUnit(rf.unit || '');
+          setFormBooleanValue(true);
+          setFormOrderingItems(['', '', '']);
+          setFormOrderingDirection('');
+          setFormOptions(
+            localePatch.options && localePatch.options.length >= MIN_OPTIONS
+              ? [...localePatch.options]
+              : baseItem.opcionesOriginales.length >= MIN_OPTIONS
+              ? [...baseItem.opcionesOriginales]
+              : ['', '']
+          );
+          setFormCorrectIndex(0);
+        } else if (rf?.format === 'boolean') {
+          setFormResponseFormat('boolean');
+          setFormBooleanValue(rf.isTrue);
+          setFormExactValue('');
+          setFormTolerance('');
+          setFormUnit('');
+          setFormOrderingItems(['', '', '']);
+          setFormOrderingDirection('');
+          setFormOptions(['Verdadero', 'Falso']);
+          setFormCorrectIndex(rf.isTrue ? 0 : 1);
+        } else if (rf?.format === 'ordering') {
+          setFormResponseFormat('ordering');
+          setFormOrderingItems(rf.items.length >= MIN_OPTIONS ? [...rf.items] : ['', '']);
+          setFormOrderingDirection(rf.directionLabel || '');
+          setFormExactValue('');
+          setFormTolerance('');
+          setFormUnit('');
+          setFormBooleanValue(true);
+          setFormOptions(
+            localePatch.options && localePatch.options.length >= MIN_OPTIONS
+              ? [...localePatch.options]
+              : ['', '']
+          );
+          setFormCorrectIndex(0);
+        } else {
+          const opts =
+            localePatch.options && localePatch.options.length >= MIN_OPTIONS
+              ? [...localePatch.options]
+              : baseItem.opcionesOriginales.length >= MIN_OPTIONS
+              ? [...baseItem.opcionesOriginales]
+              : ['', ''];
+          const cIdx =
+            typeof localePatch.correctIndex === 'number' &&
+            localePatch.correctIndex >= 0 &&
+            localePatch.correctIndex < opts.length
+              ? localePatch.correctIndex
+              : baseItem.correctaIndexOriginal >= 0 && baseItem.correctaIndexOriginal < opts.length
+              ? baseItem.correctaIndexOriginal
+              : 0;
+          setFormResponseFormat('multiple_choice');
+          setFormOptions(opts);
+          setFormCorrectIndex(cIdx);
+          setFormExactValue('');
+          setFormTolerance('');
+          setFormUnit('');
+          setFormBooleanValue(true);
+          setFormOrderingItems(['', '', '']);
+          setFormOrderingDirection('');
+        }
+        setFormHint(localePatch.hint ?? (baseItem.pistasOriginales[0] || ''));
+        setFormExplanation(localePatch.explanation ?? (baseItem.explicacionOriginal || ''));
+        setFormNotas(localePatch.notasPedagogicas || '');
+        return;
+      }
+
+      const seed = extractActivityPayload(activeProposal || pendingProposal, baseItem, lang);
+      setFormTitle(seed.title || baseItem.titulo);
+      setFormDificultad(seed.dificultad);
+      setFormPrompt(seed.prompt);
+
+      const rf = seed.responseFormat;
+      if (rf?.format === 'numeric_input') {
+        setFormResponseFormat('numeric_input');
+        setFormExactValue(String(rf.exactValue));
+        setFormTolerance(rf.tolerance !== undefined ? String(rf.tolerance) : '');
+        setFormUnit(rf.unit || '');
+        setFormBooleanValue(true);
+        setFormOrderingItems(['', '', '']);
+        setFormOrderingDirection('');
+        setFormOptions(seed.options.length >= MIN_OPTIONS ? [...seed.options] : ['', '']);
+        setFormCorrectIndex(0);
+      } else if (rf?.format === 'boolean') {
+        setFormResponseFormat('boolean');
+        setFormBooleanValue(rf.isTrue);
+        setFormExactValue('');
+        setFormTolerance('');
+        setFormUnit('');
+        setFormOrderingItems(['', '', '']);
+        setFormOrderingDirection('');
+        setFormOptions(['Verdadero', 'Falso']);
+        setFormCorrectIndex(rf.isTrue ? 0 : 1);
+      } else if (rf?.format === 'ordering') {
+        setFormResponseFormat('ordering');
+        setFormOrderingItems(rf.items.length >= MIN_OPTIONS ? [...rf.items] : ['', '']);
+        setFormOrderingDirection(rf.directionLabel || '');
+        setFormExactValue('');
+        setFormTolerance('');
+        setFormUnit('');
+        setFormBooleanValue(true);
+        setFormOptions(seed.options.length >= MIN_OPTIONS ? [...seed.options] : ['', '']);
+        setFormCorrectIndex(0);
       } else {
-        const modInfo = MODULOS_CONSOLA.find((m) => m.id === modulo);
-        setTipologia(modInfo?.tipologiaPorDefecto || 'cuestionario_lectura');
+        setFormResponseFormat('multiple_choice');
+        setFormOptions(seed.options.length >= MIN_OPTIONS ? [...seed.options] : ['', '']);
+        setFormCorrectIndex(
+          seed.correctIndex >= 0 && seed.correctIndex < Math.max(MIN_OPTIONS, seed.options.length)
+            ? seed.correctIndex
+            : 0
+        );
+        setFormExactValue('');
+        setFormTolerance('');
+        setFormUnit('');
+        setFormBooleanValue(true);
+        setFormOrderingItems(['', '', '']);
+        setFormOrderingDirection('');
       }
-    } else {
-      setActividadSeleccionadaId('');
-    }
-  }, [modulo, curso]);
 
-  // Cambiar a modo "Crear Nueva" con campos limpios pero conservando el grupo/categoría destino
-  const iniciarCreacionEnGrupo = (grupoIdPreset?: string, subgrupoIdPreset?: string) => {
+      setFormHint(seed.hint || '');
+      setFormExplanation(seed.explanation || '');
+      setFormNotas(activeProposal || pendingProposal ? seed.notasPedagogicas : '');
+    },
+    [activityPatches, proposals]
+  );
+
+  const openSideBySideEditor = (actRaw: CustomActivityItem, targetLang: SupportedLang) => {
+    const act = normalizeCustomActivityClient(actRaw);
+    const refLang = act.referenceLanguage || 'es';
+    if (targetLang === refLang) return;
+    if (isTranslator && !translatorLangs.includes(targetLang)) return;
+
     gameAudio.playPop();
-    setTipoAccion('crear');
-    setActividadSeleccionadaId('');
-    setDatosOriginalesJson('');
-    setTituloActividad('');
-    setDescripcionDetallada('');
+    const hasEsBridge = refLang !== 'es' && Boolean(act.translations?.es?.title);
+    const defaultSrc: SupportedLang = hasEsBridge && targetLang !== 'es' ? 'es' : refLang;
 
-    const targetGrupo = grupoIdPreset || gruposModulo[0]?.id || '';
-    setGrupoCategoriaDestino(targetGrupo);
-    const grpObj = gruposModulo.find((g) => g.id === targetGrupo);
-    const defaultSub =
-      subgrupoIdPreset ||
-      grpObj?.subgrupos?.find((sg) => !sg.id.endsWith('::teoria'))?.id ||
-      grpObj?.subgrupos?.[0]?.id ||
-      '';
-    setSubgrupoDestino(defaultSub);
+    setTranslationEditorTarget({ activity: act, targetLang });
+    setSideSourceLang(defaultSrc);
+    setSideDraft(extractLocalizedContentFromActivity(act, targetLang));
+    setSideError(null);
+    setSideFeedback(null);
+  };
 
-    const nextTipologia =
-      modulo === 'logica_conjuntos'
-        ? targetGrupo === 'mindmap'
-          ? 'mindmap_logica'
-          : targetGrupo === 'carroll'
-          ? 'carroll_logica'
-          : 'venn_logica'
-        : defaultSub.endsWith('::teoria')
-        ? 'teoria_subcontenido'
-        : moduloMeta.tipologiaPorDefecto;
-    setTipologia(nextTipologia);
-    setCuestionarioTexto('');
-    setPreguntasList([{ enunciado: '', opciones: ['', '', '', ''], correctaIndex: 0 }]);
-    setPalabrasGrilla([{ palabra: '', pista: '', invertida: false }]);
-    setParesList([{ elementoA: '', elementoB: '' }]);
-    setCategoriasList([{ categoria: '', itemsStr: '' }]);
-    setTextoHuecos('');
-    setSolucionesHuecos('');
-    setParametrosMision('');
-    setCondicionVictoria('');
-    setTeoriaConcepto('');
-    setTeoriaEjemplo('');
-    setTeoriaConsejo('');
-    setLogicPrompt('');
-    setLogicHint1('');
-    setLogicHint2('');
-
-    if (modulo === 'taquitoscopio') {
-      const isBanco = targetGrupo.startsWith('banco_');
-      setTaquitoTargetType(isBanco ? 'banco' : 'mision');
-      setTaquitoModoInsercion('nueva_mision');
-      setTaquitoCategoriaFonologica(
-        isBanco ? (targetGrupo.replace('banco_', '') as PalabraEstimulo['categoria']) : 'directas'
-      );
-      setTaquitoVelocidadMs(curso.startsWith('1') ? 400 : curso.startsWith('2') ? 280 : 220);
-      setTaquitoIcono('⚡');
-      setTaquitoOrigenLectura('Creación Docente');
-      setTaquitoPalabrasDetalle([
-        {
-          palabra: '',
-          distractores: ['', '', ''],
-          explicacion: '',
-        },
-      ]);
+  const handleRequestAiSideDraft = async () => {
+    if (!translationEditorTarget) return;
+    const { activity, targetLang } = translationEditorTarget;
+    const sourceContent = extractLocalizedContentFromActivity(activity, sideSourceLang);
+    if (!sourceContent.title?.trim()) {
+      setSideError('El texto fuente seleccionado no tiene contenido suficiente para traducir.');
+      return;
+    }
+    setSideAiLoading(true);
+    setSideError(null);
+    setSideFeedback(null);
+    const res = await requestAiBridgeDraft({
+      sourceLang: sideSourceLang,
+      targetLang,
+      grade: activity.grade,
+      module: activity.module,
+      sourceContent,
+    });
+    setSideAiLoading(false);
+    if (res.success && res.draft) {
+      setSideDraft({ ...res.draft, aiSuggested: true });
+      gameAudio.playSuccess();
+    } else {
+      setSideError(res.error || 'No se pudo generar el borrador con IA.');
     }
   };
 
-  const handleSeleccionarActividadConsola = (
-    item: ConsoleActivityItem,
-    accionForzada?: 'editar' | 'eliminar'
+  const handleSaveSideTranslation = async (status: 'draft' | 'published') => {
+    if (!translationEditorTarget) return;
+    const { activity, targetLang } = translationEditorTarget;
+    if (!sideDraft.title?.trim()) {
+      setSideError('El título traducido no puede estar vacío.');
+      return;
+    }
+    setSideSaving(true);
+    setSideError(null);
+    setSideFeedback(null);
+    const res = await saveCustomActivityTranslationRemote(
+      activity.id,
+      targetLang,
+      sideDraft,
+      status
+    );
+    setSideSaving(false);
+    if (!res.success) {
+      setSideError(res.error || 'No se pudo guardar la traducción.');
+      return;
+    }
+    await refreshCustomActivities();
+    gameAudio.playSuccess();
+    if (status === 'published') {
+      setTranslationEditorTarget(null);
+      showFeedback(
+        'success',
+        `Traducción a ${targetLang.toUpperCase()} publicada y activada para esa lengua.`
+      );
+    } else {
+      setSideFeedback(`Borrador en ${targetLang.toUpperCase()} guardado correctamente.`);
+      if (res.activity) {
+        setTranslationEditorTarget({
+          activity: normalizeCustomActivityClient(res.activity),
+          targetLang,
+        });
+      }
+    }
+  };
+
+  const abrirCrearNuevaActividad = () => {
+    if (!canCreateActivities) return;
+    gameAudio.playPop();
+    setEditorMode('crear');
+    setSelectedActivity(null);
+    setFormTitle('');
+    setFormCurso(curso);
+    setFormModulo(moduloFiltro === 'todos' ? 'oido_maestro' : moduloFiltro);
+    setFormLocale(normalizedAppLocale);
+    setFormDificultad('intermedio');
+    setFormPrompt('');
+    setFormResponseFormat('multiple_choice');
+    setFormOptions(['', '', '']);
+    setFormCorrectIndex(0);
+    setFormExactValue('');
+    setFormTolerance('');
+    setFormUnit('');
+    setFormBooleanValue(true);
+    setFormOrderingItems(['', '', '']);
+    setFormOrderingDirection('');
+    setFormHint('');
+    setFormExplanation('');
+    setFormNotas('');
+    setGimCreateMode('parametrica');
+    setGimOperation('division');
+    setGimDivMin(10);
+    setGimDivMax(99);
+    setGimDsrMin(1.2);
+    setGimDsrMax(6.5);
+    setGimDividendDec(1);
+    setGimDivisorDec(1);
+    setGimRoundTo(2);
+    setGimSampleExamples([]);
+    setDrawerTab('editar');
+    setFeedback(null);
+    setDrawerOpen(true);
+  };
+
+  const abrirEditorActividad = (
+    item: MathActivityCatalogItem,
+    initialTab: 'editar' | 'vista_previa' = 'editar'
   ) => {
     gameAudio.playPop();
-    const nuevaAccion = accionForzada || (tipoAccion === 'crear' ? 'editar' : tipoAccion);
-    setTipoAccion(nuevaAccion);
-    setActividadSeleccionadaId(item.id);
-    applyPreloadedPayload(item);
-    setDescripcionDetallada(
-      nuevaAccion === 'eliminar'
-        ? `Solicitud de retirada de "${item.titulo}" para depurar el catálogo de ${curso}.`
-        : ''
+    const initialLang: SupportedContentLocale =
+      isTranslator && translatorLangs.length > 0 && !translatorLangs.includes(normalizedAppLocale)
+        ? translatorLangs[0]
+        : normalizedAppLocale;
+
+    setEditorMode('editar');
+    setSelectedActivity(item);
+    loadCatalogItemLanguageFields(item, initialLang, false);
+    setDrawerTab(initialTab);
+    setFeedback(null);
+    setDrawerOpen(true);
+  };
+
+  const restaurarOriginalEnFormulario = async () => {
+    if (!selectedActivity || !canEditActivePatchLocale) return;
+    gameAudio.playPop();
+    setSubmitting(true);
+    const res = await deleteActivityPatchRemote(selectedActivity.id, formLocale);
+    setSubmitting(false);
+    if (!res.success) {
+      showFeedback('error', res.error || 'No se pudo restaurar este idioma.');
+      return;
+    }
+    await refreshActivityPatches();
+    notifyCurriculumProposalsUpdated();
+    loadCatalogItemLanguageFields(selectedActivity, formLocale, true);
+    gameAudio.playSuccess();
+    showFeedback(
+      'success',
+      `Idioma ${formLocale.toUpperCase()} restaurado a su versión original sin afectar a los demás idiomas.`
     );
   };
 
-  // Añadir lote rápido de palabras al Taquitoscopio con distractores autogenerados
-  const handleAnadirLoteTaquito = () => {
-    const rawWords = taquitoLoteRapido
-      .split(/[\n,;]+/)
-      .map((w) => w.trim())
-      .filter(Boolean);
-    if (rawWords.length === 0) return;
-
-    gameAudio.playSuccess();
-    const nuevas: TaquitoWordEntry[] = rawWords.map((w) => {
-      const gen = generarDistractoresPalabra(w);
-      return {
-        palabra: w,
-        distractores: [gen[0], gen[1], gen[2]],
-        categoria: taquitoCategoriaFonologica === 'todas' ? 'directas' : taquitoCategoriaFonologica,
-        subgrupo: 'añadida_docente',
-        explicacion: '',
-      };
-    });
-
-    setTaquitoPalabrasDetalle((prev) => {
-      const cleanPrev = prev.filter((x) => x.palabra.trim() !== '');
-      return [...cleanPrev, ...nuevas];
-    });
-    setTaquitoLoteRapido('');
+  // Gestión de opciones Multiple Choice (añadir, eliminar, reordenar manteniendo correctIndex)
+  const handleAddOption = () => {
+    if (formOptions.length >= MAX_OPTIONS) return;
+    gameAudio.playPop();
+    setFormOptions((prev) => [...prev, '']);
   };
 
-  // Construir el JSON de la actividad según la tipología seleccionada
-  const construirDatosActividadJson = () => {
-    switch (tipologia) {
-      case 'taquitoscopio_palabras':
-        return JSON.stringify(
-          {
-            targetType: taquitoTargetType,
-            modoInsercion: tipoAccion === 'crear' ? taquitoModoInsercion : 'reemplazar',
-            misionDestinoId:
-              tipoAccion === 'crear' && taquitoModoInsercion === 'anadir_a_mision'
-                ? taquitoMisionDestinoId
-                : actividadSeleccionadaId || undefined,
-            categoriaFonologica: taquitoCategoriaFonologica,
-            velocidadSugeridaMs: taquitoVelocidadMs,
-            icono: taquitoIcono,
-            origenLectura: taquitoOrigenLectura,
-            descripcion: descripcionDetallada,
-            palabras: taquitoPalabrasDetalle.map((w) => w.palabra.trim()).filter(Boolean),
-            palabrasDetalle: taquitoPalabrasDetalle
-              .filter((w) => w.palabra.trim() !== '')
-              .map((w) => ({
-                ...w,
-                palabra: w.palabra.trim(),
-                distractores:
-                  w.distractores.every((d) => d.trim() !== '')
-                    ? w.distractores
-                    : (generarDistractoresPalabra(w.palabra.trim()) as [string, string, string]),
-              })),
-          },
-          null,
-          2
-        );
-      case 'cuestionario_lectura':
-        return JSON.stringify({ textoBase: cuestionarioTexto, preguntas: preguntasList }, null, 2);
-      case 'cuadricula_palabras':
-        return JSON.stringify({ palabras: palabrasGrilla }, null, 2);
-      case 'emparejamiento':
-        return JSON.stringify({ pares: paresList }, null, 2);
-      case 'clasificacion_ordenacion':
-        return JSON.stringify({ clasificacion: categoriasList }, null, 2);
-      case 'completar_huecos':
-        return JSON.stringify(
-          { textoHuecos, soluciones: solucionesHuecos.split(',').map((s) => s.trim()).filter(Boolean) },
-          null,
-          2
-        );
-      case 'teoria_subcontenido':
-        return JSON.stringify(
-          {
-            subcontenidoId: (subgrupoDestino || '').split('::')[0] || '',
-            concepto: teoriaConcepto.trim(),
-            ejemplo: teoriaEjemplo.trim(),
-            consejo: teoriaConsejo.trim(),
-          },
-          null,
-          2
-        );
-      case 'venn_logica': {
-        const sets = [
-          { id: 'A', label: vennSetALabel.trim(), ruleDesc: vennSetALabel.trim(), color: '#2563EB' },
-          ...(vennVariant !== 'single' && vennSetBLabel.trim()
-            ? [{ id: 'B', label: vennSetBLabel.trim(), ruleDesc: vennSetBLabel.trim(), color: '#10B981' }]
-            : []),
-          ...(vennVariant === 'intersect_3' && vennSetCLabel.trim()
-            ? [{ id: 'C', label: vennSetCLabel.trim(), ruleDesc: vennSetCLabel.trim(), color: '#84CC16' }]
-            : []),
-        ];
-        return JSON.stringify(
-          {
-            level: logicLevel,
-            variant: vennVariant,
-            prompt: logicPrompt.trim() || tituloActividad.trim(),
-            outsideLabel: vennOutsideLabel.trim() || 'Fuera',
-            sets,
-            items: vennItemsList
-              .filter((x) => x.label.trim() !== '')
-              .map((x, idx) => ({
-                id: `vi_${idx}`,
-                label: x.label.trim(),
-                targetRegion: x.targetRegion,
-                hintText: x.hintText.trim(),
-              })),
-            hintLevel1: logicHint1.trim() || 'Revisa las reglas de cada aro.',
-            hintLevel2: logicHint2.trim() || 'Comprueba si cumple más de una condición a la vez.',
-          },
-          null,
-          2
-        );
-      }
-      case 'mindmap_logica': {
-        const cleanBranches = mindmapBranchesList.filter(
-          (b) => b.nodeLabel.trim() !== '' && b.slotAnswer.trim() !== ''
-        );
-        return JSON.stringify(
-          {
-            level: logicLevel,
-            prompt: logicPrompt.trim() || tituloActividad.trim(),
-            centralLabel: mindmapCentralLabel.trim(),
-            centralIcon: '🧠',
-            branches: cleanBranches.map((b, idx) => ({
-              id: `mb_${idx}`,
-              connectorLabel: b.connectorLabel.trim(),
-              nodeLabel: b.nodeLabel.trim(),
-              correctTokenId: `tok_${idx}`,
-              clue: b.clue.trim(),
-            })),
-            tokens: cleanBranches.map((b, idx) => ({
-              id: `tok_${idx}`,
-              label: b.slotAnswer.trim(),
-              explanation: b.clue.trim() || `Pertenece a la rama ${b.nodeLabel.trim()}.`,
-            })),
-            hintLevel1: logicHint1.trim() || 'Lee el conector que parte del centro.',
-            hintLevel2: logicHint2.trim() || 'Relaciona cada rama con su ejemplo o propiedad.',
-          },
-          null,
-          2
-        );
-      }
-      case 'carroll_logica':
-        return JSON.stringify(
-          {
-            level: logicLevel,
-            prompt: logicPrompt.trim() || tituloActividad.trim(),
-            row0: carrollRow0.trim(),
-            row1: carrollRow1.trim(),
-            col0: carrollCol0.trim(),
-            col1: carrollCol1.trim(),
-            items: carrollItemsList
-              .filter((it) => it.label.trim() !== '')
-              .map((it, idx) => ({
-                id: `ci_${idx}`,
-                label: it.label.trim(),
-                targetCell: it.targetCell,
-              })),
-            hintLevel1: logicHint1.trim() || 'Comprueba fila y columna simultáneamente.',
-            hintLevel2: logicHint2.trim() || 'Cada casilla cruza un criterio horizontal y otro vertical.',
-          },
-          null,
-          2
-        );
-      case 'minijuego_mision':
-      default:
-        return JSON.stringify({ parametrosMision, condicionVictoria }, null, 2);
-    }
+  const handleRemoveOption = (idx: number) => {
+    if (formOptions.length <= MIN_OPTIONS) return;
+    gameAudio.playPop();
+    setFormOptions((prev) => prev.filter((_, i) => i !== idx));
+    setFormCorrectIndex((prev) => {
+      if (prev === null) return null;
+      if (prev === idx) return null;
+      if (prev > idx) return prev - 1;
+      return prev;
+    });
   };
 
-  const handleSubmitProposal = async (e: React.FormEvent) => {
+  const handleMoveOption = (idx: number, direction: 'up' | 'down') => {
+    const target = direction === 'up' ? idx - 1 : idx + 1;
+    if (target < 0 || target >= formOptions.length) return;
+    gameAudio.playPop();
+    setFormOptions((prev) => {
+      const next = [...prev];
+      const temp = next[idx];
+      next[idx] = next[target];
+      next[target] = temp;
+      return next;
+    });
+    setFormCorrectIndex((prev) => {
+      if (prev === idx) return target;
+      if (prev === target) return idx;
+      return prev;
+    });
+  };
+
+  // Gestión de elementos para formato "Ordenar / Clasificar" (orden correcto)
+  const handleAddOrderItem = () => {
+    if (formOrderingItems.length >= MAX_ORDER_ITEMS) return;
+    gameAudio.playPop();
+    setFormOrderingItems((prev) => [...prev, '']);
+  };
+
+  const handleRemoveOrderItem = (idx: number) => {
+    if (formOrderingItems.length <= MIN_OPTIONS) return;
+    gameAudio.playPop();
+    setFormOrderingItems((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleMoveOrderItem = (idx: number, direction: 'up' | 'down') => {
+    const target = direction === 'up' ? idx - 1 : idx + 1;
+    if (target < 0 || target >= formOrderingItems.length) return;
+    gameAudio.playPop();
+    setFormOrderingItems((prev) => {
+      const next = [...prev];
+      const temp = next[idx];
+      next[idx] = next[target];
+      next[target] = temp;
+      return next;
+    });
+  };
+
+  const handleGuardarPropuesta = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tituloActividad.trim()) {
-      setErrorMsg(
-        pick({
-          es: 'El título de la actividad o modificación es obligatorio.',
-          eu: 'Jardueraren edo aldaketaren izenburua derrigorrezkoa da.',
-          ca: "El títol de l'activitat o modificació és obligatori.",
-          gl: 'O título da actividade ou modificación é obrigatorio.',
-        })
+
+    if (!isColaboradorHabilitado) {
+      showFeedback(
+        'error',
+        'Tu cuenta puede explorar y previsualizar actividades, pero no tiene habilitado el envío de propuestas.'
       );
       return;
     }
-    if (!descripcionDetallada.trim()) {
-      setErrorMsg(
-        pick({
-          es: 'La justificación pedagógica detallada es obligatoria.',
-          eu: 'Justifikazio pedagogiko xehatua derrigorrezkoa da.',
-          ca: 'La justificació pedagògica detallada és obligatòria.',
-          gl: 'A xustificación pedagóxica detallada é obrigatoria.',
-        })
-      );
+
+    if (!formTitle.trim()) {
+      showFeedback('error', 'Indica un título claro para la actividad.');
       return;
     }
-    if (tipologia === 'taquitoscopio_palabras' && tipoAccion !== 'eliminar') {
-      const validWords = taquitoPalabrasDetalle.filter((w) => w.palabra.trim() !== '');
-      if (validWords.length === 0) {
-        setErrorMsg(
-          pick({
-            es: 'Añade al menos una palabra válida para el Flash visual.',
-            eu: 'Gehitu gutxienez baliozko hitz bat Flash bisualerako.',
-            ca: 'Afegeix almenys una paraula vàlida per al Flaix visual.',
-            gl: 'Engade polo menos unha palabra válida para o Flash visual.',
-          })
-        );
+
+    const isParametricGimnasio =
+      editorMode === 'crear' && formModulo === 'gimnasio' && gimCreateMode === 'parametrica';
+
+    let validatedResponseFormat: ResponseFormatPayload | undefined;
+
+    if (isParametricGimnasio) {
+      if (gimDivMin <= 0 || gimDivMax < gimDivMin) {
+        showFeedback('error', 'Revisa el rango mínimo y máximo del dividendo / operando A.');
         return;
       }
-    }
-    if (tipologia === 'teoria_subcontenido' && tipoAccion !== 'eliminar') {
-      if (!teoriaConcepto.trim() || !teoriaEjemplo.trim()) {
-        setErrorMsg(
-          pick({
-            es: 'Completa la explicación y el ejemplo práctico de la teoría.',
-            eu: 'Osatu teoriaren azalpena eta adibide praktikoa.',
-            ca: "Completa l'explicació i l'exemple pràctic de la teoria.",
-            gl: 'Completa a explicación e o exemplo práctico da teoría.',
-          })
-        );
+      if (gimDsrMin <= 0 || gimDsrMax < gimDsrMin) {
+        showFeedback('error', 'Revisa el rango mínimo y máximo del divisor / operando B.');
         return;
       }
-    }
-    if (tipologia === 'venn_logica' && tipoAccion !== 'eliminar') {
-      if (!vennSetALabel.trim() || vennItemsList.filter((i) => i.label.trim()).length === 0) {
-        setErrorMsg('Define la etiqueta del Conjunto A y al menos un elemento clasificable.');
+    } else {
+      if (!formPrompt.trim()) {
+        showFeedback('error', 'Escribe el enunciado o pregunta del problema.');
         return;
       }
-    }
-    if (tipologia === 'mindmap_logica' && tipoAccion !== 'eliminar') {
-      const validB = mindmapBranchesList.filter((b) => b.nodeLabel.trim() && b.slotAnswer.trim());
-      if (!mindmapCentralLabel.trim() || validB.length < 2) {
-        setErrorMsg('El Mapa Mental requiere nodo central y al menos 2 ramas completas.');
-        return;
+
+      if (formResponseFormat === 'multiple_choice') {
+        const cleanedOpts: string[] = [];
+        let remappedCorrect = -1;
+        formOptions.forEach((opt, idx) => {
+          const t = opt.trim();
+          if (!t) return;
+          if (idx === formCorrectIndex) remappedCorrect = cleanedOpts.length;
+          cleanedOpts.push(t);
+        });
+
+        if (cleanedOpts.length < MIN_OPTIONS) {
+          showFeedback(
+            'error',
+            'Debes rellenar al menos 2 opciones de respuesta antes de guardar.'
+          );
+          return;
+        }
+        if (remappedCorrect < 0) {
+          showFeedback(
+            'error',
+            'Marca una de las opciones rellenas como respuesta correcta.'
+          );
+          return;
+        }
+        validatedResponseFormat = {
+          format: 'multiple_choice',
+          options: cleanedOpts,
+          correctIndex: remappedCorrect,
+        };
+      } else if (formResponseFormat === 'numeric_input') {
+        const exact = parseLocaleNumber(formExactValue);
+        if (exact === null) {
+          showFeedback('error', 'Introduce un número válido en la respuesta numérica exacta.');
+          return;
+        }
+        const tolRaw = formTolerance.trim();
+        let tolerance: number | undefined;
+        if (tolRaw) {
+          const tolParsed = parseLocaleNumber(tolRaw);
+          if (tolParsed === null || tolParsed < 0) {
+            showFeedback('error', 'La tolerancia decimal debe ser un número mayor o igual a 0.');
+            return;
+          }
+          tolerance = tolParsed;
+        }
+        validatedResponseFormat = {
+          format: 'numeric_input',
+          exactValue: exact,
+          ...(tolerance !== undefined ? { tolerance } : {}),
+          ...(formUnit.trim() ? { unit: formUnit.trim() } : {}),
+        };
+      } else if (formResponseFormat === 'boolean') {
+        if (formBooleanValue === null) {
+          showFeedback('error', 'Selecciona si la afirmación es Verdadera o Falsa.');
+          return;
+        }
+        validatedResponseFormat = {
+          format: 'boolean',
+          isTrue: formBooleanValue,
+        };
+      } else if (formResponseFormat === 'ordering') {
+        const items = formOrderingItems.map((it) => it.trim()).filter(Boolean);
+        if (items.length < MIN_OPTIONS) {
+          showFeedback('error', 'Añade al menos 2 elementos no vacíos en la lista para ordenar.');
+          return;
+        }
+        validatedResponseFormat = {
+          format: 'ordering',
+          items,
+          ...(formOrderingDirection.trim()
+            ? { directionLabel: formOrderingDirection.trim() }
+            : {}),
+        };
       }
     }
-    if (tipologia === 'carroll_logica' && tipoAccion !== 'eliminar') {
-      if (
-        !carrollRow0.trim() ||
-        !carrollRow1.trim() ||
-        !carrollCol0.trim() ||
-        !carrollCol1.trim() ||
-        carrollItemsList.filter((i) => i.label.trim()).length < 2
-      ) {
-        setErrorMsg('Completa las 4 cabeceras de fila/columna y al menos 2 elementos para la tabla de Carroll.');
-        return;
-      }
-    }
+
+    const justification =
+      formNotas.trim() ||
+      formExplanation.trim() ||
+      (editorMode === 'crear'
+        ? 'Nueva actividad creada por el docente.'
+        : `Actualización de pregunta (${formResponseFormat}).`);
 
     try {
       setSubmitting(true);
-      setErrorMsg('');
-      setSuccessMsg('');
+      setFeedback(null);
 
-      const datosActividadJson = construirDatosActividadJson();
-      const origenIdFinal =
-        tipoAccion !== 'crear'
-          ? actividadSeleccionadaId
-          : modulo === 'taquitoscopio' && taquitoModoInsercion === 'anadir_a_mision'
-          ? taquitoMisionDestinoId
-          : undefined;
+      const isCreating = editorMode === 'crear' || !selectedActivity;
+
+      // Modo edición de actividad del catálogo: guardar parche aislado por idioma (sin afectar a los demás idiomas)
+      if (!isCreating && selectedActivity) {
+        if (!canEditActivePatchLocale) {
+          showFeedback(
+            'error',
+            `No tienes permiso asignado para modificar el idioma ${formLocale.toUpperCase()}.`
+          );
+          setSubmitting(false);
+          return;
+        }
+        const patch: ActivityLocalePatch = {
+          title: formTitle.trim(),
+          prompt: formPrompt.trim(),
+          options:
+            validatedResponseFormat?.format === 'multiple_choice'
+              ? validatedResponseFormat.options
+              : formOptions.map((o) => o.trim()).filter(Boolean),
+          correctIndex:
+            validatedResponseFormat?.format === 'multiple_choice'
+              ? validatedResponseFormat.correctIndex
+              : formCorrectIndex ?? 0,
+          responseFormat: validatedResponseFormat,
+          hint: formHint.trim(),
+          explanation: formExplanation.trim(),
+          dificultad: formDificultad,
+          notasPedagogicas: formNotas.trim(),
+          updatedBy: currentUser.email || currentUser.nombre,
+        };
+        const res = await saveActivityPatchRemote(selectedActivity.id, formLocale, patch);
+        if (!res.success) {
+          showFeedback('error', res.error || 'No se pudo guardar la corrección.');
+          return;
+        }
+        await refreshActivityPatches();
+        notifyCurriculumProposalsUpdated();
+        gameAudio.playSuccess();
+        showFeedback(
+          'success',
+          `Corrección guardada únicamente para ${formLocale.toUpperCase()} (los demás idiomas se mantienen intactos).`
+        );
+        return;
+      }
+
+      if (!canCreateActivities) {
+        showFeedback('error', 'Tu perfil no puede crear actividades nuevas.');
+        return;
+      }
+
+      const targetModuloKey: CurriculumProposal['modulo'] = isCreating
+        ? formModulo
+        : selectedActivity!.proposalModuloKey;
+
+      const targetGroup = isCreating
+        ? formModulo === 'curriculo_maestro'
+          ? 'maestro_numero'
+          : formModulo === 'oido_maestro'
+          ? 'oido_audio'
+          : formModulo === 'juegos_logica'
+          ? 'card_games_arena'
+          : formModulo === 'manipulativos_cpa'
+          ? 'detective_casos'
+          : 'gimnasio_mision_0'
+        : selectedActivity!.grupoCategoria;
+
+      const datosOriginalesJson = !isCreating && selectedActivity
+        ? buildProposalJsonPayload({
+            item: selectedActivity,
+            title: selectedActivity.titulo,
+            prompt: selectedActivity.enunciadoOriginal,
+            options:
+              selectedActivity.opcionesOriginales.length >= MIN_OPTIONS
+                ? selectedActivity.opcionesOriginales
+                : [],
+            correctIndex: selectedActivity.correctaIndexOriginal,
+            hint: selectedActivity.pistasOriginales[0] || '',
+            explanation: selectedActivity.explicacionOriginal || '',
+            dificultad: selectedActivity.dificultadOriginal,
+            locale: formLocale,
+            notasPedagogicas: selectedActivity.notasPedagogicasOriginales,
+          })
+        : undefined;
+
+      const customMissionId = isParametricGimnasio
+        ? `gim_custom_${Date.now()}_${Math.floor(Math.random() * 1000)}`
+        : undefined;
+
+      const customParams: GimnasioCustomMissionParams | undefined = isParametricGimnasio
+        ? {
+            operation: gimOperation,
+            dividendRange: [Number(gimDivMin) || 10, Math.max(Number(gimDivMin) || 10, Number(gimDivMax) || 99)],
+            divisorRange: [Number(gimDsrMin) || 1, Math.max(Number(gimDsrMin) || 1, Number(gimDsrMax) || 10)],
+            dividendDecimals: gimDividendDec,
+            divisorDecimals: gimDivisorDec,
+            roundTo: gimRoundTo,
+          }
+        : undefined;
+
+      const localGimMission: LocalizedGimnasioStep | null =
+        isParametricGimnasio && customParams && customMissionId
+          ? {
+              id: customMissionId,
+              curso: formCurso as CursoPrimaria,
+              escalon: 9,
+              ciclo: resolveCicloForCurso(formCurso as CursoPrimaria),
+              manipulativo: resolveManipulativeForOperation(
+                customParams.operation,
+                customParams.dividendDecimals,
+                customParams.divisorDecimals
+              ),
+              topicIcon:
+                customParams.operation === 'division' &&
+                (customParams.dividendDecimals > 0 || customParams.divisorDecimals > 0)
+                  ? 'lightning'
+                  : customParams.operation === 'division'
+                  ? 'sort'
+                  : customParams.operation === 'multiplicacion'
+                  ? 'geometry'
+                  : 'blocks',
+              competenciaLomloe: `CE.MAT.2 · ${
+                customParams.operation === 'division'
+                  ? 'División'
+                  : customParams.operation === 'multiplicacion'
+                  ? 'Multiplicación'
+                  : customParams.operation === 'resta'
+                  ? 'Resta'
+                  : 'Suma'
+              } parametrizada`,
+              titulo: formTitle.trim(),
+              subtitulo:
+                formPrompt.trim() ||
+                justification ||
+                'Misión personalizada creada por el profesor.',
+              pistaCpa:
+                formHint.trim() ||
+                (customParams.divisorDecimals > 0 || customParams.dividendDecimals > 0
+                  ? 'Multiplica dividendo y divisor por 10 o 100 para eliminar la coma del divisor.'
+                  : 'Opera paso a paso cuidando el valor posicional.'),
+              isCustomMission: true,
+              customParams,
+            }
+          : null;
+
+      const datosActividadJson =
+        isParametricGimnasio && customParams && customMissionId
+          ? JSON.stringify(
+              {
+                mode: 'gimnasio_parametrico',
+                customMissionId,
+                customParams,
+                title: formTitle.trim(),
+                prompt: formPrompt.trim() || justification,
+                descripcion: formPrompt.trim() || justification,
+                hint: localGimMission?.pistaCpa || '',
+                explanation: formExplanation.trim() || justification,
+                dificultad: formDificultad,
+                locale: formLocale,
+                notasPedagogicas: justification,
+              },
+              null,
+              2
+            )
+          : buildProposalJsonPayload({
+              item: isCreating ? null : selectedActivity,
+              title: formTitle,
+              prompt: formPrompt,
+              options: formOptions,
+              correctIndex: formCorrectIndex ?? 0,
+              responseFormat: validatedResponseFormat,
+              hint: formHint,
+              explanation: formExplanation,
+              dificultad: formDificultad,
+              locale: formLocale,
+              notasPedagogicas: justification,
+            });
+
+      const proposalTipologia = isParametricGimnasio
+        ? 'gimnasio_escalon_parametrico'
+        : isCreating
+        ? formResponseFormat === 'numeric_input'
+          ? 'pregunta_numerica_exacta'
+          : formResponseFormat === 'boolean'
+          ? 'pregunta_verdadero_falso'
+          : formResponseFormat === 'ordering'
+          ? 'pregunta_ordenar_clasificar'
+          : 'pregunta_multiple_choice'
+        : selectedActivity!.tipologia;
 
       const proposalBody = {
         docenteId: currentUser.id,
         docenteNombre: `${currentUser.nombre} ${currentUser.apellidos || ''}`.trim(),
         colegioId: currentUser.colegioId,
-        curso,
-        modulo,
-        tipoAccion,
-        tipologia,
-        actividadOrigenId: origenIdFinal,
-        grupoCategoria: grupoCategoriaDestino,
-        subgrupoId: subgrupoDestino || undefined,
-        tituloActividad: tituloActividad.trim(),
-        descripcionDetallada: descripcionDetallada.trim(),
+        curso: formCurso,
+        modulo: targetModuloKey,
+        tipoAccion: (isCreating ? 'crear' : 'editar') as 'crear' | 'editar',
+        tipologia: proposalTipologia,
+        actividadOrigenId: isCreating ? undefined : selectedActivity!.id,
+        grupoCategoria: targetGroup,
+        tituloActividad: formTitle.trim(),
+        descripcionDetallada: justification,
         datosActividadJson,
-        datosOriginalesJson: tipoAccion !== 'crear' ? datosOriginalesJson : undefined,
+        datosOriginalesJson,
       };
+
+      // Guardado inmediato en localStorage como respaldo para que aparezca al instante en Gimnasio
+      if (localGimMission) {
+        saveLocalCustomGimnasioMission(localGimMission);
+      }
 
       let data: { success?: boolean; proposal?: CurriculumProposal; error?: string };
       if (bridge?.isGoverned) {
@@ -732,342 +1539,257 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
       }
 
       if (data.success && data.proposal) {
-        const createdProposal = data.proposal;
-        const estadoFinal = createdProposal.estado;
-        if (estadoFinal === 'aprobada_ia') {
-          setSuccessMsg(
-            pick({
-              es: 'Propuesta validada por IA y aplicada al instante. Ya está jugable en el módulo correspondiente.',
-              eu: 'Proposamena IAk baliozkotu eta berehala aplikatu da. Jada jokagarri dago dagokion moduluan.',
-              ca: 'Proposta validada per IA i aplicada a l’instant. Ja es pot jugar al mòdul corresponent.',
-              gl: 'Proposta validada por IA e aplicada ao instante. Xa está xogable no módulo correspondente.',
-            })
-          );
-          gameAudio.playSuccess();
-        } else {
-          setSuccessMsg(
-            bridge?.mode === 'portal'
-              ? pick({
-                  es: 'Propuesta enviada al Portal Universo Oculux para su revisión curricular.',
-                  eu: 'Proposamena Oculux Unibertsoa Atarira bidali da berrikusteko.',
-                  ca: 'Proposta enviada al Portal Univers Oculux per a la seva revisió.',
-                  gl: 'Proposta enviada ao Portal Universo Oculux para a súa revisión.',
-                })
-              : pick({
-                  es: 'Propuesta enviada y registrada como "Pendiente de revisión" para supervisión administrativa.',
-                  eu: 'Proposamena bidali da eta "Berrikusteko zain" gisa erregistratu da administrazio-ikuskapenerako.',
-                  ca: 'Proposta enviada i registrada com a "Pendent de revisió" per a supervisió administrativa.',
-                  gl: 'Proposta enviada e rexistrada como "Pendente de revisión" para supervisión administrativa.',
-                })
-          );
-          gameAudio.playPop();
+        const created = data.proposal;
+        saveLocalProposalBackup(created.id, {
+          title: formTitle.trim(),
+          prompt: formPrompt.trim(),
+          responseFormat: validatedResponseFormat,
+          hint: formHint.trim(),
+          explanation: formExplanation.trim(),
+          curso: formCurso,
+          modulo: targetModuloKey,
+        });
+        if (localGimMission) {
+          saveLocalCustomGimnasioMission({
+            ...localGimMission,
+            sourceProposalId: created.id,
+          });
         }
-        setProposals((prev) => [
-          createdProposal,
-          ...prev.filter((p) => p.id !== createdProposal.id),
-        ]);
+        setProposals((prev) => [created, ...prev.filter((p) => p.id !== created.id)]);
         if (bridge?.mode !== 'portal') {
           await fetchProposals();
         }
         notifyCurriculumProposalsUpdated();
-        setTimeout(() => setSuccessMsg(''), 6000);
-      } else {
-        setErrorMsg(
-          data.error ||
-            pick({
-              es: 'Error al enviar la propuesta.',
-              eu: 'Errorea proposamena bidaltzean.',
-              ca: 'Error en enviar la proposta.',
-              gl: 'Erro ao enviar a proposta.',
-            })
+        gameAudio.playSuccess();
+        showFeedback(
+          'success',
+          localGimMission
+            ? 'Misión añadida al Gimnasio (disponible de inmediato).'
+            : isProposalApproved(created)
+            ? isCreating
+              ? 'Nueva actividad creada y activada en el módulo.'
+              : 'Cambios guardados y aplicados al instante.'
+            : isCreating
+            ? 'Nueva actividad enviada y pendiente de revisión.'
+            : 'Propuesta enviada y pendiente de revisión.'
         );
+      } else if (localGimMission) {
+        notifyCurriculumProposalsUpdated();
+        gameAudio.playSuccess();
+        showFeedback(
+          'success',
+          'Guardada en local en el Gimnasio (el servidor no respondió).'
+        );
+      } else {
+        showFeedback('error', data.error || 'No se pudo guardar la propuesta.');
       }
     } catch (err: any) {
-      setErrorMsg(
-        pick({
-          es: 'Error de conexión: ',
-          eu: 'Konexio-errorea: ',
-          ca: 'Error de connexió: ',
-          gl: 'Erro de conexión: ',
-        }) + err.message
-      );
+      if (editorMode === 'crear' && formModulo === 'gimnasio' && gimCreateMode === 'parametrica') {
+        notifyCurriculumProposalsUpdated();
+        gameAudio.playSuccess();
+        showFeedback(
+          'success',
+          'Misión guardada localmente en el Gimnasio (sin conexión con el servidor).'
+        );
+      } else {
+        showFeedback('error', `Error de conexión: ${err?.message || 'inténtalo de nuevo.'}`);
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleReviewProposal = async (id: string, nuevoEstado: ProposalStatus, observaciones?: string) => {
+  const handleReviewProposal = async (id: string, estado: ProposalStatus) => {
     try {
+      setSubmitting(true);
       const res = await fetch(`/api/curriculum-proposals/${id}`, {
         method: 'PATCH',
         headers: getOculuxAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
-          estado: nuevoEstado,
-          observaciones: observaciones || 'Revisado por administración',
+          estado,
+          observaciones:
+            estado === 'aprobada'
+              ? 'Propuesta aprobada desde el panel de Matemáticas.'
+              : 'Propuesta rechazada desde el panel de Matemáticas.',
         }),
       });
       const data = await res.json();
-      if (data.success) {
-        setSuccessMsg(
-          pick({
-            es: 'Propuesta procesada correctamente.',
-            eu: 'Proposamena behar bezala prozesatu da.',
-            ca: 'Proposta processada correctament.',
-            gl: 'Proposta procesada correctamente.',
-          })
-        );
+      if (data?.success) {
         await fetchProposals();
         notifyCurriculumProposalsUpdated();
-        setPropuestaSeleccionadaParaRevisar(null);
-        setTimeout(() => setSuccessMsg(''), 4000);
+        gameAudio.playSuccess();
+        showFeedback(
+          'success',
+          estado === 'aprobada' ? 'Propuesta aprobada y activada.' : 'Propuesta rechazada.'
+        );
+      } else {
+        showFeedback('error', data?.error || 'No se pudo actualizar el estado.');
       }
     } catch (err: any) {
-      setErrorMsg(
-        pick({
-          es: 'Error al revisar propuesta: ',
-          eu: 'Errorea proposamena berrikustean: ',
-          ca: 'Error en revisar la proposta: ',
-          gl: 'Erro ao revisar a proposta: ',
-        }) + err.message
-      );
+      showFeedback('error', `Error al revisar: ${err?.message || 'inténtalo de nuevo.'}`);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const getStatusChip = (estado: ProposalStatus) => {
-    switch (estado) {
-      case 'aprobada_ia':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold whitespace-nowrap">
-            <Sparkles className="w-3.5 h-3.5" />{' '}
-            {pick({ es: 'Aprobada por IA', eu: 'IAk onartua', ca: 'Aprovada per IA', gl: 'Aprobada por IA' })}
-          </span>
-        );
-      case 'aprobada':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-bold whitespace-nowrap">
-            <CheckCircle2 className="w-3.5 h-3.5" />{' '}
-            {pick({ es: 'Aprobada por Admin', eu: 'Adminak onartua', ca: 'Aprovada per Admin', gl: 'Aprobada por Admin' })}
-          </span>
-        );
-      case 'pendiente_revision':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold whitespace-nowrap">
-            <Clock className="w-3.5 h-3.5" />{' '}
-            {pick({ es: 'Pendiente de revisión', eu: 'Berrikusteko zain', ca: 'Pendent de revisió', gl: 'Pendente de revisión' })}
-          </span>
-        );
-      case 'rechazada':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold whitespace-nowrap">
-            <XCircle className="w-3.5 h-3.5" />{' '}
-            {pick({ es: 'Rechazada', eu: 'Baztertua', ca: 'Rebutjada', gl: 'Rexeitada' })}
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-700 text-slate-200 text-xs font-bold whitespace-nowrap">
-            <Clock className="w-3.5 h-3.5" />{' '}
-            {pick({ es: 'Analizando', eu: 'Aztertzen', ca: 'Analitzant', gl: 'Analizando' })}
-          </span>
-        );
+  const handleLaunchActivity = (tab: MathLaunchTabId) => {
+    gameAudio.playPop();
+    setDrawerOpen(false);
+    if (onLaunchTab) {
+      onLaunchTab(tab);
     }
   };
 
-  const pendientesSupervision = proposals.filter(
-    (p) => p.estado === 'pendiente_revision' || p.estado === 'pendiente_ia'
+  const selectedInfo = useMemo(() => {
+    if (!selectedActivity || editorMode === 'crear') return null;
+    return getProposalsForActivity(selectedActivity, proposals);
+  }, [selectedActivity, proposals, editorMode]);
+
+  // Opciones limpias y ResponseFormatPayload para la vista previa interactiva como alumno
+  const previewOptions = useMemo(() => {
+    const out: { text: string; isCorrect: boolean }[] = [];
+    formOptions.forEach((raw, idx) => {
+      const t = raw.trim();
+      if (!t) return;
+      out.push({ text: t, isCorrect: idx === formCorrectIndex });
+    });
+    return out;
+  }, [formOptions, formCorrectIndex]);
+
+  const filledOptionsCount = previewOptions.length;
+  const hasValidCorrectSelection =
+    formCorrectIndex !== null &&
+    formCorrectIndex >= 0 &&
+    formCorrectIndex < formOptions.length &&
+    Boolean(formOptions[formCorrectIndex]?.trim());
+
+  const parsedExactNumeric = parseLocaleNumber(formExactValue);
+  const parsedTolerance = formTolerance.trim() ? parseLocaleNumber(formTolerance) : 0;
+  const hasValidNumeric =
+    parsedExactNumeric !== null && parsedTolerance !== null && parsedTolerance >= 0;
+
+  const cleanedOrderingItems = useMemo(
+    () => formOrderingItems.map((it) => it.trim()).filter(Boolean),
+    [formOrderingItems]
   );
 
-  // Resumen visual legible para Comparativa Antes / Después
-  const renderDiffResumen = (prop: CurriculumProposal) => {
-    const before = parseProposalJsonSafe(prop.datosOriginalesJson);
-    const after = parseProposalJsonSafe(prop.datosActividadJson);
+  const isAnswerFormatValid =
+    formResponseFormat === 'multiple_choice'
+      ? filledOptionsCount >= MIN_OPTIONS && hasValidCorrectSelection
+      : formResponseFormat === 'numeric_input'
+      ? hasValidNumeric
+      : formResponseFormat === 'boolean'
+      ? formBooleanValue !== null
+      : cleanedOrderingItems.length >= MIN_OPTIONS;
 
-    if (prop.tipologia === 'taquitoscopio_palabras') {
-      const beforeWords: string[] = Array.isArray(before.palabras)
-        ? before.palabras.map((x: any) => (typeof x === 'string' ? x : x.palabra))
-        : [];
-      const afterWords: string[] = Array.isArray(after.palabras) ? after.palabras : [];
-      const added = afterWords.filter((w) => !beforeWords.includes(w));
-      const removed = beforeWords.filter((w) => !afterWords.includes(w));
+  const previewResponseFormat = useMemo<ResponseFormatPayload | null>(() => {
+    if (formResponseFormat === 'multiple_choice') {
+      if (previewOptions.length < MIN_OPTIONS) return null;
+      const correctIdx = previewOptions.findIndex((o) => o.isCorrect);
+      return {
+        format: 'multiple_choice',
+        options: previewOptions.map((o) => o.text),
+        correctIndex: correctIdx >= 0 ? correctIdx : 0,
+      };
+    }
+    if (formResponseFormat === 'numeric_input') {
+      if (parsedExactNumeric === null) return null;
+      const tol =
+        formTolerance.trim() && parsedTolerance !== null && parsedTolerance >= 0
+          ? parsedTolerance
+          : undefined;
+      return {
+        format: 'numeric_input',
+        exactValue: parsedExactNumeric,
+        ...(tol !== undefined ? { tolerance: tol } : {}),
+        ...(formUnit.trim() ? { unit: formUnit.trim() } : {}),
+      };
+    }
+    if (formResponseFormat === 'boolean') {
+      if (formBooleanValue === null) return null;
+      return { format: 'boolean', isTrue: formBooleanValue };
+    }
+    if (cleanedOrderingItems.length < MIN_OPTIONS) return null;
+    return {
+      format: 'ordering',
+      items: cleanedOrderingItems,
+      ...(formOrderingDirection.trim()
+        ? { directionLabel: formOrderingDirection.trim() }
+        : {}),
+    };
+  }, [
+    formResponseFormat,
+    previewOptions,
+    parsedExactNumeric,
+    parsedTolerance,
+    formTolerance,
+    formUnit,
+    formBooleanValue,
+    cleanedOrderingItems,
+    formOrderingDirection,
+  ]);
 
+  const targetLaunchTab: MathLaunchTabId =
+    editorMode === 'crear'
+      ? getModuleMetaById(formModulo).targetTab
+      : selectedActivity?.targetTab || getModuleMetaById(formModulo).targetTab;
+
+  const targetModuleName =
+    editorMode === 'crear'
+      ? getModuleMetaById(formModulo).nombre
+      : selectedActivity?.moduloNombre || getModuleMetaById(formModulo).nombre;
+
+  const getStatusLabelBadge = (estado: ProposalStatus) => {
+    if (estado === 'aprobada' || estado === 'aprobada_ia') {
       return (
-        <div className="space-y-3 text-xs">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="p-3 rounded-xl bg-slate-900 border border-slate-700 space-y-2">
-              <div className="font-bold text-rose-300">
-                {pick({ es: 'Antes', eu: 'Lehen', ca: 'Abans', gl: 'Antes' })} ({beforeWords.length}{' '}
-                {pick({ es: 'palabras', eu: 'hitz', ca: 'paraules', gl: 'palabras' })} · {before.velocidadSugeridaMs || '-'} ms)
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {beforeWords.length === 0 ? (
-                  <span className="text-slate-400 italic">
-                    {pick({ es: 'Actividad nueva', eu: 'Jarduera berria', ca: 'Activitat nova', gl: 'Actividade nova' })}
-                  </span>
-                ) : (
-                  beforeWords.map((w, i) => (
-                    <span
-                      key={i}
-                      className={`px-2 py-0.5 rounded-md font-mono text-[11px] ${
-                        removed.includes(w)
-                          ? 'bg-rose-500/25 text-rose-200 line-through border border-rose-400/40'
-                          : 'bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {w}
-                    </span>
-                  ))
-                )}
-              </div>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-900 border border-emerald-500/30 space-y-2">
-              <div className="font-bold text-emerald-300">
-                {pick({ es: 'Después', eu: 'Ondoren', ca: 'Després', gl: 'Despois' })} ({afterWords.length}{' '}
-                {pick({ es: 'palabras', eu: 'hitz', ca: 'paraules', gl: 'palabras' })} · {after.velocidadSugeridaMs || '-'} ms)
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {afterWords.map((w, i) => (
-                  <span
-                    key={i}
-                    className={`px-2 py-0.5 rounded-md font-mono text-[11px] ${
-                      added.includes(w)
-                        ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50 font-bold'
-                        : 'bg-slate-800 text-slate-200'
-                    }`}
-                  >
-                    {added.includes(w) ? `+ ${w}` : w}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <span
+          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold whitespace-nowrap"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--secondary) 16%, transparent)',
+            color: 'var(--text-main)',
+            border: '1px solid color-mix(in srgb, var(--secondary) 38%, transparent)',
+          }}
+        >
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--secondary)' }} />
+          {estado === 'aprobada_ia' ? 'Activa (IA)' : 'Activa'}
+        </span>
       );
     }
-
-    if (prop.tipologia === 'teoria_subcontenido') {
-      const lblExpl = pick({ es: 'Explicación:', eu: 'Azalpena:', ca: 'Explicació:', gl: 'Explicación:' });
-      const lblEj = pick({ es: 'Ejemplo:', eu: 'Adibidea:', ca: 'Exemple:', gl: 'Exemplo:' });
-      const lblCons = pick({ es: 'Consejo:', eu: 'Aholkua:', ca: 'Consell:', gl: 'Consello:' });
+    if (estado === 'rechazada') {
       return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div className="p-3 rounded-xl bg-slate-900 border border-slate-700 space-y-2">
-            <div className="font-bold text-rose-300">
-              {pick({
-                es: 'Antes (Teoría original)',
-                eu: 'Lehen (Jatorrizko teoria)',
-                ca: 'Abans (Teoria original)',
-                gl: 'Antes (Teoría orixinal)',
-              })}
-            </div>
-            <p className="text-slate-300">
-              <strong className="text-slate-200">{lblExpl}</strong> {before.concepto || '-'}
-            </p>
-            <p className="text-slate-300">
-              <strong className="text-slate-200">{lblEj}</strong> {before.ejemplo || '-'}
-            </p>
-            <p className="text-slate-300">
-              <strong className="text-slate-200">{lblCons}</strong> {before.consejo || '-'}
-            </p>
-          </div>
-          <div className="p-3 rounded-xl bg-slate-900 border border-emerald-500/30 space-y-2">
-            <div className="font-bold text-emerald-300">
-              {pick({
-                es: 'Después (Teoría propuesta)',
-                eu: 'Ondoren (Proposatutako teoria)',
-                ca: 'Després (Teoria proposada)',
-                gl: 'Despois (Teoría proposta)',
-              })}
-            </div>
-            <p className="text-emerald-100">
-              <strong className="text-emerald-300">{lblExpl}</strong> {after.concepto || '-'}
-            </p>
-            <p className="text-emerald-100">
-              <strong className="text-emerald-300">{lblEj}</strong> {after.ejemplo || '-'}
-            </p>
-            <p className="text-emerald-100">
-              <strong className="text-emerald-300">{lblCons}</strong> {after.consejo || '-'}
-            </p>
-          </div>
-        </div>
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-rose-500/12 text-rose-600 dark:text-rose-300 border border-rose-500/30 whitespace-nowrap">
+          <XCircle className="w-3.5 h-3.5 shrink-0" />
+          Rechazada
+        </span>
       );
     }
-
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div className="p-3 bg-slate-900 border border-slate-700 rounded-xl space-y-1.5">
-          <span className="text-xs font-bold text-rose-300 block">
-            {pick({
-              es: 'Versión Original (Antes)',
-              eu: 'Jatorrizko bertsioa (Lehen)',
-              ca: 'Versió original (Abans)',
-              gl: 'Versión orixinal (Antes)',
-            })}
-          </span>
-          <pre className="text-[11px] font-mono text-slate-300 bg-slate-950 p-2.5 rounded-lg overflow-x-auto max-h-44">
-            {prop.datosOriginalesJson ||
-              pick({
-                es: '(Actividad nueva sin versión previa)',
-                eu: '(Aurreko bertsiorik gabeko jarduera berria)',
-                ca: '(Activitat nova sense versió prèvia)',
-                gl: '(Actividade nova sen versión previa)',
-              })}
-          </pre>
-        </div>
-        <div className="p-3 bg-slate-900 border border-emerald-500/30 rounded-xl space-y-1.5">
-          <span className="text-xs font-bold text-emerald-300 block">
-            {pick({
-              es: 'Propuesta (Después)',
-              eu: 'Proposamena (Ondoren)',
-              ca: 'Proposta (Després)',
-              gl: 'Proposta (Despois)',
-            })}
-          </span>
-          <pre className="text-[11px] font-mono text-emerald-200 bg-slate-950 p-2.5 rounded-lg overflow-x-auto max-h-44">
-            {prop.datosActividadJson}
-          </pre>
-        </div>
-      </div>
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/30 whitespace-nowrap">
+        <Clock className="w-3.5 h-3.5 shrink-0" />
+        Pendiente
+      </span>
     );
   };
 
-  // Misiones disponibles para el selector "Añadir palabras a misión existente" en Taquitoscopio
-  const misionesTaquitoDisponibles = useMemo(() => {
-    if (modulo !== 'taquitoscopio') return [];
-    return catalogoActividades.filter((c) => c.grupoId === 'misiones_taquito');
-  }, [modulo, catalogoActividades]);
-
-  // Grupo seleccionado objeto (para Subo de Nivel subgrupos)
-  const grupoDestinoObj = useMemo(
-    () => gruposModulo.find((g) => g.id === grupoCategoriaDestino),
-    [gruposModulo, grupoCategoriaDestino]
-  );
-
-  // Tipologías permitidas para el editor en modo Crear o Editar
-  const tipologiasDisponiblesEditor = useMemo(() => {
-    if (tipoAccion !== 'crear' && selectedConsoleItem) {
-      return TIPOLOGIAS_REGISTRO.filter((t) => selectedConsoleItem.tipologiasDisponibles.includes(t.id));
-    }
-    return TIPOLOGIAS_REGISTRO.filter((t) => t.modulosCompatibles.includes(modulo));
-  }, [tipoAccion, selectedConsoleItem, modulo]);
-
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-5 py-5 space-y-5 text-slate-100">
-      {/* BARRA SUPERIOR DE CONSOLA DE PROPUESTAS */}
-      <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 rounded-3xl p-5 border-2 border-indigo-500/40 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center text-2xl shadow-lg shrink-0">
-            <Gamepad2 className="w-6 h-6 stroke-[2.5]" />
+    <div
+      className="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-5"
+      style={{ fontFamily: 'var(--font-display)', color: 'var(--text-main)' }}
+    >
+      {/* CABECERA COMPACTA */}
+      <div className="oculux-cycle-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div
+            className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--primary) 14%, transparent)',
+              color: 'var(--primary)',
+            }}
+          >
+            <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
-              {pick({
-                es: 'Consola de Edición Curricular',
-                eu: 'Curriculum Edizio Kontsola',
-                ca: "Consola d'Edició Curricular",
-                gl: 'Consola de Edición Curricular',
-              })}
-            </p>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight font-['Fredoka'] text-white">
+            <h1 className="text-lg sm:text-xl font-extrabold leading-tight">
               {pick({
                 es: 'Propuestas de Mejora y Contenidos Interactivos',
                 eu: 'Hobekuntza Proposamenak eta Eduki Interaktiboak',
@@ -1075,2259 +1797,3008 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
                 gl: 'Propostas de Mellora e Contidos Interactivos',
               })}
             </h1>
-            <p className="text-xs text-slate-300 mt-0.5">
+            <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
               {pick({
-                es: 'Explora las actividades reales en consola, modifica textos o parámetros, o crea nuevas misiones por grupo.',
-                eu: 'Arakatu kontsolako benetako jarduerak, aldatu testuak edo parametroak, edo sortu misio berriak taldeka.',
-                ca: 'Explora les activitats reals en consola, modifica textos o paràmetres, o crea noves missions per grup.',
-                gl: 'Explora as actividades reais na consola, modifica textos ou parámetros, ou crea novas misións por grupo.',
+                es: 'Crea o edita preguntas completas con opciones múltiples, pistas CPA y retroalimentación al instante.',
+                eu: 'Sortu edo editatu galdera osoak aukera anitzekin, CPA pistekin eta berehalako feedbackarekin.',
+                ca: 'Crea o edita preguntes completes amb opcions múltiples, pistes CPA i retroalimentació a l’instant.',
+                gl: 'Crea ou edita preguntas completas con opcións múltiples, pistas CPA e retroalimentación ao instante.',
               })}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <div className="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-400">
-              {pick({ es: 'Curso:', eu: 'Maila:', ca: 'Curs:', gl: 'Curso:' })}
-            </span>
-            <select
-              value={curso}
-              onChange={(e) => {
+          {canCreateActivities && (
+            <button
+              type="button"
+              onClick={() => {
                 gameAudio.playPop();
-                setCurso(e.target.value);
+                setUnifiedModalOpen(true);
               }}
-              className="bg-transparent text-amber-300 font-black text-xs focus:outline-none cursor-pointer"
+              className="oculux-cycle-btn px-4 py-2 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--primary)',
+                color: '#FFFFFF',
+              }}
             >
-              {CURSOS_DISPONIBLES.map((c) => (
-                <option key={c} value={c} className="bg-slate-900 text-white">
-                  {formatCursoLabel(c, locale)}
-                </option>
-              ))}
-            </select>
-          </div>
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              Crear nueva actividad
+            </button>
+          )}
 
-          <div className="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs font-bold flex items-center gap-2 whitespace-nowrap">
-            <span>{isColaboradorHabilitado ? '⭐' : '🔒'}</span>
-            <span className={isColaboradorHabilitado ? 'text-emerald-300' : 'text-amber-300'}>
-              {isColaboradorHabilitado
-                ? pick({
-                    es: 'Edición Habilitada',
-                    eu: 'Edizioa Gaituta',
-                    ca: 'Edició Habilitada',
-                    gl: 'Edición Habilitada',
-                  })
-                : pick({
-                    es: 'Solo Lectura',
-                    eu: 'Irakurtzeko Soilik',
-                    ca: 'Només Lectura',
-                    gl: 'Só Lectura',
-                  })}
-            </span>
+          {/* Selector de vista limpio */}
+          <div
+            className="inline-flex flex-wrap p-1 rounded-xl shrink-0"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--text-muted) 10%, transparent)',
+              border: '1px solid var(--border-card)',
+            }}
+          >
+            {canViewTranslationMatrix && (
+              <button
+                type="button"
+                onClick={() => setViewMode('traducciones')}
+                className="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+                style={
+                  viewMode === 'traducciones'
+                    ? {
+                        backgroundColor: 'var(--bg-card)',
+                        color: 'var(--text-main)',
+                        boxShadow: 'var(--btn-shadow)',
+                      }
+                    : { color: 'var(--text-muted)' }
+                }
+              >
+                <Globe className="w-3.5 h-3.5" style={{ color: 'var(--primary)' }} />
+                <span>Estado Global de Traducciones</span>
+                {totalPendingVisibleCount > 0 && (
+                  <span
+                    className="px-1.5 py-0.5 rounded text-[11px] font-bold"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--primary) 16%, transparent)',
+                      color: 'var(--primary)',
+                    }}
+                  >
+                    {totalPendingVisibleCount}
+                  </span>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setViewMode('catalogo')}
+              className="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap"
+              style={
+                viewMode === 'catalogo'
+                  ? {
+                      backgroundColor: 'var(--bg-card)',
+                      color: 'var(--text-main)',
+                      boxShadow: 'var(--btn-shadow)',
+                    }
+                  : { color: 'var(--text-muted)' }
+              }
+            >
+              Catálogo ({actividadesFiltradas.length})
+            </button>
+            {!isTranslator && (
+              <button
+                type="button"
+                onClick={() => setViewMode('seguimiento')}
+                className="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+                style={
+                  viewMode === 'seguimiento'
+                    ? {
+                        backgroundColor: 'var(--bg-card)',
+                        color: 'var(--text-main)',
+                        boxShadow: 'var(--btn-shadow)',
+                      }
+                    : { color: 'var(--text-muted)' }
+                }
+              >
+                <span>{isSuperAdmin ? 'Revisión y propuestas' : 'Mis propuestas'}</span>
+                {pendientesRevision.length > 0 && isSuperAdmin && (
+                  <span
+                    className="px-1.5 py-0.5 rounded text-[11px] font-bold"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--primary) 16%, transparent)',
+                      color: 'var(--primary)',
+                    }}
+                  >
+                    {pendientesRevision.length}
+                  </span>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ALERTAS DE ESTADO */}
-      {successMsg && (
-        <div className="bg-emerald-950/90 border border-emerald-400/50 text-emerald-100 p-4 rounded-2xl shadow-lg flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-          <p className="font-bold text-xs sm:text-sm">{successMsg}</p>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="bg-rose-950/90 border border-rose-400/50 text-rose-100 p-4 rounded-2xl shadow-lg flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
-          <p className="font-bold text-xs sm:text-sm">{errorMsg}</p>
-        </div>
-      )}
-
-      {!isColaboradorHabilitado && !isSuperAdmin ? (
-        <div className="bg-slate-900/90 rounded-3xl p-10 text-center shadow-xl border border-slate-700 space-y-4 max-w-2xl mx-auto">
-          <div className="w-16 h-16 bg-amber-500/15 border border-amber-400/30 rounded-2xl flex items-center justify-center mx-auto text-amber-300">
-            <Shield className="w-8 h-8" />
+      {/* Aviso global de estado */}
+      {feedback && !drawerOpen && !translationEditorTarget && (
+        <div
+          className="oculux-cycle-card px-4 py-3 flex items-center justify-between gap-3 text-sm"
+          style={{
+            borderColor:
+              feedback.type === 'success'
+                ? 'color-mix(in srgb, var(--secondary) 45%, transparent)'
+                : 'rgba(225, 29, 72, 0.45)',
+          }}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--secondary)' }} />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+            )}
+            <span className="font-semibold">{feedback.text}</span>
           </div>
-          <h2 className="text-xl font-bold text-white font-['Fredoka']">
-            {pick({
-              es: 'Módulo Protegido por Permisos',
-              eu: 'Baimenez Babestutako Modulua',
-              ca: 'Mòdul Protegit per Permisos',
-              gl: 'Módulo Protexido por Permisos',
-            })}
-          </h2>
-          <p className="text-slate-300 text-sm leading-relaxed">
-            {pick({
-              es: 'Para proponer mejoras en los juegos, el Super Administrador debe activar el interruptor «Permitir proponer mejoras» en tu perfil docente.',
-              eu: 'Jokoetan hobekuntzak proposatzeko, Super Administratzaileak «Hobekuntzak proposatzea baimendu» etengailua aktibatu behar du zure irakasle-profilean.',
-              ca: 'Per proposar millores als jocs, el Superadministrador ha d’activar l’interruptor «Permetre proposar millores» al teu perfil docent.',
-              gl: 'Para propoñer melloras nos xogos, o Superadministrador debe activar o interruptor «Permitir propoñer melloras» no teu perfil docente.',
-            })}
-          </p>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="p-1 rounded-lg opacity-70 hover:opacity-100 cursor-pointer"
+            aria-label="Cerrar aviso"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      ) : (
-        <div className="space-y-5">
-          {/* NAVEGACIÓN DE SUBPESTAÑAS */}
-          <div className="flex flex-wrap items-center gap-2 bg-slate-950/80 p-2 rounded-2xl border border-slate-800">
-            <button
-              type="button"
-              onClick={() => setSubTab('nueva')}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
-                subTab === 'nueva'
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md'
-                  : 'text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              <Gamepad2 className="w-4 h-4" />
-              <span>
-                {pick({
-                  es: 'Consola de Actividades y Propuestas',
-                  eu: 'Jardueren eta Proposamenen Kontsola',
-                  ca: "Consola d'Activitats i Propostes",
-                  gl: 'Consola de Actividades e Propostas',
+      )}
+
+      {!isTranslator && viewMode !== 'traducciones' && (
+        <UnifiedCustomActivityPanel
+          defaultGrade={(Math.max(1, Math.min(6, Number(String(curso).match(/[1-6]/)?.[0] || 2))) as 1 | 2 | 3 | 4 | 5 | 6)}
+          defaultLanguage={
+            appLocale === 'ca' || appLocale === 'eu' || appLocale === 'gl' ? appLocale : 'es'
+          }
+          teacherId={currentUser?.id}
+          teacherName={currentUser?.nombre}
+          canEdit={canCreateActivities}
+          isModalOpen={unifiedModalOpen}
+          onCloseModal={() => setUnifiedModalOpen(false)}
+        />
+      )}
+
+      {viewMode === 'traducciones' && canViewTranslationMatrix ? (
+        <div className="space-y-4">
+          {/* Cabecera con contadores interactivos y filtros rápidos */}
+          <div className="oculux-cycle-card p-4 space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                  <Globe className="w-5 h-5" style={{ color: 'var(--primary)' }} />
+                  Estado Global de Traducciones (Actividades compartidas Global)
+                </h2>
+                <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  {isTranslator
+                    ? `Tus idiomas asignados: ${translatorLangs.map((l) => l.toUpperCase()).join(' · ') || 'Ninguno'}. Pulsa cualquier celda pendiente o en borrador para traducir en paralelo.`
+                    : 'Pulsa cualquier celda para abrir el editor en paralelo con idioma puente en Castellano (ES) y borrador asistido por IA.'}
+                </p>
+              </div>
+
+              {/* Contadores clicables de pendientes por idioma */}
+              <div className="flex flex-wrap items-center gap-2">
+                {visibleMatrixLangs.map((loc) => {
+                  const count = pendingCountsByLang[loc.id] || 0;
+                  const active = matrixLangPendingFilter === loc.id;
+                  return (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onClick={() => {
+                        gameAudio.playPop();
+                        setMatrixLangPendingFilter((prev) => (prev === loc.id ? 'all' : loc.id));
+                      }}
+                      className="px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition"
+                      style={
+                        active
+                          ? {
+                              backgroundColor: 'var(--primary)',
+                              color: '#FFFFFF',
+                              border: '1px solid var(--primary)',
+                            }
+                          : {
+                              backgroundColor: 'var(--bg-canvas)',
+                              color: 'var(--text-main)',
+                              border: '1px solid var(--border-card)',
+                            }
+                      }
+                      title={`Filtrar pendientes en ${loc.name}`}
+                    >
+                      <span>{loc.label}</span>
+                      <span
+                        className="px-1.5 py-0.5 rounded-md text-[11px] font-black"
+                        style={
+                          active
+                            ? { backgroundColor: 'rgba(255,255,255,0.2)', color: '#FFFFFF' }
+                            : count > 0
+                            ? { backgroundColor: 'rgba(245, 158, 11, 0.16)', color: '#b45309' }
+                            : { backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#047857' }
+                        }
+                      >
+                        {count} pend.
+                      </span>
+                    </button>
+                  );
                 })}
-              </span>
-            </button>
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setSubTab('mis_propuestas')}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
-                subTab === 'mis_propuestas'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-300 hover:bg-slate-800'
-              }`}
+            {/* Barra de filtros */}
+            <div
+              className="pt-3 flex flex-wrap items-center gap-2.5"
+              style={{ borderTop: '1px solid var(--border-card)' }}
             >
-              <Layers className="w-4 h-4" />
-              <span className="tabular-nums">
-                {pick({
-                  es: 'Historial y Bandeja',
-                  eu: 'Historia eta Erretilua',
-                  ca: 'Historial i Safata',
-                  gl: 'Historial e Bandexa',
-                })}{' '}
-                ({proposals.length})
-              </span>
-            </button>
+              <select
+                value={matrixModuleFilter}
+                onChange={(e) =>
+                  setMatrixModuleFilter(e.target.value as CustomActivityModule | 'todos')
+                }
+                className="h-9 px-3 rounded-xl text-xs font-bold cursor-pointer focus:outline-none"
+                style={{
+                  backgroundColor: 'var(--bg-canvas)',
+                  color: 'var(--text-main)',
+                  border: '1px solid var(--border-card)',
+                }}
+              >
+                <option value="todos">Todos los módulos</option>
+                {(Object.keys(CUSTOM_MODULE_LABELS) as CustomActivityModule[]).map((mKey) => (
+                  <option key={mKey} value={mKey}>
+                    {CUSTOM_MODULE_LABELS[mKey]}
+                  </option>
+                ))}
+              </select>
 
-            {isSuperAdmin && (
               <button
                 type="button"
-                onClick={() => setSubTab('supervision')}
-                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
-                  subTab === 'supervision'
-                    ? 'bg-purple-600 text-white shadow-md'
-                    : 'text-slate-300 hover:bg-slate-800'
-                }`}
+                onClick={() => {
+                  gameAudio.playPop();
+                  setMatrixOnlyPending((v) => !v);
+                }}
+                className="h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                style={
+                  matrixOnlyPending
+                    ? {
+                        backgroundColor: 'color-mix(in srgb, var(--primary) 15%, transparent)',
+                        color: 'var(--primary)',
+                        border: '1px solid var(--primary)',
+                      }
+                    : {
+                        backgroundColor: 'var(--bg-canvas)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-card)',
+                      }
+                }
               >
-                <GitCompare className="w-4 h-4" />
-                <span className="tabular-nums">
-                  {pick({
-                    es: 'Supervisión Admin',
-                    eu: 'Admin Ikuskapena',
-                    ca: 'Supervisió Admin',
-                    gl: 'Supervisión Admin',
-                  })}{' '}
-                  ({pendientesSupervision.length})
-                </span>
+                {matrixOnlyPending && <Check className="w-3.5 h-3.5" />}
+                Solo con idiomas pendientes
               </button>
-            )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  gameAudio.playPop();
+                  setMatrixMissingEsBridgeOnly((v) => !v);
+                }}
+                className="h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                style={
+                  matrixMissingEsBridgeOnly
+                    ? {
+                        backgroundColor: 'rgba(245, 158, 11, 0.16)',
+                        color: '#b45309',
+                        border: '1px solid rgba(245, 158, 11, 0.6)',
+                      }
+                    : {
+                        backgroundColor: 'var(--bg-canvas)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-card)',
+                      }
+                }
+              >
+                {matrixMissingEsBridgeOnly && <Check className="w-3.5 h-3.5" />}
+                Sin puente ES
+              </button>
+
+              {(matrixModuleFilter !== 'todos' ||
+                matrixLangPendingFilter !== 'all' ||
+                matrixOnlyPending ||
+                matrixMissingEsBridgeOnly) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMatrixModuleFilter('todos');
+                    setMatrixLangPendingFilter('all');
+                    setMatrixOnlyPending(false);
+                    setMatrixMissingEsBridgeOnly(false);
+                  }}
+                  className="h-9 px-3 rounded-xl text-xs font-bold cursor-pointer"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Limpiar filtros
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* ========================================================================= */}
-          {/* VISTA 1: CONSOLA ARCADE + EDITOR DINÁMICO INTUITIVO                       */}
-          {/* ========================================================================= */}
-          {subTab === 'nueva' && (
-            <div className="space-y-5">
-              {/* SELECTOR DE MÓDULO EN FORMATO CARTUCHOS ARCADE */}
-              <div className="bg-slate-950/90 rounded-3xl p-4 border-2 border-indigo-500/30 shadow-xl space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-black uppercase tracking-wider text-indigo-300">
-                      {pick({
-                        es: 'Paso 1 · Elige la Consola del Juego',
-                        eu: '1. urratsa · Aukeratu Jokoaren Kontsola',
-                        ca: 'Pas 1 · Tria la Consola del Joc',
-                        gl: 'Paso 1 · Elixe a Consola do Xogo',
-                      })}{' '}
-                      ({formatCursoLabel(curso, locale)})
-                    </span>
+          {/* Tabla compacta 1 fila por actividad Global */}
+          {filteredGlobalActivities.length === 0 ? (
+            <div className="oculux-cycle-card p-10 text-center space-y-2">
+              <p className="font-bold text-sm">
+                {globalCustomActivities.length === 0
+                  ? 'Aún no hay actividades compartidas globalmente (alcance Global).'
+                  : 'Ninguna actividad global coincide con los filtros seleccionados.'}
+              </p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Cuando un docente cree una actividad marcando "Compartir con todos los colegios (Global)", aparecerá aquí para su traducción a los idiomas disponibles.
+              </p>
+            </div>
+          ) : (
+            <div className="oculux-cycle-card overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr
+                    className="text-[11px] uppercase tracking-wider font-extrabold"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      color: 'var(--text-muted)',
+                      borderBottom: '1px solid var(--border-card)',
+                    }}
+                  >
+                    <th className="py-3 px-4">Actividad / Módulo / Curso</th>
+                    <th className="py-3 px-3 text-center">Ref.</th>
+                    {visibleMatrixLangs.map((l) => (
+                      <th key={l.id} className="py-3 px-3 text-center">
+                        {l.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredGlobalActivities.map((act) => {
+                    const refLang = act.referenceLanguage || 'es';
+                    const hasEsBridge =
+                      refLang === 'es' ||
+                      Boolean(act.translations?.es?.title) ||
+                      act.translationStatus?.es === 'published';
+                    return (
+                      <tr
+                        key={act.id}
+                        className="text-xs sm:text-sm transition hover:bg-black/2 dark:hover:bg-white/3"
+                        style={{ borderBottom: '1px solid var(--border-card)' }}
+                      >
+                        <td className="py-3 px-4">
+                          <div className="font-extrabold leading-snug">{act.title}</div>
+                          <div
+                            className="flex flex-wrap items-center gap-1.5 text-[11px] mt-0.5"
+                            style={{ color: 'var(--text-muted)' }}
+                          >
+                            <span
+                              className="px-1.5 py-0.5 rounded font-bold"
+                              style={{
+                                backgroundColor:
+                                  'color-mix(in srgb, var(--primary) 12%, transparent)',
+                                color: 'var(--primary)',
+                              }}
+                            >
+                              {CUSTOM_MODULE_LABELS[act.module]}
+                            </span>
+                            <span>{act.grade}.º Primaria</span>
+                            {act.createdBy && <span>· {act.createdBy}</span>}
+                            {!hasEsBridge && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">
+                                Sin puente ES
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="py-3 px-3 text-center">
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-black"
+                            style={{
+                              backgroundColor: 'var(--bg-canvas)',
+                              border: '1px solid var(--border-card)',
+                            }}
+                          >
+                            ★ {refLang.toUpperCase()}
+                          </span>
+                        </td>
+
+                        {visibleMatrixLangs.map((loc) => {
+                          const isRef = loc.id === refLang;
+                          const st: TranslationStatus = isRef
+                            ? 'published'
+                            : act.translationStatus?.[loc.id] || 'missing';
+                          const canOpenCell =
+                            !isRef && (!isTranslator || translatorLangs.includes(loc.id));
+
+                          if (isRef) {
+                            return (
+                              <td key={loc.id} className="py-3 px-3 text-center">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                                  Publicada ★
+                                </span>
+                              </td>
+                            );
+                          }
+
+                          const badgeStyle =
+                            st === 'published'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25'
+                              : st === 'draft'
+                              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40 hover:bg-amber-500/25'
+                              : 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-500/25 hover:bg-slate-500/20';
+
+                          const label =
+                            st === 'published'
+                              ? 'Publicada'
+                              : st === 'draft'
+                              ? 'Borrador'
+                              : 'Pendiente';
+
+                          return (
+                            <td key={loc.id} className="py-3 px-3 text-center">
+                              <button
+                                type="button"
+                                disabled={!canOpenCell}
+                                onClick={() => openSideBySideEditor(act, loc.id)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${badgeStyle}`}
+                                title={`Traducir a ${loc.name}`}
+                              >
+                                {label}
+                              </button>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : viewMode === 'catalogo' ? (
+        <>
+          {/* PASO 1: SELECTOR SUPERIOR LIMPIO (3 CONTROLES EN LÍNEA) */}
+          <div className="oculux-cycle-card p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <span
+                className="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                  color: 'var(--primary)',
+                }}
+              >
+                Paso 1
+              </span>
+              <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-muted)' }}>
+                Selecciona curso, módulo y busca una actividad
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="block">
+                <span className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                  Curso (1.º–6.º)
+                </span>
+                <select
+                  value={curso}
+                  onChange={(e) => {
+                    gameAudio.playPop();
+                    setCurso(e.target.value);
+                  }}
+                  className="w-full h-11 px-3 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-canvas)',
+                    color: 'var(--text-main)',
+                    border: '1px solid var(--border-card)',
+                  }}
+                >
+                  {CURSOS_DISPONIBLES.map((c) => (
+                    <option key={c} value={c}>
+                      {formatCursoLabel(c, appLocale)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                  Módulo de Matemáticas
+                </span>
+                <select
+                  value={moduloFiltro}
+                  onChange={(e) => {
+                    gameAudio.playPop();
+                    setModuloFiltro(e.target.value as MathProposalModuleId | 'todos');
+                  }}
+                  className="w-full h-11 px-3 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-canvas)',
+                    color: 'var(--text-main)',
+                    border: '1px solid var(--border-card)',
+                  }}
+                >
+                  <option value="todos">Todos los módulos (5)</option>
+                  {MODULOS_MATEMATICAS_PROPUESTAS.map((mod) => (
+                    <option key={mod.id} value={mod.id}>
+                      {mod.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                  Buscador rápido
+                </span>
+                <div className="relative">
+                  <Search
+                    className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--text-muted)' }}
+                  />
+                  <input
+                    type="text"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    placeholder="Ej. fracciones, tangram, Base 10..."
+                    className="w-full h-11 pl-9 pr-9 rounded-xl text-sm font-medium focus:outline-none focus:ring-2"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      color: 'var(--text-main)',
+                      border: '1px solid var(--border-card)',
+                    }}
+                  />
+                  {busqueda && (
+                    <button
+                      type="button"
+                      onClick={() => setBusqueda('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md opacity-70 hover:opacity-100 cursor-pointer"
+                      aria-label="Limpiar búsqueda"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </label>
+            </div>
+          </div>
+
+          {/* PASO 2: TARJETAS DE ACTIVIDAD CLARAS */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-2">
+                <span
+                  className="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--secondary) 14%, transparent)',
+                    color: 'var(--text-main)',
+                  }}
+                >
+                  Paso 2
+                </span>
+                <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-muted)' }}>
+                  Pulsa una actividad para editar su pregunta y opciones
+                </span>
+              </div>
+              <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                {actividadesFiltradas.length} actividades · {activasCount} con propuesta activa
+              </span>
+            </div>
+
+            {loading && actividadesFiltradas.length === 0 ? (
+              <div className="oculux-cycle-card p-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+                Cargando actividades...
+              </div>
+            ) : actividadesFiltradas.length === 0 ? (
+              <div className="oculux-cycle-card p-10 text-center space-y-2">
+                <p className="font-bold text-sm">No hay actividades que coincidan con la búsqueda.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBusqueda('');
+                    setModuloFiltro('todos');
+                  }}
+                  className="oculux-cycle-btn px-4 py-2 text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+                  style={{
+                    backgroundColor: 'var(--bg-canvas)',
+                    color: 'var(--text-main)',
+                  }}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Mostrar todas
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {actividadesFiltradas.map((item) => {
+                  const summary = proposalsSummaryById.get(item.id);
+                  const hasLocalePatch = Boolean(summary?.hasLocalePatch);
+                  const hasActive = Boolean(
+                    hasLocalePatch || summary?.activeProposal || item.isCustomNew
+                  );
+                  const badgeText = hasLocalePatch
+                    ? `Corregida (${normalizedAppLocale.toUpperCase()})`
+                    : summary?.activeProposal || item.isCustomNew
+                    ? 'Con propuesta activa'
+                    : 'Original';
+                  const accentVar =
+                    item.moduloId === 'curriculo_maestro' || item.moduloId === 'manipulativos_cpa'
+                      ? '--secondary'
+                      : '--primary';
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => abrirEditorActividad(item, 'editar')}
+                      className="oculux-cycle-card p-4 text-left flex flex-col gap-3 transition hover:-translate-y-0.5 cursor-pointer group focus:outline-none focus:ring-2"
+                      style={
+                        selectedActivity?.id === item.id && drawerOpen
+                          ? { borderColor: 'var(--primary)' }
+                          : undefined
+                      }
+                    >
+                      <div className="flex items-start justify-between gap-3 w-full">
+                        <div
+                          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                          style={{
+                            backgroundColor: `color-mix(in srgb, var(${accentVar}) 13%, transparent)`,
+                            color: `var(${accentVar})`,
+                          }}
+                        >
+                          {renderModuleIcon(item.moduloId, 'w-5 h-5')}
+                        </div>
+
+                        <span
+                          className="px-2.5 py-1 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0"
+                          style={
+                            hasActive
+                              ? {
+                                  backgroundColor: 'color-mix(in srgb, var(--secondary) 16%, transparent)',
+                                  color: 'var(--text-main)',
+                                  border: '1px solid color-mix(in srgb, var(--secondary) 40%, transparent)',
+                                }
+                              : {
+                                  backgroundColor: 'color-mix(in srgb, var(--text-muted) 10%, transparent)',
+                                  color: 'var(--text-muted)',
+                                  border: '1px solid var(--border-card)',
+                                }
+                          }
+                        >
+                          {badgeText}
+                        </span>
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-extrabold text-sm sm:text-base leading-snug line-clamp-2">
+                          {item.titulo}
+                        </h3>
+                        <p className="text-xs mt-1 truncate" style={{ color: 'var(--text-muted)' }}>
+                          {formatCursoLabel(item.curso, appLocale)} · {item.nivel}
+                        </p>
+                      </div>
+
+                      <div
+                        className="pt-2.5 flex items-center justify-between gap-2 w-full"
+                        style={{ borderTop: '1px solid var(--border-card)' }}
+                      >
+                        <span
+                          className="text-xs font-semibold truncate"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {item.competenciaLomloe || item.moduloNombre}
+                        </span>
+                        <ChevronRight
+                          className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                          style={{ color: 'var(--text-muted)' }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        /* VISTA SECUNDARIA: SEGUIMIENTO Y REVISIÓN DE PROPUESTAS */
+        <div className="space-y-4">
+          {misPropuestas.length === 0 ? (
+            <div className="oculux-cycle-card p-10 text-center space-y-3">
+              <p className="font-bold text-sm">Aún no hay propuestas registradas.</p>
+              <button
+                type="button"
+                onClick={() => setViewMode('catalogo')}
+                className="oculux-cycle-btn px-4 py-2 text-xs sm:text-sm font-bold cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--primary)',
+                  color: '#FFFFFF',
+                }}
+              >
+                Ir al catálogo de actividades
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3">
+              {misPropuestas.map((prop) => {
+                const isPending =
+                  prop.estado === 'pendiente_revision' || prop.estado === 'pendiente_ia';
+                return (
+                  <div
+                    key={prop.id}
+                    className="oculux-cycle-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-extrabold text-sm sm:text-base truncate">
+                          {prop.tituloActividad}
+                        </span>
+                        {getStatusLabelBadge(prop.estado)}
+                        {prop.tipoAccion === 'crear' && (
+                          <span
+                            className="px-2 py-0.5 rounded text-[11px] font-bold"
+                            style={{
+                              backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                              color: 'var(--primary)',
+                            }}
+                          >
+                            Nueva
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        {formatCursoLabel(prop.curso, appLocale)} · {resolveProposalModuleLabel(prop.modulo)} · {prop.docenteNombre}
+                      </p>
+                      <p className="text-xs sm:text-sm mt-1 line-clamp-2">
+                        {prop.descripcionDetallada}
+                      </p>
+                    </div>
+
+                    {isSuperAdmin && isPending && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleReviewProposal(prop.id, 'aprobada')}
+                          className="oculux-cycle-btn px-3.5 py-2 text-xs font-bold cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--secondary)',
+                            color: '#FFFFFF',
+                          }}
+                        >
+                          Aprobar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleReviewProposal(prop.id, 'rechazada')}
+                          className="oculux-cycle-btn px-3.5 py-2 text-xs font-bold cursor-pointer bg-rose-500/12 text-rose-600 dark:text-rose-300"
+                        >
+                          Rechazar
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <span className="text-xs text-slate-400 tabular-nums">
-                    {catalogoActividades.length}{' '}
-                    {pick({
-                      es: 'elementos cargados en',
-                      eu: 'elementu kargatuta hemen:',
-                      ca: 'elements carregats a',
-                      gl: 'elementos cargados en',
-                    })}{' '}
-                    {moduloMeta.nombre}
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* PASO 3: PANEL LATERAL ENFOCADO (CREAR / EDITAR PREGUNTA COMPLETA + VISTA PREVIA COMO ALUMNO) */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="drawer-activity-title"
+        >
+          <div
+            className="absolute inset-0 bg-slate-950/50 backdrop-blur-xs"
+            onClick={() => setDrawerOpen(false)}
+          />
+
+          <aside
+            className="relative w-full max-w-2xl h-full flex flex-col shadow-2xl overflow-hidden"
+            style={{
+              backgroundColor: 'var(--bg-card)',
+              color: 'var(--text-main)',
+              borderLeft: '1px solid var(--border-card)',
+              fontFamily: 'var(--font-display)',
+            }}
+          >
+            {/* Cabecera del panel */}
+            <div
+              className="px-5 py-4 flex items-start justify-between gap-3 shrink-0"
+              style={{ borderBottom: '1px solid var(--border-card)' }}
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <span
+                    className="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                      color: 'var(--primary)',
+                    }}
+                  >
+                    {editorMode === 'crear' ? 'Nueva actividad' : 'Paso 3 · Editar'}
+                  </span>
+                  <span className="text-xs font-semibold truncate" style={{ color: 'var(--text-muted)' }}>
+                    {targetModuleName}
                   </span>
                 </div>
+                <h2
+                  id="drawer-activity-title"
+                  className="text-base sm:text-lg font-extrabold leading-snug truncate"
+                >
+                  {formTitle.trim() || (editorMode === 'crear' ? 'Pregunta de opción múltiple' : selectedActivity?.titulo)}
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  {formatCursoLabel(formCurso, appLocale)} · Idioma: {formLocale.toUpperCase()}
+                  {selectedActivity?.competenciaLomloe ? ` · ${selectedActivity.competenciaLomloe}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="p-2 rounded-xl cursor-pointer transition shrink-0"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--text-muted) 10%, transparent)',
+                  color: 'var(--text-main)',
+                }}
+                aria-label="Cerrar panel"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                  {MODULOS_CONSOLA.map((m) => {
-                    const activo = m.id === modulo;
-                    return (
+            {/* 2 pestañas claras */}
+            <div
+              className="px-5 pt-2 pb-0 flex gap-2 shrink-0 overflow-x-auto no-scrollbar"
+              style={{ borderBottom: '1px solid var(--border-card)' }}
+            >
+              <button
+                type="button"
+                onClick={() => setDrawerTab('editar')}
+                className="px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 transition cursor-pointer whitespace-nowrap"
+                style={
+                  drawerTab === 'editar'
+                    ? { borderColor: 'var(--primary)', color: 'var(--primary)' }
+                    : { borderColor: 'transparent', color: 'var(--text-muted)' }
+                }
+              >
+                <Edit3 className="w-4 h-4" />
+                {editorMode === 'crear' ? 'Diseñar pregunta' : 'Proponer mejora / Editar'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  gameAudio.playPop();
+                  setDrawerTab('vista_previa');
+                }}
+                className="px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 transition cursor-pointer whitespace-nowrap"
+                style={
+                  drawerTab === 'vista_previa'
+                    ? { borderColor: 'var(--primary)', color: 'var(--primary)' }
+                    : { borderColor: 'transparent', color: 'var(--text-muted)' }
+                }
+              >
+                <Eye className="w-4 h-4" />
+                Vista previa como alumno
+              </button>
+            </div>
+
+            {/* Cuerpo deslizable */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              {feedback && (
+                <div
+                  className="p-3 rounded-xl flex items-start gap-2 text-xs sm:text-sm font-semibold"
+                  style={{
+                    backgroundColor:
+                      feedback.type === 'success'
+                        ? 'color-mix(in srgb, var(--secondary) 14%, transparent)'
+                        : 'rgba(225, 29, 72, 0.12)',
+                    border:
+                      feedback.type === 'success'
+                        ? '1px solid color-mix(in srgb, var(--secondary) 40%, transparent)'
+                        : '1px solid rgba(225, 29, 72, 0.35)',
+                  }}
+                >
+                  {feedback.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--secondary)' }} />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+                  )}
+                  <span>{feedback.text}</span>
+                </div>
+              )}
+
+              {drawerTab === 'editar' ? (
+                <form onSubmit={handleGuardarPropuesta} className="space-y-5">
+                  {!isColaboradorHabilitado && (
+                    <div
+                      className="p-3 rounded-xl text-xs font-semibold flex items-start gap-2"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)',
+                        border: '1px solid color-mix(in srgb, var(--accent) 45%, transparent)',
+                      }}
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        Modo solo lectura: puedes previsualizar la pregunta como alumno, pero no enviar cambios.
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Revisión pendiente rápida para coordinación/admin */}
+                  {isSuperAdmin && selectedInfo?.pendingProposal && (
+                    <div
+                      className="p-3.5 rounded-xl space-y-2.5"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                        border: '1px solid color-mix(in srgb, var(--accent) 40%, transparent)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold">
+                          Propuesta pendiente de revisión
+                        </span>
+                        {getStatusLabelBadge(selectedInfo.pendingProposal.estado)}
+                      </div>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        {selectedInfo.pendingProposal.docenteNombre}: {selectedInfo.pendingProposal.descripcionDetallada}
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleReviewProposal(selectedInfo.pendingProposal!.id, 'aprobada')}
+                          className="oculux-cycle-btn px-3 py-1.5 text-xs font-bold cursor-pointer"
+                          style={{ backgroundColor: 'var(--secondary)', color: '#FFFFFF' }}
+                        >
+                          Aprobar propuesta
+                        </button>
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleReviewProposal(selectedInfo.pendingProposal!.id, 'rechazada')}
+                          className="oculux-cycle-btn px-3 py-1.5 text-xs font-bold cursor-pointer bg-rose-500/12 text-rose-600 dark:text-rose-300"
+                        >
+                          Rechazar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Metadatos básicos */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label className="block">
+                      <span className="block text-xs font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                        Curso
+                      </span>
+                      <select
+                        value={formCurso}
+                        disabled={!isColaboradorHabilitado || editorMode === 'editar'}
+                        onChange={(e) => setFormCurso(e.target.value)}
+                        className="w-full h-10 px-3 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none disabled:opacity-65"
+                        style={{
+                          backgroundColor: 'var(--bg-canvas)',
+                          color: 'var(--text-main)',
+                          border: '1px solid var(--border-card)',
+                        }}
+                      >
+                        {CURSOS_DISPONIBLES.map((c) => (
+                          <option key={c} value={c}>
+                            {formatCursoLabel(c, appLocale)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="block sm:col-span-2">
+                      <span className="block text-xs font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                        Módulo de destino
+                      </span>
+                      <select
+                        value={formModulo}
+                        disabled={!isColaboradorHabilitado || editorMode === 'editar'}
+                        onChange={(e) => setFormModulo(e.target.value as MathProposalModuleId)}
+                        className="w-full h-10 px-3 rounded-xl text-xs sm:text-sm font-semibold focus:outline-none disabled:opacity-65"
+                        style={{
+                          backgroundColor: 'var(--bg-canvas)',
+                          color: 'var(--text-main)',
+                          border: '1px solid var(--border-card)',
+                        }}
+                      >
+                        {MODULOS_MATEMATICAS_PROPUESTAS.map((mod) => (
+                          <option key={mod.id} value={mod.id}>
+                            {mod.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  {/* Selector de modo al crear en Gimnasio */}
+                  {editorMode === 'crear' && formModulo === 'gimnasio' && (
+                    <div
+                      className="grid grid-cols-2 gap-1.5 p-1 rounded-xl"
+                      style={{
+                        backgroundColor: 'var(--bg-canvas)',
+                        border: '1px solid var(--border-card)',
+                      }}
+                    >
                       <button
-                        key={m.id}
                         type="button"
                         onClick={() => {
                           gameAudio.playPop();
-                          setModulo(m.id);
+                          setGimCreateMode('parametrica');
                         }}
-                        className={`rounded-2xl p-3 text-left transition-all cursor-pointer border-2 flex flex-col justify-between min-h-[92px] ${
-                          activo
-                            ? `bg-gradient-to-b ${m.gradiente} text-white ${m.bordeActivo} ring-2 shadow-lg`
-                            : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700/80 hover:border-slate-500 text-slate-300 hover:text-white'
-                        }`}
+                        className="py-2 px-3 rounded-lg text-xs font-extrabold transition cursor-pointer"
+                        style={
+                          gimCreateMode === 'parametrica'
+                            ? { backgroundColor: 'var(--primary)', color: '#FFFFFF' }
+                            : { color: 'var(--text-muted)' }
+                        }
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-2xl">{m.icono}</span>
-                          <span className="text-[10px] font-mono font-black uppercase opacity-80">
-                            {activo
-                              ? pick({ es: 'ACTIVO', eu: 'AKTIBO', ca: 'ACTIU', gl: 'ACTIVO' })
-                              : pick({ es: 'ABRIR', eu: 'IREKI', ca: 'OBRIR', gl: 'ABRIR' })}
-                          </span>
-                        </div>
-                        <div className="mt-2">
-                          <div className="text-xs sm:text-sm font-black font-['Fredoka'] truncate">
-                            {m.nombre}
-                          </div>
-                          <div className="text-[11px] opacity-80 truncate">{m.arcadeTitle}</div>
-                        </div>
+                        Misión de cálculo parametrizada
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* CUERPO PRINCIPAL DE 2 ZONAS: EXPLORADOR CONSOLA (IZQ) + EDITOR INTUITIVO (DER) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {/* ZONA IZQUIERDA: CONSOLA VISUAL DE ACTIVIDADES */}
-                <div className="lg:col-span-5 bg-slate-950/95 rounded-3xl p-4 sm:p-5 border-2 border-slate-800 shadow-2xl space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="text-base font-black text-white font-['Fredoka'] flex items-center gap-2">
-                        <span>{moduloMeta.icono}</span>
-                        <span>
-                          {pick({
-                            es: 'Actividades en Consola',
-                            eu: 'Jarduerak Kontsolan',
-                            ca: 'Activitats en Consola',
-                            gl: 'Actividades na Consola',
-                          })}
-                        </span>
-                      </h2>
-                      <p className="text-xs text-slate-400">
-                        {pick({
-                          es: 'Toca cualquier tarjeta para cargarla en el editor.',
-                          eu: 'Ukitu edozein txartel editorean kargatzeko.',
-                          ca: "Toca qualsevol targeta per carregar-la a l'editor.",
-                          gl: 'Toca calquera tarxeta para cargala no editor.',
-                        })}
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          gameAudio.playPop();
+                          setGimCreateMode('multiple_choice');
+                        }}
+                        className="py-2 px-3 rounded-lg text-xs font-extrabold transition cursor-pointer"
+                        style={
+                          gimCreateMode === 'multiple_choice'
+                            ? { backgroundColor: 'var(--primary)', color: '#FFFFFF' }
+                            : { color: 'var(--text-muted)' }
+                        }
+                      >
+                        Pregunta clásica (tipo test)
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        iniciarCreacionEnGrupo(
-                          grupoFiltro !== 'todos' ? grupoFiltro : gruposModulo[0]?.id
-                        )
-                      }
-                      className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      <Plus className="w-4 h-4 stroke-[3]" />
-                      <span>
-                        {pick({
-                          es: 'Nueva Actividad',
-                          eu: 'Jarduera Berria',
-                          ca: 'Nova Activitat',
-                          gl: 'Nova Actividade',
+                  )}
+
+                  {/* Título + Pestañas de idioma aisladas (ES | CA | EU | GL) */}
+                  <div className="space-y-3">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
+                          Idioma de la corrección (aislado por lengua)
+                        </span>
+                        {editorMode === 'editar' && selectedActivity && (
+                          <span
+                            className="px-2 py-0.5 rounded-md text-[11px] font-extrabold"
+                            style={
+                              activityPatches[selectedActivity.id]?.[formLocale]
+                                ? {
+                                    backgroundColor:
+                                      'color-mix(in srgb, var(--secondary) 16%, transparent)',
+                                    color: 'var(--secondary)',
+                                  }
+                                : {
+                                    backgroundColor: 'var(--bg-canvas)',
+                                    color: 'var(--text-muted)',
+                                    border: '1px solid var(--border-card)',
+                                  }
+                            }
+                          >
+                            {activityPatches[selectedActivity.id]?.[formLocale]
+                              ? `Corregida (${formLocale.toUpperCase()})`
+                              : `Original (${formLocale.toUpperCase()})`}
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {LOCALE_OPTIONS.map((loc) => {
+                          const active = formLocale === loc.id;
+                          const hasPatch = Boolean(
+                            editorMode === 'editar' &&
+                              selectedActivity &&
+                              activityPatches[selectedActivity.id]?.[loc.id]
+                          );
+                          const langAllowed = !isTranslator || translatorLangs.includes(loc.id);
+                          return (
+                            <button
+                              key={loc.id}
+                              type="button"
+                              disabled={!isColaboradorHabilitado || !langAllowed}
+                              onClick={() => {
+                                gameAudio.playPop();
+                                if (editorMode === 'editar' && selectedActivity) {
+                                  loadCatalogItemLanguageFields(selectedActivity, loc.id, false);
+                                } else {
+                                  setFormLocale(loc.id);
+                                }
+                              }}
+                              title={
+                                !langAllowed
+                                  ? `${loc.name} · No asignado a tu perfil`
+                                  : `${loc.name} (${hasPatch ? 'Corregida' : 'Original'})`
+                              }
+                              className="h-10 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                              style={
+                                active
+                                  ? {
+                                      backgroundColor: 'var(--primary)',
+                                      color: '#FFFFFF',
+                                      border: '1px solid var(--primary)',
+                                    }
+                                  : {
+                                      backgroundColor: 'var(--bg-canvas)',
+                                      color: 'var(--text-main)',
+                                      border: '1px solid var(--border-card)',
+                                    }
+                              }
+                            >
+                              {!langAllowed && <Lock className="w-3 h-3 shrink-0" />}
+                              <span>{loc.label}</span>
+                              {hasPatch && (
+                                <span
+                                  className="w-2 h-2 rounded-full shrink-0"
+                                  style={{
+                                    backgroundColor: active ? '#FFFFFF' : 'var(--secondary)',
+                                  }}
+                                />
+                              )}
+                            </button>
+                          );
                         })}
+                      </div>
+                    </div>
+
+                    <label className="block">
+                      <span className="block text-xs font-bold mb-1.5">
+                        Título de la actividad ({formLocale.toUpperCase()})
                       </span>
-                    </button>
+                      <input
+                        type="text"
+                        value={formTitle}
+                        disabled={!canEditActivePatchLocale}
+                        onChange={(e) => setFormTitle(e.target.value)}
+                        placeholder="Ej. Compras en el mercado con decimales"
+                        className="w-full h-10 px-3 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 disabled:opacity-60"
+                        style={{
+                          backgroundColor: 'var(--bg-canvas)',
+                          color: 'var(--text-main)',
+                          border: '1px solid var(--border-card)',
+                        }}
+                      />
+                    </label>
                   </div>
 
-                  {/* Buscador */}
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={busqueda}
-                      onChange={(e) => setBusqueda(e.target.value)}
-                      placeholder={pick({
-                        es: 'Buscar misión, tema, palabra o categoría...',
-                        eu: 'Bilatu misioa, gaia, hitza edo kategoria...',
-                        ca: 'Cerca missió, tema, paraula o categoria...',
-                        gl: 'Buscar misión, tema, palabra ou categoría...',
-                      })}
-                      className="w-full pl-9 pr-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-medium text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
+                  {/* Descripción o enunciado */}
+                  {editorMode === 'crear' && formModulo === 'gimnasio' && gimCreateMode === 'parametrica' ? (
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-bold mb-1.5">
+                          Descripción de la misión
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={formPrompt}
+                          disabled={!isColaboradorHabilitado}
+                          onChange={(e) => setFormPrompt(e.target.value)}
+                          placeholder="Ej. Divisiones con decimales en dividendo y divisor (multiplicando por 10 o 100)."
+                          className="w-full p-3 rounded-xl text-sm leading-relaxed focus:outline-none focus:ring-2 resize-y"
+                          style={{
+                            backgroundColor: 'var(--bg-canvas)',
+                            color: 'var(--text-main)',
+                            border: '1px solid var(--border-card)',
+                          }}
+                        />
+                      </div>
+
+                      {/* Configuración parametrizada de cálculo */}
+                      <div
+                        className="p-4 rounded-2xl space-y-4"
+                        style={{
+                          backgroundColor: 'var(--bg-canvas)',
+                          border: '1px solid var(--border-card)',
+                        }}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-xs sm:text-sm font-extrabold">
+                              Parámetros de generación automática
+                            </h3>
+                            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                              Define operación, rangos y decimales. El Gimnasio creará retos infinitos.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              gameAudio.playPop();
+                              const tempMission: LocalizedGimnasioStep = {
+                                id: 'preview_tmp',
+                                curso: formCurso as CursoPrimaria,
+                                escalon: 9,
+                                ciclo: resolveCicloForCurso(formCurso as CursoPrimaria),
+                                manipulativo: resolveManipulativeForOperation(
+                                  gimOperation,
+                                  gimDividendDec,
+                                  gimDivisorDec
+                                ),
+                                topicIcon: gimOperation === 'division' ? 'lightning' : 'blocks',
+                                competenciaLomloe: 'CE.MAT.2 · Vista previa',
+                                titulo: formTitle.trim() || 'Misión de prueba',
+                                subtitulo: formPrompt.trim(),
+                                pistaCpa: formHint.trim(),
+                                isCustomMission: true,
+                                customParams: {
+                                  operation: gimOperation,
+                                  dividendRange: [Number(gimDivMin) || 10, Math.max(Number(gimDivMin) || 10, Number(gimDivMax) || 99)],
+                                  divisorRange: [Number(gimDsrMin) || 1, Math.max(Number(gimDsrMin) || 1, Number(gimDsrMax) || 10)],
+                                  dividendDecimals: gimDividendDec,
+                                  divisorDecimals: gimDivisorDec,
+                                  roundTo: gimRoundTo,
+                                },
+                              };
+                              setGimSampleExamples(
+                                generateCustomGimnasioSession(tempMission, 3, formLocale)
+                              );
+                            }}
+                            className="oculux-cycle-btn px-3.5 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                            style={{
+                              backgroundColor: 'color-mix(in srgb, var(--secondary) 16%, transparent)',
+                              color: 'var(--text-main)',
+                              borderColor: 'color-mix(in srgb, var(--secondary) 45%, transparent)',
+                            }}
+                          >
+                            <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--secondary)' }} />
+                            Probar 3 ejemplos
+                          </button>
+                        </div>
+
+                        {/* Tipo de operación */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {(
+                            [
+                              { id: 'suma', label: 'Suma (+)' },
+                              { id: 'resta', label: 'Resta (−)' },
+                              { id: 'multiplicacion', label: 'Multiplicación (×)' },
+                              { id: 'division', label: 'División (÷)' },
+                            ] as { id: GimnasioOperationType; label: string }[]
+                          ).map((op) => {
+                            const active = gimOperation === op.id;
+                            return (
+                              <button
+                                key={op.id}
+                                type="button"
+                                disabled={!isColaboradorHabilitado}
+                                onClick={() => {
+                                  gameAudio.playPop();
+                                  setGimOperation(op.id);
+                                  setGimSampleExamples([]);
+                                }}
+                                className="h-10 rounded-xl text-xs font-extrabold transition cursor-pointer"
+                                style={
+                                  active
+                                    ? {
+                                        backgroundColor: 'var(--primary)',
+                                        color: '#FFFFFF',
+                                        border: '1px solid var(--primary)',
+                                      }
+                                    : {
+                                        backgroundColor: 'var(--bg-card)',
+                                        color: 'var(--text-main)',
+                                        border: '1px solid var(--border-card)',
+                                      }
+                                }
+                              >
+                                {op.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Rangos */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                          <label className="block">
+                            <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                              {gimOperation === 'division' ? 'Dividendo mín.' : 'Operando A mín.'}
+                            </span>
+                            <input
+                              type="number"
+                              step="any"
+                              min={0.01}
+                              value={gimDivMin}
+                              disabled={!isColaboradorHabilitado}
+                              onChange={(e) => setGimDivMin(Number(e.target.value))}
+                              className="w-full h-10 px-3 rounded-xl text-sm font-mono font-bold focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                              {gimOperation === 'division' ? 'Dividendo máx.' : 'Operando A máx.'}
+                            </span>
+                            <input
+                              type="number"
+                              step="any"
+                              min={0.01}
+                              value={gimDivMax}
+                              disabled={!isColaboradorHabilitado}
+                              onChange={(e) => setGimDivMax(Number(e.target.value))}
+                              className="w-full h-10 px-3 rounded-xl text-sm font-mono font-bold focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                              {gimOperation === 'division' ? 'Divisor mín.' : 'Operando B mín.'}
+                            </span>
+                            <input
+                              type="number"
+                              step="any"
+                              min={0.01}
+                              value={gimDsrMin}
+                              disabled={!isColaboradorHabilitado}
+                              onChange={(e) => setGimDsrMin(Number(e.target.value))}
+                              className="w-full h-10 px-3 rounded-xl text-sm font-mono font-bold focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                              {gimOperation === 'division' ? 'Divisor máx.' : 'Operando B máx.'}
+                            </span>
+                            <input
+                              type="number"
+                              step="any"
+                              min={0.01}
+                              value={gimDsrMax}
+                              disabled={!isColaboradorHabilitado}
+                              onChange={(e) => setGimDsrMax(Number(e.target.value))}
+                              className="w-full h-10 px-3 rounded-xl text-sm font-mono font-bold focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          </label>
+                        </div>
+
+                        {/* Decimales y redondeo */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <label className="block">
+                            <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                              {gimOperation === 'division' ? 'Decimales dividendo' : 'Decimales operando A'}
+                            </span>
+                            <select
+                              value={gimDividendDec}
+                              disabled={!isColaboradorHabilitado}
+                              onChange={(e) => setGimDividendDec(Number(e.target.value) as 0 | 1 | 2)}
+                              className="w-full h-10 px-3 rounded-xl text-sm font-semibold focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            >
+                              <option value={0}>0 (entero)</option>
+                              <option value={1}>1 decimal (décimas)</option>
+                              <option value={2}>2 decimales (centésimas)</option>
+                            </select>
+                          </label>
+
+                          <label className="block">
+                            <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                              {gimOperation === 'division' ? 'Decimales divisor' : 'Decimales operando B'}
+                            </span>
+                            <select
+                              value={gimDivisorDec}
+                              disabled={!isColaboradorHabilitado}
+                              onChange={(e) => setGimDivisorDec(Number(e.target.value) as 0 | 1 | 2)}
+                              className="w-full h-10 px-3 rounded-xl text-sm font-semibold focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            >
+                              <option value={0}>0 (entero)</option>
+                              <option value={1}>1 decimal (décimas)</option>
+                              <option value={2}>2 decimales (centésimas)</option>
+                            </select>
+                          </label>
+
+                          {gimOperation === 'division' && (
+                            <label className="block">
+                              <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                                Redondear cociente a
+                              </span>
+                              <select
+                                value={gimRoundTo}
+                                disabled={!isColaboradorHabilitado}
+                                onChange={(e) => setGimRoundTo(Number(e.target.value) as 0 | 1 | 2)}
+                                className="w-full h-10 px-3 rounded-xl text-sm font-semibold focus:outline-none"
+                                style={{
+                                  backgroundColor: 'var(--bg-card)',
+                                  color: 'var(--text-main)',
+                                  border: '1px solid var(--border-card)',
+                                }}
+                              >
+                                <option value={0}>0 (entero exacto)</option>
+                                <option value={1}>1 decimal</option>
+                                <option value={2}>2 decimales</option>
+                              </select>
+                            </label>
+                          )}
+                        </div>
+
+                        {/* Vista previa en vivo de 3 ejemplos */}
+                        {gimSampleExamples.length > 0 && (
+                          <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border-card)' }}>
+                            <div className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                              3 ejemplos generados en vivo
+                            </div>
+                            <div className="grid grid-cols-1 gap-2">
+                              {gimSampleExamples.map((ex, idx) => (
+                                <div
+                                  key={ex.id}
+                                  className="p-3 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs"
+                                  style={{
+                                    backgroundColor: 'var(--bg-card)',
+                                    border: '1px solid var(--border-card)',
+                                  }}
+                                >
+                                  <div className="space-y-0.5 min-w-0">
+                                    <div className="font-extrabold">
+                                      {idx + 1}. {ex.prompt}
+                                    </div>
+                                    <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                                      {ex.explanation}
+                                    </div>
+                                  </div>
+                                  <span
+                                    className="px-2.5 py-1 rounded-lg font-mono font-black text-xs shrink-0"
+                                    style={{
+                                      backgroundColor: 'color-mix(in srgb, var(--secondary) 16%, transparent)',
+                                      color: 'var(--secondary)',
+                                    }}
+                                  >
+                                    = {ex.answerText}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                  <>
+                  {/* Enunciado (prompt) */}
+                  <div>
+                    <label className="block text-xs font-bold mb-1.5">
+                      Enunciado del problema ({formLocale.toUpperCase()})
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={formPrompt}
+                      disabled={!isColaboradorHabilitado}
+                      onChange={(e) => setFormPrompt(e.target.value)}
+                      placeholder="Escribe la pregunta o consigna completa que verá el alumno..."
+                      className="w-full p-3 rounded-xl text-sm leading-relaxed focus:outline-none focus:ring-2 resize-y"
+                      style={{
+                        backgroundColor: 'var(--bg-canvas)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-card)',
+                      }}
                     />
                   </div>
 
-                  {/* Filtros por Grupo / Misión / Categoría */}
+                  {/* Selector segmentado de Formato de respuesta (4 formatos) */}
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                      {pick({
-                        es: 'Filtrar por Grupo / Categoría',
-                        eu: 'Iragazi Taldearen / Kategoriaren arabera',
-                        ca: 'Filtra per Grup / Categoria',
-                        gl: 'Filtrar por Grupo / Categoría',
-                      })}
-                    </span>
-                    <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
-                      <button
-                        type="button"
-                        onClick={() => setGrupoFiltro('todos')}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
-                          grupoFiltro === 'todos'
-                            ? 'bg-indigo-600 text-white'
-                            : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800'
-                        }`}
-                      >
-                        {pick({ es: 'Todas', eu: 'Guztiak', ca: 'Totes', gl: 'Todas' })} ({catalogoActividades.length})
-                      </button>
-                      {gruposModulo.map((g) => {
-                        const count = catalogoActividades.filter((a) => a.grupoId === g.id).length;
+                    <label className="block text-xs font-bold">
+                      Formato de respuesta
+                    </label>
+                    <div
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+                      role="radiogroup"
+                      aria-label="Formato de respuesta"
+                    >
+                      {RESPONSE_FORMAT_OPTIONS.map((fmtOpt) => {
+                        const active = formResponseFormat === fmtOpt.id;
                         return (
                           <button
-                            key={g.id}
+                            key={fmtOpt.id}
                             type="button"
-                            onClick={() => setGrupoFiltro(g.id)}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors flex items-center gap-1 whitespace-nowrap ${
-                              grupoFiltro === g.id
-                                ? 'bg-amber-400 text-slate-950 font-black'
-                                : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800'
-                            }`}
+                            role="radio"
+                            aria-checked={active}
+                            disabled={!isColaboradorHabilitado}
+                            onClick={() => {
+                              gameAudio.playPop();
+                              setFormResponseFormat(fmtOpt.id);
+                              setPreviewSelectedOpt(null);
+                            }}
+                            className="oculux-cycle-btn px-2.5 py-2.5 text-[11px] sm:text-xs font-extrabold flex flex-col items-center justify-center gap-1 cursor-pointer transition disabled:opacity-50"
+                            style={
+                              active
+                                ? {
+                                    backgroundColor: 'var(--primary)',
+                                    color: '#FFFFFF',
+                                    borderColor: 'var(--primary)',
+                                  }
+                                : {
+                                    backgroundColor: 'var(--bg-canvas)',
+                                    color: 'var(--text-main)',
+                                    borderColor: 'var(--border-card)',
+                                  }
+                            }
                           >
-                            <span>{g.icono}</span>
-                            <span className="truncate max-w-[160px]">{g.nombre}</span>
-                            <span className="opacity-75 tabular-nums">({count})</span>
+                            {fmtOpt.icon === 'mc' && <ListChecks className="w-4 h-4" />}
+                            {fmtOpt.icon === 'num' && <Hash className="w-4 h-4" />}
+                            {fmtOpt.icon === 'bool' && <Scale className="w-4 h-4" />}
+                            {fmtOpt.icon === 'order' && <ArrowUpDown className="w-4 h-4" />}
+                            <span className="leading-tight text-center">{fmtOpt.shortLabel}</span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* Parrilla de Tarjetas de Consola */}
-                  <div className="space-y-2 max-h-[580px] overflow-y-auto pr-1">
-                    {actividadesFiltradas.length === 0 ? (
-                      <div className="p-8 text-center rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
-                        <FolderOpen className="w-8 h-8 text-slate-500 mx-auto" />
-                        <p className="text-xs font-bold text-slate-400">
-                          {pick({
-                            es: 'No hay actividades que coincidan con el filtro actual.',
-                            eu: 'Ez dago uneko iragazkiarekin bat datorren jarduerarik.',
-                            ca: "No hi ha activitats que coincideixin amb el filtre actual.",
-                            gl: 'Non hai actividades que coincidan co filtro actual.',
-                          })}
-                        </p>
-                      </div>
-                    ) : (
-                      actividadesFiltradas.map((item) => {
-                        const isSelected =
-                          tipoAccion !== 'crear' && actividadSeleccionadaId === item.id;
-                        return (
-                          <div
-                            key={item.id}
-                            onClick={() => handleSeleccionarActividadConsola(item, 'editar')}
-                            className={`p-3 rounded-2xl border-2 transition-all cursor-pointer flex items-start justify-between gap-3 ${
-                              isSelected
-                                ? 'bg-gradient-to-r from-indigo-900/90 to-slate-900 border-amber-400 ring-2 ring-amber-400/40 shadow-lg'
-                                : 'bg-slate-900/90 hover:bg-slate-800/90 border-slate-800 hover:border-slate-600'
-                            }`}
-                          >
-                            <div className="flex items-start gap-3 min-w-0">
-                              <div
-                                className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 font-['Fredoka'] ${
-                                  isSelected
-                                    ? 'bg-amber-400 text-slate-950 font-black'
-                                    : 'bg-slate-800 text-white'
-                                }`}
-                              >
-                                <span className="text-base leading-none">{item.icono}</span>
-                                <span className="text-[9px] font-mono tabular-nums mt-0.5">
-                                  #{item.numero}
-                                </span>
-                              </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <h3 className="text-xs sm:text-sm font-bold text-white truncate">
-                                    {item.titulo}
-                                  </h3>
-                                  {item.esPersonalizada && (
-                                    <span className="text-[10px] font-bold text-emerald-300 shrink-0">
-                                      ★ {pick({ es: 'Editada', eu: 'Editatua', ca: 'Editada', gl: 'Editada' })}
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                                  {item.grupoNombre} · <span className="tabular-nums">{item.badgeMeta}</span>
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleSeleccionarActividadConsola(item, 'editar');
-                                }}
-                                title={pick({
-                                  es: 'Cargar para modificar',
-                                  eu: 'Kargatu aldatzeko',
-                                  ca: 'Carrega per modificar',
-                                  gl: 'Cargar para modificar',
-                                })}
-                                className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                                  isSelected
-                                    ? 'bg-amber-400 text-slate-950'
-                                    : 'bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white'
-                                }`}
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleSeleccionarActividadConsola(item, 'eliminar');
-                                }}
-                                title={pick({
-                                  es: 'Solicitar eliminación',
-                                  eu: 'Ezabatzea eskatu',
-                                  ca: 'Sol·licita eliminació',
-                                  gl: 'Solicitar eliminación',
-                                })}
-                                className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-
-                {/* ZONA DERECHA: EDITOR DINÁMICO PRECARGADO / CREACIÓN */}
-                <form
-                  onSubmit={handleSubmitProposal}
-                  className="lg:col-span-7 bg-slate-950/95 rounded-3xl p-5 sm:p-6 border-2 border-indigo-500/30 shadow-2xl space-y-5"
-                >
-                  {/* Cabecera + Selector de Acción */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                    <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block">
-                        {pick({
-                          es: 'Paso 2 · Editor de Contenido',
-                          eu: '2. urratsa · Eduki Editorea',
-                          ca: 'Pas 2 · Editor de Contingut',
-                          gl: 'Paso 2 · Editor de Contido',
-                        })}
-                      </span>
-                      <h2 className="text-lg font-black text-white font-['Fredoka']">
-                        {tipoAccion === 'crear'
-                          ? `${pick({ es: 'Crear en', eu: 'Sortu hemen:', ca: 'Crea a', gl: 'Crear en' })} ${moduloMeta.nombre}`
-                          : tipoAccion === 'editar'
-                          ? `${pick({ es: 'Modificar:', eu: 'Aldatu:', ca: 'Modifica:', gl: 'Modificar:' })} ${
-                              selectedConsoleItem?.titulo ||
-                              tituloActividad ||
-                              pick({
-                                es: 'Selecciona una tarjeta',
-                                eu: 'Hautatu txartel bat',
-                                ca: 'Selecciona una targeta',
-                                gl: 'Selecciona unha tarxeta',
-                              })
-                            }`
-                          : `${pick({ es: 'Solicitar Baja:', eu: 'Baja eskatu:', ca: 'Sol·licita Baixa:', gl: 'Solicitar Baixa:' })} ${selectedConsoleItem?.titulo || tituloActividad}`}
-                      </h2>
-                    </div>
-
-                    <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-700 self-start">
-                      <button
-                        type="button"
-                        onClick={() => iniciarCreacionEnGrupo(grupoCategoriaDestino)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer transition-colors whitespace-nowrap ${
-                          tipoAccion === 'crear'
-                            ? 'bg-emerald-500 text-slate-950'
-                            : 'text-slate-300 hover:bg-slate-800'
-                        }`}
-                      >
-                        {pick({ es: '+ Crear', eu: '+ Sortu', ca: '+ Crea', gl: '+ Crear' })}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (selectedConsoleItem) {
-                            handleSeleccionarActividadConsola(selectedConsoleItem, 'editar');
-                          } else if (catalogoActividades[0]) {
-                            handleSeleccionarActividadConsola(catalogoActividades[0], 'editar');
-                          }
-                        }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer transition-colors whitespace-nowrap ${
-                          tipoAccion === 'editar'
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'text-slate-300 hover:bg-slate-800'
-                        }`}
-                      >
-                        {pick({ es: 'Editar', eu: 'Editatu', ca: 'Edita', gl: 'Editar' })}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (selectedConsoleItem) {
-                            handleSeleccionarActividadConsola(selectedConsoleItem, 'eliminar');
-                          } else if (catalogoActividades[0]) {
-                            handleSeleccionarActividadConsola(catalogoActividades[0], 'eliminar');
-                          }
-                        }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-black cursor-pointer transition-colors whitespace-nowrap ${
-                          tipoAccion === 'eliminar'
-                            ? 'bg-rose-600 text-white'
-                            : 'text-slate-300 hover:bg-slate-800'
-                        }`}
-                      >
-                        {pick({ es: 'Eliminar', eu: 'Ezabatu', ca: 'Elimina', gl: 'Eliminar' })}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* SELECTOR DE MISIÓN / GRUPO / CATEGORÍA DESTINO (OBLIGATORIO AL CREAR, VISIBLE AL EDITAR) */}
-                  <div className="p-4 rounded-2xl bg-slate-900 border border-indigo-500/30 space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-indigo-200 mb-1.5">
-                          {pick({
-                            es: 'Misión / Grupo / Categoría destino *',
-                            eu: 'Helburuko Misioa / Taldea / Kategoria *',
-                            ca: 'Missió / Grup / Categoria destí *',
-                            gl: 'Misión / Grupo / Categoría destino *',
-                          })}
-                        </label>
-                        <select
-                          value={grupoCategoriaDestino}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setGrupoCategoriaDestino(val);
-                            const grp = gruposModulo.find((g) => g.id === val);
-                            setSubgrupoDestino(grp?.subgrupos?.[0]?.id || '');
-                            if (modulo === 'taquitoscopio') {
-                              const isBanco = val.startsWith('banco_');
-                              setTaquitoTargetType(isBanco ? 'banco' : 'mision');
-                              if (isBanco) {
-                                setTaquitoCategoriaFonologica(
-                                  val.replace('banco_', '') as PalabraEstimulo['categoria']
-                                );
-                              }
-                            }
-                          }}
-                          className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:border-amber-400"
-                        >
-                          {gruposModulo.map((g) => (
-                            <option key={g.id} value={g.id}>
-                              {g.icono} {g.nombre}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* Subgrupo / Subcontenido en Subo de Nivel o Modo de inserción en Taquitoscopio */}
-                      {modulo === 'subo_nivel' && grupoDestinoObj?.subgrupos && (
-                        <div>
-                          <label className="block text-xs font-bold text-indigo-200 mb-1.5">
-                            {pick({
-                              es: 'Subcontenido y Modalidad *',
-                              eu: 'Azpiedukia eta Modalitatea *',
-                              ca: 'Subcontingut i Modalitat *',
-                              gl: 'Subcontido e Modalidade *',
-                            })}
-                          </label>
-                          <select
-                            value={subgrupoDestino}
-                            onChange={(e) => {
-                              const nextSub = e.target.value;
-                              setSubgrupoDestino(nextSub);
-                              if (nextSub.endsWith('::teoria')) {
-                                setTipologia('teoria_subcontenido');
-                              } else if (tipologia === 'teoria_subcontenido') {
-                                setTipologia('cuestionario_lectura');
-                              }
-                            }}
-                            className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:border-amber-400"
-                          >
-                            {grupoDestinoObj.subgrupos.map((sg) => (
-                              <option key={sg.id} value={sg.id}>
-                                {sg.nombre}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-
-                      {modulo === 'taquitoscopio' &&
-                        tipoAccion === 'crear' &&
-                        !grupoCategoriaDestino.startsWith('banco_') && (
+                  {/* Campos dinámicos según el Formato de respuesta seleccionado */}
+                  <div
+                    className="p-4 rounded-2xl space-y-3"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-card)',
+                    }}
+                  >
+                    {formResponseFormat === 'multiple_choice' && (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <label className="block text-xs font-bold text-indigo-200 mb-1.5">
-                              {pick({
-                                es: 'Modo de incorporación',
-                                eu: 'Txertatzeko modua',
-                                ca: "Mode d'incorporació",
-                                gl: 'Modo de incorporación',
-                              })}
-                            </label>
-                            <select
-                              value={taquitoModoInsercion}
-                              onChange={(e) => {
-                                const mode = e.target.value as 'nueva_mision' | 'anadir_a_mision';
-                                setTaquitoModoInsercion(mode);
-                                if (mode === 'anadir_a_mision' && misionesTaquitoDisponibles[0]) {
-                                  setTaquitoMisionDestinoId(misionesTaquitoDisponibles[0].id);
-                                  if (!tituloActividad) {
-                                    setTituloActividad(
-                                      `Ampliación · ${misionesTaquitoDisponibles[0].titulo}`
-                                    );
-                                  }
-                                }
+                            <h3 className="text-xs sm:text-sm font-extrabold">
+                              Opciones de respuesta (Opción múltiple)
+                            </h3>
+                            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                              Marca la respuesta correcta, añade distractores o reordena las filas.
+                            </p>
+                          </div>
+                          {isColaboradorHabilitado && formOptions.length < MAX_OPTIONS && (
+                            <button
+                              type="button"
+                              onClick={handleAddOption}
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                              style={{
+                                backgroundColor: 'color-mix(in srgb, var(--primary) 13%, transparent)',
+                                color: 'var(--primary)',
                               }}
-                              className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:border-amber-400"
                             >
-                              <option value="nueva_mision">
-                                {pick({
-                                  es: 'Crear nueva Misión completa',
-                                  eu: 'Sortu misio oso berria',
-                                  ca: 'Crea nova Missió completa',
-                                  gl: 'Crear nova Misión completa',
-                                })}
-                              </option>
-                              <option value="anadir_a_mision">
-                                {pick({
-                                  es: 'Añadir elementos a una Misión existente',
-                                  eu: 'Gehitu elementuak lehendik dagoen misio batera',
-                                  ca: 'Afegeix elements a una Missió existent',
-                                  gl: 'Engadir elementos a unha Misión existente',
-                                })}
-                              </option>
-                            </select>
-                          </div>
-                        )}
-
-                      {!(modulo === 'subo_nivel' && grupoDestinoObj?.subgrupos) &&
-                        !(
-                          modulo === 'taquitoscopio' &&
-                          tipoAccion === 'crear' &&
-                          !grupoCategoriaDestino.startsWith('banco_')
-                        ) && (
-                          <div>
-                            <label className="block text-xs font-bold text-indigo-200 mb-1.5">
-                              {pick({
-                                es: 'Tipología / Capa de Juego',
-                                eu: 'Tipologia / Joko Geruza',
-                                ca: 'Tipologia / Capa de Joc',
-                                gl: 'Tipoloxía / Capa de Xogo',
-                              })}
-                            </label>
-                            <select
-                              value={tipologia}
-                              onChange={(e) => {
-                                const nuevaTip = e.target.value;
-                                setTipologia(nuevaTip);
-                                if (tipoAccion !== 'crear' && selectedConsoleItem) {
-                                  applyPreloadedPayload(selectedConsoleItem, nuevaTip);
-                                }
-                              }}
-                              className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:border-amber-400"
-                            >
-                              {tipologiasDisponiblesEditor.map((tp) => (
-                                <option key={tp.id} value={tp.id}>
-                                  {tp.icono} {tp.nombre}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-                    </div>
-
-                    {/* Si eligió añadir elementos a una misión existente */}
-                    {modulo === 'taquitoscopio' &&
-                      tipoAccion === 'crear' &&
-                      taquitoModoInsercion === 'anadir_a_mision' && (
-                        <div>
-                          <label className="block text-xs font-bold text-amber-300 mb-1.5">
-                            {pick({
-                              es: 'Selecciona la Misión de destino:',
-                              eu: 'Hautatu helburuko misioa:',
-                              ca: 'Selecciona la Missió de destí:',
-                              gl: 'Selecciona a Misión de destino:',
-                            })}
-                          </label>
-                          <select
-                            value={taquitoMisionDestinoId}
-                            onChange={(e) => {
-                              setTaquitoMisionDestinoId(e.target.value);
-                              const m = misionesTaquitoDisponibles.find((x) => x.id === e.target.value);
-                              if (m) setTituloActividad(`Ampliación · ${m.titulo}`);
-                            }}
-                            className="w-full px-3 py-2 bg-slate-950 border border-amber-400/50 rounded-xl text-xs font-bold text-white"
-                          >
-                            {misionesTaquitoDisponibles.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {pick({ es: 'Misión', eu: 'Misioa', ca: 'Missió', gl: 'Misión' })} {m.numero}: {m.titulo} ({m.badgeMeta})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-
-                    {/* Pestañas rápidas de capa para Estrategias al editar */}
-                    {modulo === 'estrategias' && tipoAccion === 'editar' && selectedConsoleItem && (
-                      <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                        <span className="text-[11px] font-bold text-slate-400 block">
-                          {pick({
-                            es: 'Capa de la misión que estás modificando (se precarga automáticamente):',
-                            eu: 'Aldatzen ari zaren misioaren geruza (automatikoki aurrekargatzen da):',
-                            ca: 'Capa de la missió que estàs modificant (es precarrega automàticament):',
-                            gl: 'Capa da misión que estás modificando (precárgase automaticamente):',
-                          })}
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {[
-                            {
-                              id: 'cuestionario_lectura',
-                              label: pick({
-                                es: '📖 Situación y Cuestionario',
-                                eu: '📖 Egoera eta Galdetegia',
-                                ca: '📖 Situació i Qüestionari',
-                                gl: '📖 Situación e Cuestionario',
-                              }),
-                            },
-                            {
-                              id: 'emparejamiento',
-                              label: pick({
-                                es: '🔗 Parejas de Conceptos',
-                                eu: '🔗 Kontzeptu Bikoteak',
-                                ca: '🔗 Parelles de Conceptes',
-                                gl: '🔗 Parellas de Conceptos',
-                              }),
-                            },
-                            {
-                              id: 'cuadricula_palabras',
-                              label: pick({
-                                es: '🔍 Panel de Claves',
-                                eu: '🔍 Gakoen Panela',
-                                ca: '🔍 Panell de Claus',
-                                gl: '🔍 Panel de Claves',
-                              }),
-                            },
-                            {
-                              id: 'completar_huecos',
-                              label: pick({
-                                es: '✏️ Completar (Huecos)',
-                                eu: '✏️ Osatu (Hutsuneak)',
-                                ca: '✏️ Completa (Buits)',
-                                gl: '✏️ Completar (Ocos)',
-                              }),
-                            },
-                          ].map((capa) => (
-                            <button
-                              key={capa.id}
-                              type="button"
-                              onClick={() => applyPreloadedPayload(selectedConsoleItem, capa.id)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
-                                tipologia === capa.id
-                                  ? 'bg-indigo-600 text-white'
-                                  : 'bg-slate-950 text-slate-300 border border-slate-700 hover:bg-slate-800'
-                              }`}
-                            >
-                              {capa.label}
+                              <Plus className="w-3.5 h-3.5" />
+                              Añadir opción
                             </button>
-                          ))}
+                          )}
                         </div>
-                      </div>
-                    )}
-                  </div>
 
-                  {/* TÍTULO Y JUSTIFICACIÓN PEDAGÓGICA */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                        {pick({
-                          es: 'Título de la Actividad / Propuesta *',
-                          eu: 'Jardueraren / Proposamenaren izenburua *',
-                          ca: "Títol de l'Activitat / Proposta *",
-                          gl: 'Título da Actividade / Proposta *',
-                        })}
-                      </label>
-                      <input
-                        type="text"
-                        value={tituloActividad}
-                        onChange={(e) => setTituloActividad(e.target.value)}
-                        placeholder={pick({
-                          es: 'Ej. Amigos del 100 con descomposición',
-                          eu: 'Adib. 100aren lagunak deskonposizioarekin',
-                          ca: 'Ex. Amics del 100 amb descomposició',
-                          gl: 'Ex. Amigos do 100 con descomposición',
-                        })}
-                        className="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                        {pick({
-                          es: 'Justificación Pedagógica (Obligatorio) *',
-                          eu: 'Justifikazio Pedagogikoa (Derrigorrezkoa) *',
-                          ca: 'Justificació Pedagògica (Obligatori) *',
-                          gl: 'Xustificación Pedagóxica (Obrigatorio) *',
-                        })}
-                      </label>
-                      <input
-                        type="text"
-                        value={descripcionDetallada}
-                        onChange={(e) => setDescripcionDetallada(e.target.value)}
-                        placeholder={pick({
-                          es: 'Ej. Refuerza la estrategia heurística y competencia clave del trimestre...',
-                          eu: 'Adib. Hiruhilekoko estrategia heuristikoa eta oinarrizko konpetentzia indartzen ditu...',
-                          ca: 'Ex. Reforça l’estratègia heurística i competència clau del trimestre...',
-                          gl: 'Ex. Reforza a estratexia heurística e competencia clave do trimestre...',
-                        })}
-                        className="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
-                      />
-                    </div>
-                  </div>
-
-                  {/* AVISO SI ES ELIMINAR */}
-                  {tipoAccion === 'eliminar' ? (
-                    <div className="p-4 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-100 space-y-1.5">
-                      <p className="font-black text-rose-300">
-                        {pick({
-                          es: 'Solicitud de baja supervisada por Administración',
-                          eu: 'Administrazioak ikuskatutako baja-eskaera',
-                          ca: "Sol·licitud de baixa supervisada per Administració",
-                          gl: 'Solicitude de baixa supervisada por Administración',
-                        })}
-                      </p>
-                      <p>
-                        {pick({
-                          es: 'Por seguridad curricular, las solicitudes de eliminación pasan a «Pendiente de revisión» para confirmación del coordinador antes de retirarse de la consola.',
-                          eu: 'Segurtasun kurrikularragatik, ezabatzeko eskaerak «Berrikusteko zain» egoerara igarotzen dira, koordinatzaileak berretsi arte.',
-                          ca: 'Per seguretat curricular, les sol·licituds d’eliminació passen a «Pendent de revisió» per a confirmació abans de retirar-se.',
-                          gl: 'Por seguridade curricular, as solicitudes de eliminación pasan a «Pendente de revisión» para confirmación antes de retirarse.',
-                        })}
-                      </p>
-                    </div>
-                  ) : (
-                    /* ========================================================================= */
-                    /* EDITORES ESPECÍFICOS POR TIPOLOGÍA DE JUEGO                               */
-                    /* ========================================================================= */
-                    <div className="p-4 sm:p-5 bg-slate-900/90 border border-slate-700 rounded-2xl space-y-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-black text-white text-sm flex items-center gap-2">
-                          <FileText className="w-4 h-4 text-amber-300" />
-                          <span>
-                            {TIPOLOGIAS_REGISTRO.find((t) => t.id === tipologia)?.nombre || tipologia}
-                          </span>
-                        </h3>
-                        {tipoAccion === 'editar' && selectedConsoleItem && (
-                          <span className="text-[11px] font-bold text-emerald-300">
-                            {pick({
-                              es: 'Precargada desde',
-                              eu: 'Hemendik aurrekargatua:',
-                              ca: 'Precarregada des de',
-                              gl: 'Precargada desde',
-                            })}{' '}
-                            #{selectedConsoleItem.numero}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* 0. TAQUITOSCOPIO LÉXICO (AÑADIR / MODIFICAR PALABRAS Y VELOCIDAD) */}
-                      {tipologia === 'taquitoscopio_palabras' && (
-                        <div className="space-y-4">
-                          {/* Parámetros visuales de la misión / banco */}
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
-                            <div>
-                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                                Icono de Misión
-                              </label>
-                              <div className="flex flex-wrap gap-1">
-                                {ICONOS_TAQUITO_RAPIDOS.slice(0, 8).map((ic) => (
-                                  <button
-                                    key={ic}
-                                    type="button"
-                                    onClick={() => setTaquitoIcono(ic)}
-                                    className={`w-7 h-7 rounded-lg text-sm flex items-center justify-center cursor-pointer ${
-                                      taquitoIcono === ic
-                                        ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-300'
-                                        : 'bg-slate-800 hover:bg-slate-700'
-                                    }`}
-                                  >
-                                    {ic}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-
-                            <div>
-                              <label className="block text-[11px] font-bold text-slate-400 mb-1 tabular-nums">
-                                Velocidad de destello: <span className="text-amber-300">{taquitoVelocidadMs} ms</span>
-                              </label>
-                              <input
-                                type="range"
-                                min={80}
-                                max={600}
-                                step={10}
-                                value={taquitoVelocidadMs}
-                                onChange={(e) => setTaquitoVelocidadMs(Number(e.target.value))}
-                                className="w-full accent-amber-400 cursor-pointer"
-                              />
-                              <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                                <span>80ms rápido</span>
-                                <span>600ms pausa</span>
-                              </div>
-                            </div>
-
-                            <div>
-                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                                Categoría Fonológica
-                              </label>
-                              <select
-                                value={taquitoCategoriaFonologica}
-                                onChange={(e) => setTaquitoCategoriaFonologica(e.target.value as any)}
-                                className="w-full px-2.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-white"
-                              >
-                                <option value="todas">Mixta / Misión Completa</option>
-                                {CATEGORIAS_BANCO_TAQUITO.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.icono} {c.id}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          </div>
-
-                          {/* Barra rápida para añadir varias palabras nuevas */}
-                          <div className="bg-indigo-950/50 border border-indigo-500/40 rounded-xl p-3.5 space-y-2">
-                            <label className="block text-xs font-black text-indigo-200 flex items-center gap-1.5">
-                              <Wand2 className="w-4 h-4 text-amber-300" />
-                              <span>Añadir nuevas palabras (se generan sus 3 distractores visuales automáticamente)</span>
-                            </label>
-                            <div className="flex flex-col sm:flex-row gap-2">
-                              <input
-                                type="text"
-                                value={taquitoLoteRapido}
-                                onChange={(e) => setTaquitoLoteRapido(e.target.value)}
-                                placeholder="Escribe palabras separadas por comas (ej. brújula, cráter, planeta, estrella)"
-                                className="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
-                              />
-                              <button
-                                type="button"
-                                onClick={handleAnadirLoteTaquito}
-                                className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-                              >
-                                <Plus className="w-4 h-4 stroke-[3]" />
-                                <span>Añadir palabras</span>
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Listado editable de todas las palabras cargadas */}
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-300 tabular-nums">
-                                Palabras en esta unidad ({taquitoPalabrasDetalle.length}):
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setTaquitoPalabrasDetalle([
-                                    ...taquitoPalabrasDetalle,
-                                    { palabra: '', distractores: ['', '', ''], explicacion: '' },
-                                  ])
-                                }
-                                className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
-                              >
-                                + Fila vacía
-                              </button>
-                            </div>
-
-                            <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
-                              {taquitoPalabrasDetalle.map((entry, idx) => (
-                                <div
-                                  key={idx}
-                                  className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-2"
-                                >
-                                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                                    <span className="text-[11px] font-mono text-slate-500 w-6 shrink-0 tabular-nums">
-                                      #{idx + 1}
-                                    </span>
-                                    <input
-                                      type="text"
-                                      value={entry.palabra}
-                                      onChange={(e) => {
-                                        const val = e.target.value;
-                                        const copy = [...taquitoPalabrasDetalle];
-                                        copy[idx] = { ...copy[idx], palabra: val };
-                                        setTaquitoPalabrasDetalle(copy);
-                                      }}
-                                      placeholder="Palabra objetivo"
-                                      className="w-full sm:w-44 px-3 py-1.5 bg-slate-900 border border-indigo-500/40 rounded-lg text-xs font-black text-amber-300 focus:outline-none focus:border-amber-400"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (!entry.palabra.trim()) return;
-                                        const gen = generarDistractoresPalabra(entry.palabra.trim());
-                                        const copy = [...taquitoPalabrasDetalle];
-                                        copy[idx] = {
-                                          ...copy[idx],
-                                          distractores: [gen[0], gen[1], gen[2]],
-                                        };
-                                        setTaquitoPalabrasDetalle(copy);
-                                      }}
-                                      title="Regenerar 3 distractores visuales"
-                                      className="px-2.5 py-1.5 bg-slate-800 hover:bg-indigo-600 text-slate-200 rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
-                                    >
-                                      ↻ Distractores
-                                    </button>
-                                    <div className="grid grid-cols-3 gap-1.5 flex-1">
-                                      {[0, 1, 2].map((dIdx) => (
-                                        <input
-                                          key={dIdx}
-                                          type="text"
-                                          value={entry.distractores[dIdx] || ''}
-                                          onChange={(e) => {
-                                            const copy = [...taquitoPalabrasDetalle];
-                                            const nextD = [...copy[idx].distractores] as [string, string, string];
-                                            nextD[dIdx] = e.target.value;
-                                            copy[idx] = { ...copy[idx], distractores: nextD };
-                                            setTaquitoPalabrasDetalle(copy);
-                                          }}
-                                          placeholder={`Distractor ${dIdx + 1}`}
-                                          className="px-2 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-[11px] text-slate-200 focus:outline-none focus:border-indigo-400"
-                                        />
-                                      ))}
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setTaquitoPalabrasDetalle(
-                                          taquitoPalabrasDetalle.filter((_, i) => i !== idx)
-                                        )
-                                      }
-                                      className="p-1.5 text-rose-400 hover:bg-rose-500/20 rounded-lg cursor-pointer shrink-0"
-                                      title="Quitar palabra"
-                                    >
-                                      ✕
-                                    </button>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 1. Cuestionario / Lectura */}
-                      {tipologia === 'cuestionario_lectura' && (
-                        <div className="space-y-4">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-300 mb-1">
-                              Texto Base / Lectura
-                            </label>
-                            <textarea
-                              rows={4}
-                              value={cuestionarioTexto}
-                              onChange={(e) => setCuestionarioTexto(e.target.value)}
-                              placeholder="Escribe o edita el texto completo de lectura..."
-                              className="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl text-xs font-medium text-slate-100 focus:outline-none focus:border-indigo-400"
-                            />
-                          </div>
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-300 tabular-nums">
-                                Preguntas de Comprensión ({preguntasList.length}):
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPreguntasList([
-                                    ...preguntasList,
-                                    { enunciado: '', opciones: ['', '', '', ''], correctaIndex: 0 },
-                                  ])
-                                }
-                                className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
-                              >
-                                + Añadir Pregunta
-                              </button>
-                            </div>
-                            <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
-                              {preguntasList.map((p, idx) => (
-                                <div
-                                  key={idx}
-                                  className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-2"
-                                >
-                                  <div className="flex gap-2">
-                                    <span className="text-xs font-mono text-amber-300 pt-1.5 tabular-nums">
-                                      P{idx + 1}
-                                    </span>
-                                    <input
-                                      type="text"
-                                      value={p.enunciado}
-                                      onChange={(e) => {
-                                        const copy = [...preguntasList];
-                                        copy[idx].enunciado = e.target.value;
-                                        setPreguntasList(copy);
-                                      }}
-                                      placeholder={`Enunciado de la pregunta ${idx + 1}`}
-                                      className="flex-1 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-white"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setPreguntasList(preguntasList.filter((_, i) => i !== idx))
-                                      }
-                                      className="text-rose-400 px-2 text-xs font-bold hover:bg-rose-500/20 rounded-lg cursor-pointer"
-                                    >
-                                      ✕
-                                    </button>
-                                  </div>
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-6">
-                                    {p.opciones.map((opt, optIdx) => (
-                                      <div key={optIdx} className="flex items-center gap-2">
-                                        <input
-                                          type="radio"
-                                          name={`correcta_${idx}`}
-                                          checked={p.correctaIndex === optIdx}
-                                          onChange={() => {
-                                            const copy = [...preguntasList];
-                                            copy[idx].correctaIndex = optIdx;
-                                            setPreguntasList(copy);
-                                          }}
-                                          className="accent-emerald-400 cursor-pointer"
-                                          title="Marcar como respuesta correcta"
-                                        />
-                                        <input
-                                          type="text"
-                                          value={opt}
-                                          onChange={(e) => {
-                                            const copy = [...preguntasList];
-                                            copy[idx].opciones[optIdx] = e.target.value;
-                                            setPreguntasList(copy);
-                                          }}
-                                          placeholder={`Opción ${optIdx + 1}`}
-                                          className={`w-full px-2.5 py-1.5 rounded-lg text-xs border ${
-                                            p.correctaIndex === optIdx
-                                              ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-200 font-bold'
-                                              : 'bg-slate-900 border-slate-700 text-slate-200'
-                                          }`}
-                                        />
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 2. Cuadrículas de palabras (Sopas / Crucigramas / Invertidas) */}
-                      {tipologia === 'cuadricula_palabras' && (
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-300">
-                              Listado de Palabras, Pistas y Orientación:
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPalabrasGrilla([
-                                  ...palabrasGrilla,
-                                  { palabra: '', pista: '', invertida: false },
-                                ])
-                              }
-                              className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
-                            >
-                              + Añadir Palabra
-                            </button>
-                          </div>
-                          {palabrasGrilla.map((item, idx) => (
-                            <div
-                              key={idx}
-                              className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-3 bg-slate-950 border border-slate-800 rounded-xl"
-                            >
-                              <input
-                                type="text"
-                                value={item.palabra}
-                                onChange={(e) => {
-                                  const copy = [...palabrasGrilla];
-                                  copy[idx].palabra = e.target.value;
-                                  setPalabrasGrilla(copy);
-                                }}
-                                placeholder="Palabra (ej. DRAGÓN)"
-                                className="w-full sm:w-1/3 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold uppercase text-amber-300"
-                              />
-                              <input
-                                type="text"
-                                value={item.pista}
-                                onChange={(e) => {
-                                  const copy = [...palabrasGrilla];
-                                  copy[idx].pista = e.target.value;
-                                  setPalabrasGrilla(copy);
-                                }}
-                                placeholder="Pista opcional"
-                                className="flex-1 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200"
-                              />
-                              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-300 cursor-pointer whitespace-nowrap">
-                                <input
-                                  type="checkbox"
-                                  checked={item.invertida}
-                                  onChange={(e) => {
-                                    const copy = [...palabrasGrilla];
-                                    copy[idx].invertida = e.target.checked;
-                                    setPalabrasGrilla(copy);
-                                  }}
-                                  className="accent-amber-400"
-                                />
-                                <span>Invertida / Del revés</span>
-                              </label>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPalabrasGrilla(palabrasGrilla.filter((_, i) => i !== idx))
-                                }
-                                className="text-rose-400 px-2 text-xs font-bold hover:bg-rose-500/20 rounded-lg cursor-pointer"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* 3. Emparejamiento */}
-                      {tipologia === 'emparejamiento' && (
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-300">
-                              Pares de Elementos (A ⟷ B):
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setParesList([...paresList, { elementoA: '', elementoB: '' }])
-                              }
-                              className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
-                            >
-                              + Añadir Par
-                            </button>
-                          </div>
-                          {paresList.map((par, idx) => (
-                            <div
-                              key={idx}
-                              className="flex items-center gap-2 p-3 bg-slate-950 border border-slate-800 rounded-xl"
-                            >
-                              <input
-                                type="text"
-                                value={par.elementoA}
-                                onChange={(e) => {
-                                  const copy = [...paresList];
-                                  copy[idx].elementoA = e.target.value;
-                                  setParesList(copy);
-                                }}
-                                placeholder="Elemento A"
-                                className="flex-1 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white font-bold"
-                              />
-                              <span className="font-bold text-amber-400">⟷</span>
-                              <input
-                                type="text"
-                                value={par.elementoB}
-                                onChange={(e) => {
-                                  const copy = [...paresList];
-                                  copy[idx].elementoB = e.target.value;
-                                  setParesList(copy);
-                                }}
-                                placeholder="Elemento B"
-                                className="flex-1 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-emerald-300"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setParesList(paresList.filter((_, i) => i !== idx))}
-                                className="text-rose-400 px-2 text-xs font-bold hover:bg-rose-500/20 rounded-lg cursor-pointer"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* 4. Clasificación / Ordenación */}
-                      {tipologia === 'clasificacion_ordenacion' && (
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-300">
-                              Categorías, Líneas o Ítems Ordenados:
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCategoriasList([
-                                  ...categoriasList,
-                                  { categoria: '', itemsStr: '' },
-                                ])
-                              }
-                              className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
-                            >
-                              + Añadir Fila
-                            </button>
-                          </div>
-                          {categoriasList.map((cat, idx) => (
-                            <div
-                              key={idx}
-                              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-3 bg-slate-950 border border-slate-800 rounded-xl"
-                            >
-                              <input
-                                type="text"
-                                value={cat.categoria}
-                                onChange={(e) => {
-                                  const copy = [...categoriasList];
-                                  copy[idx].categoria = e.target.value;
-                                  setCategoriasList(copy);
-                                }}
-                                placeholder="Categoría / Bloque"
-                                className="sm:w-1/3 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-amber-300"
-                              />
-                              <input
-                                type="text"
-                                value={cat.itemsStr}
-                                onChange={(e) => {
-                                  const copy = [...categoriasList];
-                                  copy[idx].itemsStr = e.target.value;
-                                  setCategoriasList(copy);
-                                }}
-                                placeholder="Ítems separados por comas o |"
-                                className="flex-1 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white"
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setCategoriasList(categoriasList.filter((_, i) => i !== idx))
-                                }
-                                className="text-rose-400 px-2 text-xs font-bold hover:bg-rose-500/20 rounded-lg cursor-pointer"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* 5. Completar Huecos */}
-                      {tipologia === 'completar_huecos' && (
-                        <div className="space-y-3">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-300 mb-1">
-                              Frases con marcadores ___ (una por línea)
-                            </label>
-                            <textarea
-                              rows={4}
-                              value={textoHuecos}
-                              onChange={(e) => setTextoHuecos(e.target.value)}
-                              placeholder="El dragón ___ por encima de las nubes."
-                              className="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-slate-300 mb-1">
-                              Soluciones en orden (separadas por comas)
-                            </label>
-                            <input
-                              type="text"
-                              value={solucionesHuecos}
-                              onChange={(e) => setSolucionesHuecos(e.target.value)}
-                              placeholder="Ej. vuela, bosque"
-                              className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-emerald-300 font-bold"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 6. Minijuego de Misión */}
-                      {tipologia === 'minijuego_mision' && (
-                        <div className="space-y-3">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-300 mb-1">
-                              Fragmento / Parámetros Específicos de la Misión
-                            </label>
-                            <textarea
-                              rows={3}
-                              value={parametrosMision}
-                              onChange={(e) => setParametrosMision(e.target.value)}
-                              placeholder="Texto de modulación, trabalenguas o parámetros técnicos del reto..."
-                              className="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-slate-300 mb-1">
-                              Guía de Pausas / Condición de Victoria
-                            </label>
-                            <input
-                              type="text"
-                              value={condicionVictoria}
-                              onChange={(e) => setCondicionVictoria(e.target.value)}
-                              placeholder="Ej. Pausa en comas y puntos; acierto superior al 80%"
-                              className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-amber-300"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 7. Teoría Infantil del Subcontenido (Subo de Nivel) */}
-                      {tipologia === 'teoria_subcontenido' && (
-                        <div className="space-y-3">
-                          <div>
-                            <label className="block text-xs font-bold text-amber-300 mb-1">
-                              📖 Explicación / Concepto para Niños *
-                            </label>
-                            <textarea
-                              rows={3}
-                              value={teoriaConcepto}
-                              onChange={(e) => setTeoriaConcepto(e.target.value)}
-                              placeholder="Explica el contenido con frases cortas y sencillas adaptadas a niños..."
-                              className="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-indigo-300 mb-1">
-                              ✨ Ejemplo Práctico *
-                            </label>
-                            <textarea
-                              rows={2}
-                              value={teoriaEjemplo}
-                              onChange={(e) => setTeoriaEjemplo(e.target.value)}
-                              placeholder="Ej. Antes de P y B va M: cam-pa-na, tam-bor."
-                              className="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl text-xs text-indigo-100 focus:outline-none focus:border-indigo-400"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-emerald-300 mb-1">
-                              💡 Truco / Consejo para Recordar
-                            </label>
-                            <input
-                              type="text"
-                              value={teoriaConsejo}
-                              onChange={(e) => setTeoriaConsejo(e.target.value)}
-                              placeholder="Ej. Fíjate en la letra siguiente: si es P o B, usa siempre M."
-                              className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-emerald-200 focus:outline-none focus:border-emerald-400"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 8. Lógica Visual y Conjuntos: Diagrama de Venn */}
-                      {tipologia === 'venn_logica' && (
-                        <div className="space-y-3">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-xs font-bold text-slate-300 mb-1">
-                                Nivel de Dificultad
-                              </label>
-                              <select
-                                value={logicLevel}
-                                onChange={(e) => setLogicLevel(e.target.value as any)}
-                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white"
-                              >
-                                <option value="aprendiz">Aprendiz (Nivel 1)</option>
-                                <option value="explorador">Explorador (Nivel 2)</option>
-                                <option value="experto">Experto (Nivel 3)</option>
-                                <option value="maestro">Maestro (Nivel 4)</option>
-                              </select>
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold text-slate-300 mb-1">
-                                Estructura del Diagrama de Venn
-                              </label>
-                              <select
-                                value={vennVariant}
-                                onChange={(e) => setVennVariant(e.target.value as any)}
-                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white"
-                              >
-                                <option value="single">1 Conjunto (Dentro / Fuera)</option>
-                                <option value="disjoint">2 Conjuntos Separados</option>
-                                <option value="intersect_2">2 Conjuntos con Intersección</option>
-                                <option value="subset">Inclusión (Subconjunto B dentro de A)</option>
-                                <option value="intersect_3">3 Conjuntos Secantes</option>
-                              </select>
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-slate-300 mb-1">
-                              Consigna para el alumno
-                            </label>
-                            <input
-                              type="text"
-                              value={logicPrompt}
-                              onChange={(e) => setLogicPrompt(e.target.value)}
-                              placeholder="Ej. Clasifica cada número según sea múltiplo de 2 y/o de 5."
-                              className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
-                            />
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <input
-                              type="text"
-                              value={vennSetALabel}
-                              onChange={(e) => setVennSetALabel(e.target.value)}
-                              placeholder="Etiqueta Conjunto A"
-                              className="px-3 py-2 bg-slate-950 border border-sky-500/40 rounded-xl text-xs font-bold text-sky-200"
-                            />
-                            {vennVariant !== 'single' && (
-                              <input
-                                type="text"
-                                value={vennSetBLabel}
-                                onChange={(e) => setVennSetBLabel(e.target.value)}
-                                placeholder="Etiqueta Conjunto B"
-                                className="px-3 py-2 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-bold text-emerald-200"
-                              />
-                            )}
-                            {vennVariant === 'intersect_3' && (
-                              <input
-                                type="text"
-                                value={vennSetCLabel}
-                                onChange={(e) => setVennSetCLabel(e.target.value)}
-                                placeholder="Etiqueta Conjunto C"
-                                className="px-3 py-2 bg-slate-950 border border-lime-500/40 rounded-xl text-xs font-bold text-lime-200"
-                              />
-                            )}
-                            <input
-                              type="text"
-                              value={vennOutsideLabel}
-                              onChange={(e) => setVennOutsideLabel(e.target.value)}
-                              placeholder="Etiqueta Exterior (Fuera)"
-                              className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-300"
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-300">
-                                Elementos y Zona Correcta:
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setVennItemsList([
-                                    ...vennItemsList,
-                                    { label: '', targetRegion: 'A', hintText: '' },
-                                  ])
-                                }
-                                className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold cursor-pointer"
-                              >
-                                + Añadir Elemento
-                              </button>
-                            </div>
-                            {vennItemsList.map((it, idx) => (
-                              <div key={idx} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
-                                <input
-                                  type="text"
-                                  value={it.label}
-                                  onChange={(e) => {
-                                    const copy = [...vennItemsList];
-                                    copy[idx].label = e.target.value;
-                                    setVennItemsList(copy);
-                                  }}
-                                  placeholder="Elemento (ej. 10 o Triángulo)"
-                                  className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-bold"
-                                />
-                                <select
-                                  value={it.targetRegion}
-                                  onChange={(e) => {
-                                    const copy = [...vennItemsList];
-                                    copy[idx].targetRegion = e.target.value;
-                                    setVennItemsList(copy);
-                                  }}
-                                  className="px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-bold text-amber-300"
-                                >
-                                  <option value="A">Solo A</option>
-                                  {vennVariant !== 'single' && <option value="B">Solo B</option>}
-                                  {(vennVariant === 'intersect_2' || vennVariant === 'intersect_3') && (
-                                    <option value="AB">Intersección A ∩ B</option>
-                                  )}
-                                  {vennVariant === 'intersect_3' && (
-                                    <>
-                                      <option value="C">Solo C</option>
-                                      <option value="AC">A ∩ C</option>
-                                      <option value="BC">B ∩ C</option>
-                                      <option value="ABC">Triple A ∩ B ∩ C</option>
-                                    </>
-                                  )}
-                                  <option value="OUT">Fuera (OUT)</option>
-                                </select>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setVennItemsList(vennItemsList.filter((_, i) => i !== idx))
-                                  }
-                                  className="text-rose-400 px-2 text-xs font-bold hover:bg-rose-500/20 rounded-lg cursor-pointer"
-                                >
-                                  ✕
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <input
-                              type="text"
-                              value={logicHint1}
-                              onChange={(e) => setLogicHint1(e.target.value)}
-                              placeholder="Pista 1 (nivel conceptual)"
-                              className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-200"
-                            />
-                            <input
-                              type="text"
-                              value={logicHint2}
-                              onChange={(e) => setLogicHint2(e.target.value)}
-                              placeholder="Pista 2 (enfoque específico)"
-                              className="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-200"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 9. Lógica Visual y Conjuntos: Mapa Mental / Conceptual */}
-                      {tipologia === 'mindmap_logica' && (
-                        <div className="space-y-3">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-xs font-bold text-slate-300 mb-1">
-                                Nivel de Dificultad
-                              </label>
-                              <select
-                                value={logicLevel}
-                                onChange={(e) => setLogicLevel(e.target.value as any)}
-                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white"
-                              >
-                                <option value="aprendiz">Aprendiz (Nivel 1)</option>
-                                <option value="explorador">Explorador (Nivel 2)</option>
-                                <option value="experto">Experto (Nivel 3)</option>
-                                <option value="maestro">Maestro (Nivel 4)</option>
-                              </select>
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold text-slate-300 mb-1">
-                                Nodo Central del Mapa
-                              </label>
-                              <input
-                                type="text"
-                                value={mindmapCentralLabel}
-                                onChange={(e) => setMindmapCentralLabel(e.target.value)}
-                                placeholder="Ej. Triángulos según sus lados"
-                                className="w-full px-3 py-2 bg-slate-950 border border-indigo-500/40 rounded-xl text-xs font-bold text-white"
-                              />
-                            </div>
-                          </div>
-
-                          <input
-                            type="text"
-                            value={logicPrompt}
-                            onChange={(e) => setLogicPrompt(e.target.value)}
-                            placeholder="Consigna para el alumno..."
-                            className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
-                          />
-
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-300">
-                                Ramas y Fichas Respuesta:
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setMindmapBranchesList([
-                                    ...mindmapBranchesList,
-                                    { connectorLabel: '', nodeLabel: '', slotAnswer: '', clue: '' },
-                                  ])
-                                }
-                                className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold cursor-pointer"
-                              >
-                                + Añadir Rama
-                              </button>
-                            </div>
-                            {mindmapBranchesList.map((br, idx) => (
+                        <div className="space-y-2">
+                          {formOptions.map((optText, idx) => {
+                            const isCorrect = formCorrectIndex === idx;
+                            return (
                               <div
                                 key={idx}
-                                className="p-2.5 bg-slate-950 border border-slate-800 rounded-xl grid grid-cols-1 sm:grid-cols-4 gap-2 items-center"
+                                className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2 rounded-xl transition"
+                                style={{
+                                  backgroundColor: 'var(--bg-card)',
+                                  border: isCorrect
+                                    ? '1.5px solid var(--secondary)'
+                                    : '1px solid var(--border-card)',
+                                }}
                               >
-                                <input
-                                  type="text"
-                                  value={br.connectorLabel}
-                                  onChange={(e) => {
-                                    const copy = [...mindmapBranchesList];
-                                    copy[idx].connectorLabel = e.target.value;
-                                    setMindmapBranchesList(copy);
-                                  }}
-                                  placeholder="Conector (ej. todo / 3 lados)"
-                                  className="px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-300"
-                                />
-                                <input
-                                  type="text"
-                                  value={br.nodeLabel}
-                                  onChange={(e) => {
-                                    const copy = [...mindmapBranchesList];
-                                    copy[idx].nodeLabel = e.target.value;
-                                    setMindmapBranchesList(copy);
-                                  }}
-                                  placeholder="Rama (ej. Equilátero)"
-                                  className="px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-amber-300"
-                                />
-                                <input
-                                  type="text"
-                                  value={br.slotAnswer}
-                                  onChange={(e) => {
-                                    const copy = [...mindmapBranchesList];
-                                    copy[idx].slotAnswer = e.target.value;
-                                    setMindmapBranchesList(copy);
-                                  }}
-                                  placeholder="Ficha correcta"
-                                  className="px-2.5 py-1.5 bg-slate-900 border border-emerald-500/40 rounded-lg text-xs font-bold text-emerald-300"
-                                />
-                                <div className="flex gap-1.5 items-center">
-                                  <input
-                                    type="text"
-                                    value={br.clue}
-                                    onChange={(e) => {
-                                      const copy = [...mindmapBranchesList];
-                                      copy[idx].clue = e.target.value;
-                                      setMindmapBranchesList(copy);
-                                    }}
-                                    placeholder="Pista atributo"
-                                    className="flex-1 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-300"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setMindmapBranchesList(
-                                        mindmapBranchesList.filter((_, i) => i !== idx)
-                                      )
-                                    }
-                                    className="text-rose-400 px-2 text-xs font-bold cursor-pointer"
-                                  >
-                                    ✕
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 10. Lógica Visual y Conjuntos: Diagrama de Carroll */}
-                      {tipologia === 'carroll_logica' && (
-                        <div className="space-y-3">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-xs font-bold text-slate-300 mb-1">
-                                Nivel de Dificultad
-                              </label>
-                              <select
-                                value={logicLevel}
-                                onChange={(e) => setLogicLevel(e.target.value as any)}
-                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white"
-                              >
-                                <option value="aprendiz">Aprendiz (Nivel 1)</option>
-                                <option value="explorador">Explorador (Nivel 2)</option>
-                                <option value="experto">Experto (Nivel 3)</option>
-                                <option value="maestro">Maestro (Nivel 4)</option>
-                              </select>
-                            </div>
-                            <div>
-                              <label className="block text-xs font-bold text-slate-300 mb-1">
-                                Consigna para el alumno
-                              </label>
-                              <input
-                                type="text"
-                                value={logicPrompt}
-                                onChange={(e) => setLogicPrompt(e.target.value)}
-                                placeholder="Ej. Clasifica cada número mirando su fila y columna."
-                                className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2.5">
-                            <input
-                              type="text"
-                              value={carrollRow0}
-                              onChange={(e) => setCarrollRow0(e.target.value)}
-                              placeholder="Fila 1 (arriba)"
-                              className="px-3 py-2 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-bold text-emerald-200"
-                            />
-                            <input
-                              type="text"
-                              value={carrollRow1}
-                              onChange={(e) => setCarrollRow1(e.target.value)}
-                              placeholder="Fila 2 (abajo)"
-                              className="px-3 py-2 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs font-bold text-emerald-200"
-                            />
-                            <input
-                              type="text"
-                              value={carrollCol0}
-                              onChange={(e) => setCarrollCol0(e.target.value)}
-                              placeholder="Columna 1 (izq.)"
-                              className="px-3 py-2 bg-slate-950 border border-sky-500/40 rounded-xl text-xs font-bold text-sky-200"
-                            />
-                            <input
-                              type="text"
-                              value={carrollCol1}
-                              onChange={(e) => setCarrollCol1(e.target.value)}
-                              placeholder="Columna 2 (der.)"
-                              className="px-3 py-2 bg-slate-950 border border-sky-500/40 rounded-xl text-xs font-bold text-sky-200"
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-300">
-                                Elementos y Celda Correcta (2×2):
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setCarrollItemsList([
-                                    ...carrollItemsList,
-                                    { label: '', targetCell: 'r0c0' },
-                                  ])
-                                }
-                                className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold cursor-pointer"
-                              >
-                                + Añadir Elemento
-                              </button>
-                            </div>
-                            {carrollItemsList.map((it, idx) => (
-                              <div key={idx} className="flex gap-2 items-center">
-                                <input
-                                  type="text"
-                                  value={it.label}
-                                  onChange={(e) => {
-                                    const copy = [...carrollItemsList];
-                                    copy[idx].label = e.target.value;
-                                    setCarrollItemsList(copy);
-                                  }}
-                                  placeholder="Elemento (ej. 12 o 3/4)"
-                                  className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white font-bold"
-                                />
-                                <select
-                                  value={it.targetCell}
-                                  onChange={(e) => {
-                                    const copy = [...carrollItemsList];
-                                    copy[idx].targetCell = e.target.value as any;
-                                    setCarrollItemsList(copy);
-                                  }}
-                                  className="px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-bold text-amber-300"
-                                >
-                                  <option value="r0c0">Fila 1 · Col 1</option>
-                                  <option value="r0c1">Fila 1 · Col 2</option>
-                                  <option value="r1c0">Fila 2 · Col 1</option>
-                                  <option value="r1c1">Fila 2 · Col 2</option>
-                                </select>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setCarrollItemsList(carrollItemsList.filter((_, i) => i !== idx))
+                                <label
+                                  className="flex items-center gap-1.5 px-2 py-1 rounded-lg cursor-pointer shrink-0 select-none text-xs font-bold"
+                                  style={
+                                    isCorrect
+                                      ? {
+                                          backgroundColor: 'color-mix(in srgb, var(--secondary) 16%, transparent)',
+                                          color: 'var(--text-main)',
+                                        }
+                                      : { color: 'var(--text-muted)' }
                                   }
-                                  className="text-rose-400 px-2 text-xs font-bold cursor-pointer"
                                 >
-                                  ✕
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                                  <input
+                                    type="radio"
+                                    name="correct-option-radio"
+                                    disabled={!isColaboradorHabilitado}
+                                    checked={isCorrect}
+                                    onChange={() => setFormCorrectIndex(idx)}
+                                    className="accent-emerald-600 cursor-pointer"
+                                  />
+                                  <span className="hidden sm:inline">Correcta</span>
+                                </label>
 
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full py-3.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 rounded-2xl font-black text-sm shadow-xl transition flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50"
-                  >
-                    {submitting ? (
-                      <>
-                        <RefreshCw className="w-5 h-5 animate-spin" />
-                        <span>
-                          {pick({
-                            es: 'Auditando y aplicando en consola...',
-                            eu: 'Ikuskatzen eta kontsolan aplikatzen...',
-                            ca: 'Auditant i aplicant en consola...',
-                            gl: 'Auditando e aplicando na consola...',
+                                <input
+                                  type="text"
+                                  value={optText}
+                                  disabled={!isColaboradorHabilitado}
+                                  onChange={(e) => {
+                                    const next = [...formOptions];
+                                    next[idx] = e.target.value;
+                                    setFormOptions(next);
+                                  }}
+                                  placeholder={
+                                    isCorrect
+                                      ? `Opción ${idx + 1} (respuesta correcta)`
+                                      : `Opción ${idx + 1} (distractor)`
+                                  }
+                                  className="flex-1 min-w-[140px] h-9 px-2.5 rounded-lg text-sm font-medium focus:outline-none"
+                                  style={{
+                                    backgroundColor: 'transparent',
+                                    color: 'var(--text-main)',
+                                  }}
+                                />
+
+                                {isColaboradorHabilitado && (
+                                  <div className="flex items-center gap-1 shrink-0 ml-auto">
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() => handleMoveOption(idx, 'up')}
+                                      className="p-1.5 rounded-lg opacity-70 hover:opacity-100 disabled:opacity-25 cursor-pointer"
+                                      aria-label="Subir opción"
+                                      title="Subir"
+                                    >
+                                      <ChevronUp className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === formOptions.length - 1}
+                                      onClick={() => handleMoveOption(idx, 'down')}
+                                      className="p-1.5 rounded-lg opacity-70 hover:opacity-100 disabled:opacity-25 cursor-pointer"
+                                      aria-label="Bajar opción"
+                                      title="Bajar"
+                                    >
+                                      <ChevronDown className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={formOptions.length <= MIN_OPTIONS}
+                                      onClick={() => handleRemoveOption(idx)}
+                                      className="p-1.5 rounded-lg opacity-70 hover:opacity-100 disabled:opacity-25 cursor-pointer"
+                                      aria-label="Eliminar opción"
+                                      title="Eliminar"
+                                    >
+                                      <Trash2 className="w-4 h-4 text-rose-500" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
                           })}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-5 h-5" />
-                        <span>
-                          {tipoAccion === 'crear'
-                            ? pick({
-                                es: 'Enviar Nueva Actividad',
-                                eu: 'Bidali Jarduera Berria',
-                                ca: 'Envia Nova Activitat',
-                                gl: 'Enviar Nova Actividade',
-                              })
-                            : tipoAccion === 'editar'
-                            ? pick({
-                                es: 'Guardar Modificación',
-                                eu: 'Gorde Aldaketa',
-                                ca: 'Desa Modificació',
-                                gl: 'Gardar Modificación',
-                              })
-                            : pick({
-                                es: 'Enviar Solicitud de Baja',
-                                eu: 'Bidali Baja Eskaera',
-                                ca: 'Envia Sol·licitud de Baixa',
-                                gl: 'Enviar Solicitude de Baixa',
-                              })}
-                        </span>
+                        </div>
+
+                        {(filledOptionsCount < MIN_OPTIONS || !hasValidCorrectSelection) && (
+                          <p className="text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            {filledOptionsCount < MIN_OPTIONS
+                              ? 'Completa al menos 2 opciones de respuesta.'
+                              : 'Marca una opción rellena como respuesta correcta.'}
+                          </p>
+                        )}
                       </>
                     )}
-                  </button>
-                </form>
-              </div>
-            </div>
-          )}
 
-          {/* ========================================================================= */}
-          {/* VISTA 2: HISTORIAL Y BANDEJA DE PROPUESTAS                                */}
-          {/* ========================================================================= */}
-          {subTab === 'mis_propuestas' && (
-            <div className="bg-slate-950/95 rounded-3xl p-6 border-2 border-slate-800 shadow-2xl space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                <div>
-                  <h2 className="text-xl font-black text-white font-['Fredoka']">
-                    {pick({
-                      es: 'Historial de Propuestas Curriculares',
-                      eu: 'Curriculum Proposamenen Historia',
-                      ca: 'Historial de Propostes Curriculars',
-                      gl: 'Historial de Propostas Curriculares',
-                    })}
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    {pick({
-                      es: 'Las propuestas aprobadas por IA o Admin ya están activas en los módulos de juego.',
-                      eu: 'IAk edo Adminak onartutako proposamenak jada aktibo daude joko-moduluetan.',
-                      ca: 'Les propostes aprovades per IA o Admin ja estan actives als mòduls de joc.',
-                      gl: 'As propostas aprobadas por IA ou Admin xa están activas nos módulos de xogo.',
-                    })}
-                  </p>
+                    {formResponseFormat === 'numeric_input' && (
+                      <>
+                        <div>
+                          <h3 className="text-xs sm:text-sm font-extrabold">
+                            Respuesta numérica exacta
+                          </h3>
+                          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                            El alumno escribirá un número. Puedes indicar margen decimal y unidad.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <div className="sm:col-span-1">
+                            <label className="block text-[11px] font-bold mb-1">
+                              Valor exacto *
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              disabled={!isColaboradorHabilitado}
+                              value={formExactValue}
+                              onChange={(e) => setFormExactValue(e.target.value)}
+                              placeholder="Ej. 12,5 o 42"
+                              className="w-full h-10 px-3 rounded-xl text-sm font-mono font-bold focus:outline-none focus:ring-2"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold mb-1">
+                              Tolerancia <span style={{ color: 'var(--text-muted)' }}>(opc.)</span>
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              disabled={!isColaboradorHabilitado}
+                              value={formTolerance}
+                              onChange={(e) => setFormTolerance(e.target.value)}
+                              placeholder="Ej. 0.01 o 0.1"
+                              className="w-full h-10 px-3 rounded-xl text-sm font-mono focus:outline-none focus:ring-2"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold mb-1">
+                              Unidad <span style={{ color: 'var(--text-muted)' }}>(opc.)</span>
+                            </label>
+                            <input
+                              type="text"
+                              disabled={!isColaboradorHabilitado}
+                              value={formUnit}
+                              onChange={(e) => setFormUnit(e.target.value)}
+                              placeholder="Ej. cm, €, kg"
+                              className="w-full h-10 px-3 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          </div>
+                        </div>
+                        {!hasValidNumeric && (
+                          <p className="text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            {parsedExactNumeric === null
+                              ? 'Introduce un número válido como respuesta exacta.'
+                              : 'La tolerancia decimal debe ser mayor o igual que 0.'}
+                          </p>
+                        )}
+                      </>
+                    )}
+
+                    {formResponseFormat === 'boolean' && (
+                      <>
+                        <div>
+                          <h3 className="text-xs sm:text-sm font-extrabold">
+                            Afirmación Verdadero / Falso
+                          </h3>
+                          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                            Elige la respuesta correcta y justifica el porqué en la explicación de abajo.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          {[
+                            { val: true, label: 'Verdadera' },
+                            { val: false, label: 'Falsa' },
+                          ].map(({ val, label }) => {
+                            const selected = formBooleanValue === val;
+                            return (
+                              <button
+                                key={String(val)}
+                                type="button"
+                                disabled={!isColaboradorHabilitado}
+                                onClick={() => {
+                                  gameAudio.playPop();
+                                  setFormBooleanValue(val);
+                                }}
+                                className="oculux-cycle-btn min-h-[54px] px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
+                                style={
+                                  selected
+                                    ? {
+                                        backgroundColor: val
+                                          ? 'var(--secondary)'
+                                          : '#E11D48',
+                                        color: '#FFFFFF',
+                                        borderColor: val
+                                          ? 'var(--secondary)'
+                                          : '#E11D48',
+                                      }
+                                    : {
+                                        backgroundColor: 'var(--bg-card)',
+                                        color: 'var(--text-main)',
+                                        borderColor: 'var(--border-card)',
+                                      }
+                                }
+                              >
+                                {selected && <CheckCircle2 className="w-4 h-4" />}
+                                <span>{label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {formBooleanValue === null && (
+                          <p className="text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            Marca si la afirmación es Verdadera o Falsa.
+                          </p>
+                        )}
+                      </>
+                    )}
+
+                    {formResponseFormat === 'ordering' && (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-xs sm:text-sm font-extrabold">
+                              Ordenar / Clasificar (orden correcto)
+                            </h3>
+                            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                              Escribe los elementos ya ordenados; al alumno se le mostrarán barajados.
+                            </p>
+                          </div>
+                          {isColaboradorHabilitado && formOrderingItems.length < MAX_ORDER_ITEMS && (
+                            <button
+                              type="button"
+                              onClick={handleAddOrderItem}
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                              style={{
+                                backgroundColor: 'color-mix(in srgb, var(--primary) 13%, transparent)',
+                                color: 'var(--primary)',
+                              }}
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              Añadir elemento
+                            </button>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold mb-1">
+                            Indicación de criterio <span style={{ color: 'var(--text-muted)' }}>(opcional)</span>
+                          </label>
+                          <input
+                            type="text"
+                            disabled={!isColaboradorHabilitado}
+                            value={formOrderingDirection}
+                            onChange={(e) => setFormOrderingDirection(e.target.value)}
+                            placeholder="Ej. De menor a mayor, o Del primero al último"
+                            className="w-full h-9 px-3 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2"
+                            style={{
+                              backgroundColor: 'var(--bg-card)',
+                              color: 'var(--text-main)',
+                              border: '1px solid var(--border-card)',
+                            }}
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          {formOrderingItems.map((itemText, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-2 p-2 rounded-xl"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            >
+                              <span
+                                className="w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums"
+                                style={{
+                                  backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                                  color: 'var(--primary)',
+                                }}
+                              >
+                                {idx + 1}
+                              </span>
+                              <input
+                                type="text"
+                                value={itemText}
+                                disabled={!isColaboradorHabilitado}
+                                onChange={(e) => {
+                                  const next = [...formOrderingItems];
+                                  next[idx] = e.target.value;
+                                  setFormOrderingItems(next);
+                                }}
+                                placeholder={`Elemento en posición ${idx + 1}`}
+                                className="flex-1 min-w-0 h-9 px-2.5 rounded-lg text-sm font-medium focus:outline-none"
+                                style={{
+                                  backgroundColor: 'transparent',
+                                  color: 'var(--text-main)',
+                                }}
+                              />
+                              {isColaboradorHabilitado && (
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    onClick={() => handleMoveOrderItem(idx, 'up')}
+                                    className="p-1.5 rounded-lg opacity-70 hover:opacity-100 disabled:opacity-25 cursor-pointer"
+                                    aria-label="Subir elemento"
+                                  >
+                                    <ChevronUp className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === formOrderingItems.length - 1}
+                                    onClick={() => handleMoveOrderItem(idx, 'down')}
+                                    className="p-1.5 rounded-lg opacity-70 hover:opacity-100 disabled:opacity-25 cursor-pointer"
+                                    aria-label="Bajar elemento"
+                                  >
+                                    <ChevronDown className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={formOrderingItems.length <= MIN_OPTIONS}
+                                    onClick={() => handleRemoveOrderItem(idx)}
+                                    className="p-1.5 rounded-lg opacity-70 hover:opacity-100 disabled:opacity-25 cursor-pointer"
+                                    aria-label="Eliminar elemento"
+                                  >
+                                    <Trash2 className="w-4 h-4 text-rose-500" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        {cleanedOrderingItems.length < MIN_OPTIONS && (
+                          <p className="text-xs font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            Escribe al menos 2 elementos para ordenar.
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  </>
+                  )}
+
+                  {/* Pista (CPA) */}
+                  <div>
+                    <label className="block text-xs font-bold mb-1.5">
+                      Pista / Ayuda CPA <span style={{ color: 'var(--text-muted)' }}>(opcional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formHint}
+                      disabled={!isColaboradorHabilitado}
+                      onChange={(e) => setFormHint(e.target.value)}
+                      placeholder="Ej. Separa primero las decenas y luego las unidades."
+                      className="w-full h-10 px-3 rounded-xl text-sm focus:outline-none focus:ring-2"
+                      style={{
+                        backgroundColor: 'var(--bg-canvas)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-card)',
+                      }}
+                    />
+                  </div>
+
+                  {/* Explicación / Retroalimentación */}
+                  <div>
+                    <label className="block text-xs font-bold mb-1.5">
+                      {formResponseFormat === 'boolean'
+                        ? 'Justificación de por qué es verdadera o falsa'
+                        : 'Explicación / Retroalimentación tras responder'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={formExplanation}
+                      disabled={!isColaboradorHabilitado}
+                      onChange={(e) => setFormExplanation(e.target.value)}
+                      placeholder={
+                        formResponseFormat === 'boolean'
+                          ? 'Ej. Es falsa porque un cuadrado siempre tiene los 4 lados iguales.'
+                          : 'Ej. Como 6 + 4 = 10, al sumar un 3 más llegamos a 13.'
+                      }
+                      className="w-full p-3 rounded-xl text-sm leading-relaxed focus:outline-none focus:ring-2 resize-y"
+                      style={{
+                        backgroundColor: 'var(--bg-canvas)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-card)',
+                      }}
+                    />
+                  </div>
+
+                  {/* Dificultad */}
+                  <div>
+                    <label className="block text-xs font-bold mb-1.5">Dificultad</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {DIFFICULTY_OPTIONS.map((opt) => {
+                        const active = formDificultad === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            disabled={!isColaboradorHabilitado}
+                            onClick={() => setFormDificultad(opt.id)}
+                            className="h-10 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer"
+                            style={
+                              active
+                                ? {
+                                    backgroundColor: 'var(--primary)',
+                                    color: '#FFFFFF',
+                                    border: '1px solid var(--primary)',
+                                  }
+                                : {
+                                    backgroundColor: 'var(--bg-canvas)',
+                                    color: 'var(--text-main)',
+                                    border: '1px solid var(--border-card)',
+                                  }
+                            }
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Nota pedagógica opcional */}
+                  <div>
+                    <label className="block text-xs font-bold mb-1.5">
+                      Nota pedagógica interna <span style={{ color: 'var(--text-muted)' }}>(opcional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formNotas}
+                      disabled={!isColaboradorHabilitado}
+                      onChange={(e) => setFormNotas(e.target.value)}
+                      placeholder="Ej. Simplificado para reforzar el paso por la decena."
+                      className="w-full h-10 px-3 rounded-xl text-sm focus:outline-none focus:ring-2"
+                      style={{
+                        backgroundColor: 'var(--bg-canvas)',
+                        color: 'var(--text-main)',
+                        border: '1px solid var(--border-card)',
+                      }}
+                    />
+                  </div>
+
+                  {/* Acciones del formulario */}
+                  <div
+                    className="pt-3 flex flex-wrap items-center justify-between gap-2.5"
+                    style={{ borderTop: '1px solid var(--border-card)' }}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      {editorMode === 'editar' && selectedActivity && (
+                        <button
+                          type="button"
+                          disabled={submitting || !canEditActivePatchLocale}
+                          onClick={restaurarOriginalEnFormulario}
+                          className="oculux-cycle-btn px-3 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          style={{
+                            backgroundColor: 'var(--bg-canvas)',
+                            color: 'var(--text-main)',
+                          }}
+                          title={`Restaurar solo el idioma ${formLocale.toUpperCase()}`}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          Restaurar ({formLocale.toUpperCase()})
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          gameAudio.playPop();
+                          setDrawerTab('vista_previa');
+                        }}
+                        className="oculux-cycle-btn px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        style={{
+                          backgroundColor: 'color-mix(in srgb, var(--secondary) 14%, transparent)',
+                          color: 'var(--text-main)',
+                          borderColor: 'color-mix(in srgb, var(--secondary) 35%, transparent)',
+                        }}
+                      >
+                        <Eye className="w-3.5 h-3.5" style={{ color: 'var(--secondary)' }} />
+                        Vista previa como alumno
+                      </button>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={
+                        submitting ||
+                        !(editorMode === 'crear' ? canCreateActivities : canEditActivePatchLocale) ||
+                        (!(editorMode === 'crear' && formModulo === 'gimnasio' && gimCreateMode === 'parametrica') &&
+                          !isAnswerFormatValid)
+                      }
+                      className="oculux-cycle-btn px-5 py-2.5 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                      style={{
+                        backgroundColor: 'var(--primary)',
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      <Send className="w-4 h-4" />
+                      {submitting
+                        ? 'Guardando...'
+                        : editorMode === 'crear'
+                        ? 'Crear actividad'
+                        : `Guardar cambios (${formLocale.toUpperCase()})`}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                /* PESTAÑA 2: VISTA PREVIA INTERACTIVA COMO ALUMNO */
+                <div className="space-y-4">
+                  <div
+                    className="p-5 rounded-2xl space-y-4"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-card)',
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
+                        {formatCursoLabel(formCurso, appLocale)} · {formLocale.toUpperCase()} ·{' '}
+                        {DIFFICULTY_OPTIONS.find((o) => o.id === formDificultad)?.label}
+                      </span>
+                      <span
+                        className="px-2.5 py-0.5 rounded-md text-[11px] font-bold"
+                        style={{
+                          backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                          color: 'var(--primary)',
+                        }}
+                      >
+                        Simulación de alumno
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h3 className="text-base font-extrabold">
+                        {formTitle.trim() || 'Actividad sin título'}
+                      </h3>
+                      <p className="text-sm sm:text-base leading-relaxed">
+                        {formPrompt.trim() || 'Escribe un enunciado en el editor para probarlo aquí.'}
+                      </p>
+                    </div>
+
+                    {/* Pista CPA desplegable */}
+                    {formHint.trim() && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewShowHint((v) => !v)}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition"
+                          style={{
+                            backgroundColor: 'color-mix(in srgb, var(--accent) 22%, transparent)',
+                            color: 'var(--text-main)',
+                          }}
+                        >
+                          <Lightbulb className="w-3.5 h-3.5" />
+                          {previewShowHint ? 'Ocultar pista' : 'Ver pista (CPA)'}
+                        </button>
+                        {previewShowHint && (
+                          <div
+                            className="mt-2 p-3 rounded-xl text-xs sm:text-sm"
+                            style={{
+                              backgroundColor: 'var(--bg-card)',
+                              border: '1px solid color-mix(in srgb, var(--accent) 50%, transparent)',
+                            }}
+                          >
+                            {formHint.trim()}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Widget real interactivo según el Formato de respuesta elegido */}
+                    <div className="pt-1">
+                      {!previewResponseFormat ? (
+                        <div className="p-3 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/12 border border-amber-500/30">
+                          {formResponseFormat === 'multiple_choice'
+                            ? 'Añade al menos 2 opciones rellenas en el editor para probar la pregunta.'
+                            : formResponseFormat === 'numeric_input'
+                            ? 'Introduce un número válido en el editor para probar la respuesta numérica.'
+                            : formResponseFormat === 'boolean'
+                            ? 'Elige Verdadera o Falsa en el editor para probar esta afirmación.'
+                            : 'Añade al menos 2 elementos en el editor para probar el reto de ordenar.'}
+                        </div>
+                      ) : (
+                        <ResponseFormatWidget
+                          key={`${selectedActivity?.id || 'new'}_${formResponseFormat}_${formExactValue}_${formTolerance}_${formUnit}_${String(formBooleanValue)}_${cleanedOrderingItems.join('|')}_${previewOptions.map((o) => o.text).join('|')}`}
+                          responseFormat={previewResponseFormat}
+                          seed={`preview_${selectedActivity?.id || 'new'}_${formTitle}`}
+                          explanation={formExplanation}
+                          showFeedbackBanner
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Acciones inferiores de la vista previa */}
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setDrawerTab('editar')}
+                      className="oculux-cycle-btn flex-1 py-3 px-4 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--bg-canvas)',
+                        color: 'var(--text-main)',
+                      }}
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      Volver al editor
+                    </button>
+
+                    {!isTranslator && onLaunchTab && (
+                      <button
+                        type="button"
+                        onClick={() => handleLaunchActivity(targetLaunchTab)}
+                        className="oculux-cycle-btn flex-1 py-3 px-4 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--primary)',
+                          color: '#FFFFFF',
+                        }}
+                      >
+                        <Play className="w-4 h-4 fill-current" />
+                        Probar en el módulo real
+                      </button>
+                    )}
+                  </div>
                 </div>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* MODAL EDITOR EN PARALELO DE TRADUCCIONES (PUENTE ES + IA) */}
+      {translationEditorTarget && (() => {
+        const { activity: act, targetLang } = translationEditorTarget;
+        const refLang = act.referenceLanguage || 'es';
+        const hasEsBridge = refLang !== 'es' && Boolean(act.translations?.es?.title);
+        const leftContent = extractLocalizedContentFromActivity(act, sideSourceLang);
+        const currentStatus: TranslationStatus =
+          act.translationStatus?.[targetLang] || 'missing';
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Editor paralelo de traducción"
+          >
+            <div
+              className="oculux-cycle-card w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl"
+              style={{
+                backgroundColor: 'var(--bg-card)',
+                color: 'var(--text-main)',
+              }}
+            >
+              {/* Cabecera del editor paralelo */}
+              <div
+                className="px-5 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0"
+                style={{ borderBottom: '1px solid var(--border-card)' }}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span
+                      className="px-2 py-0.5 rounded text-[11px] font-black uppercase"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--primary) 13%, transparent)',
+                        color: 'var(--primary)',
+                      }}
+                    >
+                      {CUSTOM_MODULE_LABELS[act.module]} · {act.grade}.º Primaria
+                    </span>
+                    <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
+                      Referencia: {refLang.toUpperCase()} → Traduciendo a {targetLang.toUpperCase()}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[11px] font-extrabold ${
+                        currentStatus === 'published'
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : currentStatus === 'draft'
+                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                          : 'bg-slate-500/12 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {currentStatus === 'published'
+                        ? 'Publicada'
+                        : currentStatus === 'draft'
+                        ? 'Borrador'
+                        : 'Pendiente'}
+                    </span>
+                  </div>
+                  <h2 className="text-base sm:text-lg font-extrabold truncate">
+                    {act.title}
+                  </h2>
+                </div>
+
                 <button
                   type="button"
-                  onClick={fetchProposals}
-                  className="p-2.5 bg-slate-900 border border-slate-700 text-slate-200 rounded-xl hover:bg-slate-800 transition cursor-pointer"
+                  onClick={() => setTranslationEditorTarget(null)}
+                  className="p-2 rounded-xl cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--text-muted) 10%, transparent)',
+                    color: 'var(--text-main)',
+                  }}
+                  aria-label="Cerrar editor de traducción"
                 >
-                  <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {proposals.length === 0 ? (
-                <div className="py-16 text-center space-y-3">
-                  <BookOpen className="w-12 h-12 text-slate-600 mx-auto" />
-                  <p className="text-slate-400 font-bold text-sm">
-                    {pick({
-                      es: 'No hay propuestas registradas todavía.',
-                      eu: 'Oraindik ez dago erregistratutako proposamenik.',
-                      ca: 'Encara no hi ha propostes registrades.',
-                      gl: 'Aínda non hai propostas rexistradas.',
-                    })}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {proposals.map((prop) => (
-                    <div
-                      key={prop.id}
-                      className="p-5 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-3"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-black uppercase text-amber-300">{prop.modulo}</span>
-                          <span className="text-slate-500">·</span>
-                          <span className="font-bold text-slate-200">{formatCursoLabel(prop.curso, locale)}</span>
-                          <span className="text-slate-500">·</span>
-                          <span className="font-bold uppercase text-indigo-300">{prop.tipoAccion}</span>
-                          {prop.grupoCategoria && (
-                            <>
-                              <span className="text-slate-500">·</span>
-                              <span className="text-slate-300">{prop.grupoCategoria}</span>
-                            </>
-                          )}
+              {/* Cuerpo en 2 columnas */}
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                {sideError && (
+                  <div className="p-3 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/12 text-rose-600 dark:text-rose-300 border border-rose-500/35 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{sideError}</span>
+                  </div>
+                )}
+                {sideFeedback && (
+                  <div
+                    className="p-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--secondary) 14%, transparent)',
+                      border: '1px solid color-mix(in srgb, var(--secondary) 40%, transparent)',
+                    }}
+                  >
+                    <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--secondary)' }} />
+                    <span>{sideFeedback}</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* Columna izquierda: Texto fuente (solo lectura) */}
+                  <div
+                    className="p-4 rounded-2xl space-y-3"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-card)',
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                        Fuente de consulta (solo lectura)
+                      </span>
+                      <div className="inline-flex p-0.5 rounded-lg" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                        <button
+                          type="button"
+                          onClick={() => setSideSourceLang(refLang)}
+                          className="px-2.5 py-1 rounded-md text-[11px] font-extrabold cursor-pointer transition"
+                          style={
+                            sideSourceLang === refLang
+                              ? { backgroundColor: 'var(--primary)', color: '#FFFFFF' }
+                              : { color: 'var(--text-muted)' }
+                          }
+                        >
+                          Original ({refLang.toUpperCase()})
+                        </button>
+                        {hasEsBridge && (
+                          <button
+                            type="button"
+                            onClick={() => setSideSourceLang('es')}
+                            className="px-2.5 py-1 rounded-md text-[11px] font-extrabold cursor-pointer transition"
+                            style={
+                              sideSourceLang === 'es'
+                                ? { backgroundColor: 'var(--secondary)', color: '#FFFFFF' }
+                                : { color: 'var(--text-muted)' }
+                            }
+                          >
+                            ES (puente)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 text-xs sm:text-sm">
+                      <div>
+                        <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                          Título
+                        </span>
+                        <div className="p-2.5 rounded-xl font-bold" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                          {leftContent.title || '—'}
                         </div>
-                        <div>{getStatusChip(prop.estado)}</div>
                       </div>
 
-                      <h3 className="text-base font-black text-white">{prop.tituloActividad}</h3>
-                      <p className="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                        <strong className="text-slate-100">
-                          {pick({ es: 'Justificación:', eu: 'Justifikazioa:', ca: 'Justificació:', gl: 'Xustificación:' })}
-                        </strong>{' '}
-                        {prop.descripcionDetallada}
-                      </p>
+                      <div>
+                        <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                          Descripción
+                        </span>
+                        <div className="p-2.5 rounded-xl whitespace-pre-wrap" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                          {leftContent.description || '—'}
+                        </div>
+                      </div>
 
-                      {prop.analisisIa && (
-                        <div className="bg-indigo-950/60 p-3.5 rounded-xl border border-indigo-500/30 space-y-1">
-                          <div className="flex items-center justify-between text-xs font-bold text-indigo-200">
-                            <span className="flex items-center gap-1.5">
-                              <Cpu className="w-4 h-4 text-indigo-400" />{' '}
-                              {pick({ es: 'Auditoría', eu: 'Ikuskaritza', ca: 'Auditoria', gl: 'Auditoría' })}
-                            </span>
-                            <span className="tabular-nums">
-                              {pick({ es: 'Coherencia:', eu: 'Koherentzia:', ca: 'Coherència:', gl: 'Coherencia:' })}{' '}
-                              {prop.analisisIa.coherenciaPedagogica}%
-                            </span>
+                      {leftContent.prompt !== undefined && (
+                        <div>
+                          <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                            Enunciado / Pregunta
+                          </span>
+                          <div className="p-2.5 rounded-xl whitespace-pre-wrap" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                            {leftContent.prompt || '—'}
                           </div>
-                          <p className="text-xs text-indigo-100 leading-relaxed">
-                            {prop.analisisIa.razonamiento}
-                          </p>
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800">
-                        <span>
-                          {pick({ es: 'Autor:', eu: 'Egilea:', ca: 'Autor:', gl: 'Autor:' })}{' '}
-                          <strong className="text-slate-200">{prop.docenteNombre}</strong> ·{' '}
-                          <span className="tabular-nums">{prop.fechaCreacion}</span>
-                        </span>
-                        {isSuperAdmin &&
-                          (prop.estado === 'pendiente_revision' || prop.estado === 'pendiente_ia') && (
-                            <button
-                              type="button"
-                              onClick={() => setPropuestaSeleccionadaParaRevisar(prop)}
-                              className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                            >
-                              <GitCompare className="w-3.5 h-3.5" />
-                              <span>
-                                {pick({
-                                  es: 'Supervisar / Comparativa',
-                                  eu: 'Ikuskatu / Konparazioa',
-                                  ca: 'Supervisar / Comparativa',
-                                  gl: 'Supervisar / Comparativa',
-                                })}
-                              </span>
-                            </button>
-                          )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                      {leftContent.ttsText !== undefined && (
+                        <div>
+                          <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                            Guion de locución (audio)
+                          </span>
+                          <div className="p-2.5 rounded-xl whitespace-pre-wrap" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                            {leftContent.ttsText || '—'}
+                          </div>
+                        </div>
+                      )}
 
-          {/* ========================================================================= */}
-          {/* VISTA 3: PANEL DE SUPERVISIÓN ADMIN CON COMPARATIVA ANTES / DESPUÉS       */}
-          {/* ========================================================================= */}
-          {subTab === 'supervision' && isSuperAdmin && (
-            <div className="bg-slate-950/95 rounded-3xl p-6 border-2 border-slate-800 shadow-2xl space-y-5">
-              <div className="border-b border-slate-800 pb-4">
-                <h2 className="text-xl font-black text-white font-['Fredoka'] flex items-center gap-2">
-                  <span>🛡️</span>
-                  <span>
-                    {pick({
-                      es: 'Supervisión Admin y Comparativa (Antes / Después)',
-                      eu: 'Admin Ikuskapena eta Konparazioa (Lehen / Ondoren)',
-                      ca: 'Supervisió Admin i Comparativa (Abans / Després)',
-                      gl: 'Supervisión Admin e Comparativa (Antes / Despois)',
-                    })}
-                  </span>
-                </h2>
-                <p className="text-xs text-slate-400">
-                  {pick({
-                    es: 'Revisa cambios pendientes con la comparativa visual exacta, informe y aplica o rechaza.',
-                    eu: 'Berrikusi zain dauden aldaketak ikusizko konparazio zehatzarekin, eta aplikatu edo baztertu.',
-                    ca: 'Revisa canvis pendents amb la comparativa visual exacta i aplica o rebutja.',
-                    gl: 'Revisa cambios pendentes coa comparativa visual exacta e aplica ou rexeita.',
-                  })}
-                </p>
+                      {Array.isArray(leftContent.options) && leftContent.options.length > 0 && (
+                        <div>
+                          <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                            Opciones de respuesta
+                          </span>
+                          <ul className="space-y-1">
+                            {leftContent.options.map((opt, idx) => (
+                              <li
+                                key={idx}
+                                className="px-2.5 py-1.5 rounded-lg text-xs"
+                                style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}
+                              >
+                                {idx + 1}. {opt}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {Array.isArray(leftContent.orderingItems) && leftContent.orderingItems.length > 0 && (
+                        <div>
+                          <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                            Elementos a ordenar {leftContent.orderingDirection ? `(${leftContent.orderingDirection})` : ''}
+                          </span>
+                          <ul className="space-y-1">
+                            {leftContent.orderingItems.map((it, idx) => (
+                              <li
+                                key={idx}
+                                className="px-2.5 py-1.5 rounded-lg text-xs"
+                                style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}
+                              >
+                                {idx + 1}. {it}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {Array.isArray(leftContent.setLabels) && leftContent.setLabels.length === 2 && (
+                        <div>
+                          <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                            Etiquetas de conjuntos (A / B)
+                          </span>
+                          <div className="p-2.5 rounded-xl text-xs" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                            {leftContent.setLabels[0]} · {leftContent.setLabels[1]}
+                          </div>
+                        </div>
+                      )}
+
+                      {leftContent.unit !== undefined && leftContent.unit !== '' && (
+                        <div>
+                          <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                            Unidad
+                          </span>
+                          <div className="p-2.5 rounded-xl text-xs" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                            {leftContent.unit}
+                          </div>
+                        </div>
+                      )}
+
+                      {leftContent.hint !== undefined && leftContent.hint !== '' && (
+                        <div>
+                          <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                            Pista CPA
+                          </span>
+                          <div className="p-2.5 rounded-xl text-xs" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                            {leftContent.hint}
+                          </div>
+                        </div>
+                      )}
+
+                      {leftContent.explanation !== undefined && leftContent.explanation !== '' && (
+                        <div>
+                          <span className="block text-[11px] font-bold mb-1" style={{ color: 'var(--text-muted)' }}>
+                            Explicación
+                          </span>
+                          <div className="p-2.5 rounded-xl text-xs" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
+                            {leftContent.explanation}
+                          </div>
+                        </div>
+                      )}
+
+                      {Array.isArray(leftContent.questions) && leftContent.questions.length > 0 && (
+                        <div className="space-y-2">
+                          <span className="block text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
+                            Preguntas ({leftContent.questions.length})
+                          </span>
+                          {leftContent.questions.map((q, qi) => (
+                            <div
+                              key={qi}
+                              className="p-2.5 rounded-xl space-y-1 text-xs"
+                              style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-card)' }}
+                            >
+                              <div className="font-bold">{qi + 1}. {q.prompt}</div>
+                              {q.options?.length > 0 && (
+                                <div style={{ color: 'var(--text-muted)' }}>
+                                  Opciones: {q.options.join(' | ')}
+                                </div>
+                              )}
+                              {q.explanation && (
+                                <div style={{ color: 'var(--text-muted)' }}>
+                                  Explicación: {q.explanation}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Columna derecha: Traducción editable al idioma objetivo */}
+                  <div
+                    className="p-4 rounded-2xl space-y-3"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1.5px solid color-mix(in srgb, var(--primary) 35%, var(--border-card))',
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--primary)' }}>
+                        Traducción en {targetLang.toUpperCase()}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={sideAiLoading}
+                        onClick={handleRequestAiSideDraft}
+                        className="px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition"
+                        style={{
+                          backgroundColor: 'color-mix(in srgb, var(--primary) 13%, transparent)',
+                          color: 'var(--primary)',
+                          border: '1px solid color-mix(in srgb, var(--primary) 35%, transparent)',
+                        }}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        {sideAiLoading
+                          ? 'Generando borrador...'
+                          : '✨ Sugerir borrador con IA'}
+                      </button>
+                    </div>
+
+                    {sideDraft.aiSuggested && (
+                      <div className="p-2.5 rounded-xl text-xs font-bold bg-amber-500/14 text-amber-800 dark:text-amber-200 border border-amber-500/35 flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>Traducción sugerida por IA — revísala antes de publicar</span>
+                      </div>
+                    )}
+
+                    <div className="space-y-3 text-xs sm:text-sm">
+                      <label className="block">
+                        <span className="block text-[11px] font-bold mb-1">
+                          Título ({targetLang.toUpperCase()}) *
+                        </span>
+                        <input
+                          type="text"
+                          value={sideDraft.title}
+                          onChange={(e) =>
+                            setSideDraft((prev) => ({ ...prev, title: e.target.value }))
+                          }
+                          className="w-full h-10 px-3 rounded-xl font-semibold focus:outline-none"
+                          style={{
+                            backgroundColor: 'var(--bg-card)',
+                            color: 'var(--text-main)',
+                            border: '1px solid var(--border-card)',
+                          }}
+                        />
+                      </label>
+
+                      <label className="block">
+                        <span className="block text-[11px] font-bold mb-1">
+                          Descripción ({targetLang.toUpperCase()})
+                        </span>
+                        <textarea
+                          rows={2}
+                          value={sideDraft.description || ''}
+                          onChange={(e) =>
+                            setSideDraft((prev) => ({ ...prev, description: e.target.value }))
+                          }
+                          className="w-full p-2.5 rounded-xl resize-y focus:outline-none"
+                          style={{
+                            backgroundColor: 'var(--bg-card)',
+                            color: 'var(--text-main)',
+                            border: '1px solid var(--border-card)',
+                          }}
+                        />
+                      </label>
+
+                      {leftContent.prompt !== undefined && (
+                        <label className="block">
+                          <span className="block text-[11px] font-bold mb-1">
+                            Enunciado / Pregunta ({targetLang.toUpperCase()})
+                          </span>
+                          <textarea
+                            rows={2}
+                            value={sideDraft.prompt ?? ''}
+                            onChange={(e) =>
+                              setSideDraft((prev) => ({ ...prev, prompt: e.target.value }))
+                            }
+                            className="w-full p-2.5 rounded-xl resize-y focus:outline-none"
+                            style={{
+                              backgroundColor: 'var(--bg-card)',
+                              color: 'var(--text-main)',
+                              border: '1px solid var(--border-card)',
+                            }}
+                          />
+                        </label>
+                      )}
+
+                      {leftContent.ttsText !== undefined && (
+                        <label className="block">
+                          <span className="block text-[11px] font-bold mb-1">
+                            Guion de locución (audio) ({targetLang.toUpperCase()})
+                          </span>
+                          <textarea
+                            rows={3}
+                            value={sideDraft.ttsText ?? ''}
+                            onChange={(e) =>
+                              setSideDraft((prev) => ({ ...prev, ttsText: e.target.value }))
+                            }
+                            className="w-full p-2.5 rounded-xl resize-y focus:outline-none"
+                            style={{
+                              backgroundColor: 'var(--bg-card)',
+                              color: 'var(--text-main)',
+                              border: '1px solid var(--border-card)',
+                            }}
+                          />
+                        </label>
+                      )}
+
+                      {Array.isArray(leftContent.options) && leftContent.options.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="block text-[11px] font-bold">
+                            Opciones de respuesta ({targetLang.toUpperCase()})
+                          </span>
+                          {leftContent.options.map((_, idx) => (
+                            <input
+                              key={idx}
+                              type="text"
+                              value={sideDraft.options?.[idx] ?? ''}
+                              onChange={(e) =>
+                                setSideDraft((prev) => {
+                                  const nextOpts = leftContent.options!.map(
+                                    (__, i) => prev.options?.[i] ?? ''
+                                  );
+                                  nextOpts[idx] = e.target.value;
+                                  return { ...prev, options: nextOpts };
+                                })
+                              }
+                              placeholder={`Opción ${idx + 1}`}
+                              className="w-full h-9 px-3 rounded-lg text-xs focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {Array.isArray(leftContent.orderingItems) && leftContent.orderingItems.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="block text-[11px] font-bold">
+                            Elementos a ordenar ({targetLang.toUpperCase()})
+                          </span>
+                          {leftContent.orderingDirection !== undefined && (
+                            <input
+                              type="text"
+                              value={sideDraft.orderingDirection ?? ''}
+                              onChange={(e) =>
+                                setSideDraft((prev) => ({
+                                  ...prev,
+                                  orderingDirection: e.target.value,
+                                }))
+                              }
+                              placeholder="Criterio de ordenación"
+                              className="w-full h-9 px-3 rounded-lg text-xs focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          )}
+                          {leftContent.orderingItems.map((_, idx) => (
+                            <input
+                              key={idx}
+                              type="text"
+                              value={sideDraft.orderingItems?.[idx] ?? ''}
+                              onChange={(e) =>
+                                setSideDraft((prev) => {
+                                  const nextItems = leftContent.orderingItems!.map(
+                                    (__, i) => prev.orderingItems?.[i] ?? ''
+                                  );
+                                  nextItems[idx] = e.target.value;
+                                  return { ...prev, orderingItems: nextItems };
+                                })
+                              }
+                              placeholder={`Elemento ${idx + 1}`}
+                              className="w-full h-9 px-3 rounded-lg text-xs focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {Array.isArray(leftContent.setLabels) && leftContent.setLabels.length === 2 && (
+                        <div className="grid grid-cols-2 gap-2">
+                          {[0, 1].map((idx) => (
+                            <input
+                              key={idx}
+                              type="text"
+                              value={sideDraft.setLabels?.[idx] ?? ''}
+                              onChange={(e) =>
+                                setSideDraft((prev) => {
+                                  const pair: [string, string] = [
+                                    prev.setLabels?.[0] ?? '',
+                                    prev.setLabels?.[1] ?? '',
+                                  ];
+                                  pair[idx as 0 | 1] = e.target.value;
+                                  return { ...prev, setLabels: pair };
+                                })
+                              }
+                              placeholder={`Conjunto ${idx === 0 ? 'A' : 'B'}`}
+                              className="w-full h-9 px-3 rounded-lg text-xs focus:outline-none"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                color: 'var(--text-main)',
+                                border: '1px solid var(--border-card)',
+                              }}
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {leftContent.unit !== undefined && leftContent.unit !== '' && (
+                        <label className="block">
+                          <span className="block text-[11px] font-bold mb-1">
+                            Unidad ({targetLang.toUpperCase()})
+                          </span>
+                          <input
+                            type="text"
+                            value={sideDraft.unit ?? ''}
+                            onChange={(e) =>
+                              setSideDraft((prev) => ({ ...prev, unit: e.target.value }))
+                            }
+                            className="w-full h-9 px-3 rounded-lg text-xs focus:outline-none"
+                            style={{
+                              backgroundColor: 'var(--bg-card)',
+                              color: 'var(--text-main)',
+                              border: '1px solid var(--border-card)',
+                            }}
+                          />
+                        </label>
+                      )}
+
+                      {leftContent.hint !== undefined && leftContent.hint !== '' && (
+                        <label className="block">
+                          <span className="block text-[11px] font-bold mb-1">
+                            Pista CPA ({targetLang.toUpperCase()})
+                          </span>
+                          <input
+                            type="text"
+                            value={sideDraft.hint ?? ''}
+                            onChange={(e) =>
+                              setSideDraft((prev) => ({ ...prev, hint: e.target.value }))
+                            }
+                            className="w-full h-9 px-3 rounded-lg text-xs focus:outline-none"
+                            style={{
+                              backgroundColor: 'var(--bg-card)',
+                              color: 'var(--text-main)',
+                              border: '1px solid var(--border-card)',
+                            }}
+                          />
+                        </label>
+                      )}
+
+                      {leftContent.explanation !== undefined && leftContent.explanation !== '' && (
+                        <label className="block">
+                          <span className="block text-[11px] font-bold mb-1">
+                            Explicación ({targetLang.toUpperCase()})
+                          </span>
+                          <textarea
+                            rows={2}
+                            value={sideDraft.explanation ?? ''}
+                            onChange={(e) =>
+                              setSideDraft((prev) => ({ ...prev, explanation: e.target.value }))
+                            }
+                            className="w-full p-2.5 rounded-xl text-xs resize-y focus:outline-none"
+                            style={{
+                              backgroundColor: 'var(--bg-card)',
+                              color: 'var(--text-main)',
+                              border: '1px solid var(--border-card)',
+                            }}
+                          />
+                        </label>
+                      )}
+
+                      {Array.isArray(leftContent.questions) && leftContent.questions.length > 0 && (
+                        <div className="space-y-2.5">
+                          <span className="block text-[11px] font-bold">
+                            Preguntas traducidas ({targetLang.toUpperCase()})
+                          </span>
+                          {leftContent.questions.map((lq, qi) => {
+                            const tq = sideDraft.questions?.[qi] || {
+                              prompt: '',
+                              options: lq.options.map(() => ''),
+                              explanation: '',
+                            };
+                            return (
+                              <div
+                                key={qi}
+                                className="p-3 rounded-xl space-y-2"
+                                style={{
+                                  backgroundColor: 'var(--bg-card)',
+                                  border: '1px solid var(--border-card)',
+                                }}
+                              >
+                                <input
+                                  type="text"
+                                  value={tq.prompt}
+                                  onChange={(e) =>
+                                    setSideDraft((prev) => {
+                                      const nextQs = leftContent.questions!.map((baseQ, idx) =>
+                                        prev.questions?.[idx] || {
+                                          prompt: '',
+                                          options: baseQ.options.map(() => ''),
+                                          explanation: '',
+                                        }
+                                      );
+                                      nextQs[qi] = { ...nextQs[qi], prompt: e.target.value };
+                                      return { ...prev, questions: nextQs };
+                                    })
+                                  }
+                                  placeholder={`Pregunta ${qi + 1}`}
+                                  className="w-full h-9 px-2.5 rounded-lg text-xs font-bold focus:outline-none"
+                                  style={{
+                                    backgroundColor: 'var(--bg-canvas)',
+                                    border: '1px solid var(--border-card)',
+                                  }}
+                                />
+                                {lq.options.map((_, oi) => (
+                                  <input
+                                    key={oi}
+                                    type="text"
+                                    value={tq.options?.[oi] ?? ''}
+                                    onChange={(e) =>
+                                      setSideDraft((prev) => {
+                                        const nextQs = leftContent.questions!.map((baseQ, idx) =>
+                                          prev.questions?.[idx] || {
+                                            prompt: '',
+                                            options: baseQ.options.map(() => ''),
+                                            explanation: '',
+                                          }
+                                        );
+                                        const nextOpts = lq.options.map(
+                                          (__, oIdx) => nextQs[qi].options?.[oIdx] ?? ''
+                                        );
+                                        nextOpts[oi] = e.target.value;
+                                        nextQs[qi] = { ...nextQs[qi], options: nextOpts };
+                                        return { ...prev, questions: nextQs };
+                                      })
+                                    }
+                                    placeholder={`Opción ${oi + 1}`}
+                                    className="w-full h-8 px-2.5 rounded-lg text-xs focus:outline-none"
+                                    style={{
+                                      backgroundColor: 'var(--bg-canvas)',
+                                      border: '1px solid var(--border-card)',
+                                    }}
+                                  />
+                                ))}
+                                {lq.explanation !== undefined && lq.explanation !== '' && (
+                                  <input
+                                    type="text"
+                                    value={tq.explanation ?? ''}
+                                    onChange={(e) =>
+                                      setSideDraft((prev) => {
+                                        const nextQs = leftContent.questions!.map((baseQ, idx) =>
+                                          prev.questions?.[idx] || {
+                                            prompt: '',
+                                            options: baseQ.options.map(() => ''),
+                                            explanation: '',
+                                          }
+                                        );
+                                        nextQs[qi] = {
+                                          ...nextQs[qi],
+                                          explanation: e.target.value,
+                                        };
+                                        return { ...prev, questions: nextQs };
+                                      })
+                                    }
+                                    placeholder="Explicación de la pregunta"
+                                    className="w-full h-8 px-2.5 rounded-lg text-xs focus:outline-none"
+                                    style={{
+                                      backgroundColor: 'var(--bg-canvas)',
+                                      border: '1px solid var(--border-card)',
+                                    }}
+                                  />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              {pendientesSupervision.length === 0 ? (
-                <div className="py-16 text-center space-y-3">
-                  <CheckSquare className="w-12 h-12 text-emerald-400 mx-auto" />
-                  <p className="text-slate-200 font-bold text-sm">
-                    {pick({
-                      es: 'No hay propuestas pendientes de revisión.',
-                      eu: 'Ez dago berrikusteko zain dagoen proposamenik.',
-                      ca: 'No hi ha propostes pendents de revisió.',
-                      gl: 'Non hai propostas pendentes de revisión.',
-                    })}
-                  </p>
+              {/* Pie de acciones */}
+              <div
+                className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0"
+                style={{ borderTop: '1px solid var(--border-card)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setTranslationEditorTarget(null)}
+                  className="oculux-cycle-btn px-4 py-2 text-xs font-bold cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-canvas)',
+                    color: 'var(--text-main)',
+                  }}
+                >
+                  Cancelar
+                </button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={sideSaving}
+                    onClick={() => handleSaveSideTranslation('draft')}
+                    className="oculux-cycle-btn px-4 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                      color: '#b45309',
+                      borderColor: 'rgba(245, 158, 11, 0.45)',
+                    }}
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    Guardar borrador (draft)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sideSaving || !sideDraft.title?.trim()}
+                    onClick={() => handleSaveSideTranslation('published')}
+                    className="oculux-cycle-btn px-4 py-2 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+                    style={{
+                      backgroundColor: 'var(--secondary)',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    <Check className="w-4 h-4" />
+                    Publicar traducción (published)
+                  </button>
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  {pendientesSupervision.map((prop) => (
-                    <div
-                      key={prop.id}
-                      className="p-5 bg-slate-900 border border-amber-500/30 rounded-2xl space-y-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-xs">
-                          <span className="font-black uppercase text-amber-300">
-                            {prop.modulo} · {prop.tipoAccion}
-                          </span>
-                          <span className="text-slate-500">·</span>
-                          <span className="font-bold text-slate-200">{formatCursoLabel(prop.curso, locale)}</span>
-                          {prop.grupoCategoria && (
-                            <>
-                              <span className="text-slate-500">·</span>
-                              <span className="text-indigo-300">{prop.grupoCategoria}</span>
-                            </>
-                          )}
-                        </div>
-                        {getStatusChip(prop.estado)}
-                      </div>
-
-                      <h3 className="text-base font-black text-white">{prop.tituloActividad}</h3>
-                      <p className="text-xs text-slate-300">
-                        <strong className="text-white">
-                          {pick({ es: 'Docente', eu: 'Irakaslea', ca: 'Docent', gl: 'Docente' })} ({prop.docenteNombre}):
-                        </strong>{' '}
-                        {prop.descripcionDetallada}
-                      </p>
-
-                      {renderDiffResumen(prop)}
-
-                      {prop.analisisIa && (
-                        <div className="bg-indigo-950/60 p-3.5 rounded-xl border border-indigo-500/30 space-y-1">
-                          <span className="text-xs font-bold text-indigo-200 block">
-                            {pick({
-                              es: 'Informe de Auditoría',
-                              eu: 'Ikuskaritza Txostena',
-                              ca: "Informe d'Auditoria",
-                              gl: 'Informe de Auditoría',
-                            })}{' '}
-                            ({pick({ es: 'Coherencia:', eu: 'Koherentzia:', ca: 'Coherència:', gl: 'Coherencia:' })}{' '}
-                            {prop.analisisIa.coherenciaPedagogica}%)
-                          </span>
-                          <p className="text-xs text-indigo-100 leading-relaxed">
-                            {prop.analisisIa.razonamiento}
-                          </p>
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-end gap-3 pt-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleReviewProposal(
-                              prop.id,
-                              'rechazada',
-                              'Rechazado por administración tras revisión.'
-                            )
-                          }
-                          className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap"
-                        >
-                          ✕ {pick({ es: 'Rechazar', eu: 'Baztertu', ca: 'Rebutja', gl: 'Rexeitar' })}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleReviewProposal(
-                              prop.id,
-                              'aprobada',
-                              'Aprobado por administración tras revisión.'
-                            )
-                          }
-                          className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap"
-                        >
-                          ✓{' '}
-                          {pick({
-                            es: 'Aprobar y Aplicar en Consola',
-                            eu: 'Onartu eta Kontsolan Aplikatu',
-                            ca: 'Aprova i Aplica en Consola',
-                            gl: 'Aprobar e Aplicar na Consola',
-                          })}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* MODAL DE SUPERVISIÓN INDIVIDUAL */}
-      {propuestaSeleccionadaParaRevisar && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border-2 border-indigo-500/40 rounded-3xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto text-slate-100">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-lg font-black text-white font-['Fredoka']">
-                {pick({ es: 'Supervisión:', eu: 'Ikuskapena:', ca: 'Supervisió:', gl: 'Supervisión:' })}{' '}
-                {propuestaSeleccionadaParaRevisar.tituloActividad}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setPropuestaSeleccionadaParaRevisar(null)}
-                className="text-slate-400 hover:text-white font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs text-slate-300">
-              <p>
-                <strong className="text-white">
-                  {pick({ es: 'Autor:', eu: 'Egilea:', ca: 'Autor:', gl: 'Autor:' })}
-                </strong>{' '}
-                {propuestaSeleccionadaParaRevisar.docenteNombre}
-              </p>
-              <p>
-                <strong className="text-white">
-                  {pick({ es: 'Justificación:', eu: 'Justifikazioa:', ca: 'Justificació:', gl: 'Xustificación:' })}
-                </strong>{' '}
-                {propuestaSeleccionadaParaRevisar.descripcionDetallada}
-              </p>
-              {renderDiffResumen(propuestaSeleccionadaParaRevisar)}
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
-              <button
-                type="button"
-                onClick={() =>
-                  handleReviewProposal(propuestaSeleccionadaParaRevisar.id, 'rechazada', 'Rechazado')
-                }
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-black text-xs cursor-pointer whitespace-nowrap"
-              >
-                {pick({ es: 'Rechazar', eu: 'Baztertu', ca: 'Rebutja', gl: 'Rexeitar' })}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  handleReviewProposal(propuestaSeleccionadaParaRevisar.id, 'aprobada', 'Aprobado')
-                }
-                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl font-black text-xs cursor-pointer whitespace-nowrap"
-              >
-                {pick({
-                  es: 'Aprobar y Aplicar',
-                  eu: 'Onartu eta Aplikatu',
-                  ca: 'Aprova i Aplica',
-                  gl: 'Aprobar e Aplicar',
-                })}
-              </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

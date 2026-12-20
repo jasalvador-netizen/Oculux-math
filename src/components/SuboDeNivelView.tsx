@@ -23,6 +23,7 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import { ResponseFormatWidget } from './math/ResponseFormatWidget';
 import {
   InGameHelpBubble,
   MissionCard,
@@ -58,6 +59,15 @@ import {
   type MaestroChallengePayload,
 } from '../engine/ChallengeGenerator';
 import { shuffleOptionsWithIndex } from '../utils/mathOptionShuffler';
+import {
+  applyMathOverlaysToMaestroMissions,
+  getGradeNumberFromCurso,
+  mergeCustomActivitiesIntoMaestroMissions,
+  useActivityPatches,
+  useApprovedCurriculumProposals,
+  useCustomActivities,
+} from '../utils/curriculumOverlayHelper';
+import { useMissionAccess } from '../utils/missionAccessHelper';
 import { getPublicStudentAlias } from '../utils/elevaProgressPersistence';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
 import { formatNumberLocale, useTranslation } from '../i18n';
@@ -91,7 +101,34 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
   const isDocente = currentUser.rol !== 'alumno';
   const studentKey = normalizeStudentKey(currentUser.id, currentUser.nombre);
 
-  const misiones = useMemo(() => getMaestroMissions(cursoNorm, locale), [cursoNorm, locale]);
+  const { approvedProposals: maestroProposals } =
+    useApprovedCurriculumProposals('curriculo_maestro');
+  const { activityPatches } = useActivityPatches();
+  const { customActivities: customMaestro } = useCustomActivities(
+    'maestro',
+    getGradeNumberFromCurso(cursoNorm),
+    true
+  );
+  const { getAvailability: getMissionAvailability } = useMissionAccess({
+    classId: currentUser?.aulaId,
+    grade: getGradeNumberFromCurso(cursoNorm),
+  });
+  const misiones = useMemo(
+    () =>
+      mergeCustomActivitiesIntoMaestroMissions(
+        applyMathOverlaysToMaestroMissions(
+          getMaestroMissions(cursoNorm, locale),
+          cursoNorm,
+          maestroProposals,
+          activityPatches,
+          locale
+        ),
+        cursoNorm,
+        customMaestro,
+        { currentLang: locale }
+      ),
+    [cursoNorm, locale, maestroProposals, activityPatches, customMaestro]
+  );
   const [selectedMissionNum, setSelectedMissionNum] = useState<number>(1);
   const [attemptCount, setAttemptCount] = useState<number>(0);
   const [vista, setVista] = useState<'mapa' | 'seminario'>('mapa');
@@ -283,6 +320,50 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
 
     setBlocksHintWarning(false);
     setSelectedOpt(idx);
+    setAnswered(true);
+
+    if (isCorrect) {
+      gameAudio.playSuccess();
+    } else {
+      gameAudio.playError();
+    }
+
+    setSession((prev) =>
+      prev ? submitMissionAnswer(prev, activeGenerator, isCorrect, currentReto.errorSiFalla) : prev
+    );
+  };
+
+  const activeResponseFormat =
+    activeMission.customResponseFormat || activeMission.overlayPatch?.responseFormat;
+  const usesStructuredWidget = Boolean(
+    activeResponseFormat &&
+      activeResponseFormat.format !== 'multiple_choice' &&
+      !currentEntry?.isRetry
+  );
+
+  const handleSubmitStructuredAnswer = (isOptionCorrect: boolean) => {
+    if (answered || !session || !currentEntry) return;
+    if (numeracionTargetInfo.required && base10Total === 0) {
+      gameAudio.playPop();
+      setBlocksHintWarning(true);
+      return;
+    }
+
+    const isBlockCorrect = !numeracionTargetInfo.required || base10Total === numeracionTargetInfo.target;
+    const isCorrect = isOptionCorrect && isBlockCorrect;
+
+    if (numeracionTargetInfo.required) {
+      setSubmittedBlocksResult({
+        isBlockCorrect,
+        placedTotal: base10Total,
+        expectedTotal: numeracionTargetInfo.target,
+      });
+    } else {
+      setSubmittedBlocksResult(null);
+    }
+
+    setBlocksHintWarning(false);
+    setSelectedOpt(0);
     setAnswered(true);
 
     if (isCorrect) {
@@ -582,7 +663,17 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                   </div>
                 )}
 
-                {(() => {
+                {usesStructuredWidget && activeResponseFormat ? (
+                  <div className="flex-1 min-h-0 flex flex-col justify-center">
+                    <ResponseFormatWidget
+                      key={`${activeMission.id}_${currentEntry?.entryId || currentReto.id}_${attemptCount}`}
+                      responseFormat={activeResponseFormat}
+                      seed={`${studentKey}_${activeMission.id}_${currentEntry?.entryId || currentReto.id}_${attemptCount}`}
+                      answered={answered}
+                      onAnswer={(ok) => handleSubmitStructuredAnswer(ok)}
+                    />
+                  </div>
+                ) : (() => {
                   const useCompactTileGrid =
                     shuffledReto.options.length === 4 &&
                     shuffledReto.options.every((o) => String(o).trim().length <= 12);
@@ -759,14 +850,21 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
               const mKey = `maestro_numero_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
               const status = getMissionMasteryStatus(studentProgress, 'maestro_numero', m.numero);
-              const unlocked = isMissionUnlocked(studentProgress, 'maestro_numero', m.numero, isDocente);
+              const unlocked =
+                Boolean(m.isCustomActivity) ||
+                isMissionUnlocked(studentProgress, 'maestro_numero', m.numero, isDocente);
+              const access = getMissionAvailability('maestro', m.id);
 
               return (
                 <MissionCard
                   key={m.id}
                   badge={`M${m.numero}`}
                   lockLabel={`M${m.numero - 1}`}
+                  availabilityStatus={access.status}
+                  accessLockLabel={access.lockLabel}
+                  teacherPreview={isDocente}
                   title={m.titulo}
+                  customBadge={m.customBadge}
                   topicIcon={
                     <MissionTopicIcon
                       topic={resolveMaestroTopicIcon(m)}
@@ -880,6 +978,15 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                 </div>
               )}
 
+              {usesStructuredWidget && activeResponseFormat ? (
+                <ResponseFormatWidget
+                  key={`${activeMission.id}_${currentEntry?.entryId || currentReto.id}_${attemptCount}_inline`}
+                  responseFormat={activeResponseFormat}
+                  seed={`${studentKey}_${activeMission.id}_${currentEntry?.entryId || currentReto.id}_${attemptCount}`}
+                  answered={answered}
+                  onAnswer={(ok) => handleSubmitStructuredAnswer(ok)}
+                />
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {shuffledReto.options.map((opt, idx) => {
                   const isCorrect = idx === shuffledReto.correctIndex;
@@ -907,6 +1014,7 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                   );
                 })}
               </div>
+              )}
 
               {answered && (
                 <CpaErrorScaffoldCard

@@ -755,18 +755,28 @@ const SpanishDivisionGrid: React.FC<{
 
       {waitingForShift ? (
         <div
-          className={`text-[11px] font-bold text-center px-2.5 py-1 rounded-lg border ${
+          className={`text-[11px] font-bold text-center px-2.5 py-1.5 rounded-lg border space-y-0.5 ${
             isDarkStage
               ? 'bg-sky-500/10 border-sky-500/35 text-sky-200'
               : 'bg-sky-50 border-sky-200 text-sky-900'
           }`}
         >
-          {pick({
-            es: 'Pulsa «× 10 (quitar comas)» a la izquierda para transformar la división.',
-            eu: 'Sakatu ezkerrean «× 10 (komak kendu)» zatiketa prestatzeko.',
-            ca: 'Prem «× 10 (treure comes)» a l’esquerra per transformar la divisió.',
-            gl: 'Preme «× 10 (quitar comas)» á esquerda para transformar a división.',
-          })}
+          <div>
+            {pick({
+              es: `Paso CPA: multiplica dividendo y divisor por ${model.shiftFactor || 10} para eliminar la coma del divisor.`,
+              eu: `CPA urratsa: biderkatu zatikizuna eta zatitzailea ${model.shiftFactor || 10}ez zatitzaileko koma kentzeko.`,
+              ca: `Pas CPA: multiplica dividend i divisor per ${model.shiftFactor || 10} per eliminar la coma del divisor.`,
+              gl: `Paso CPA: multiplica dividendo e divisor por ${model.shiftFactor || 10} para eliminar a coma do divisor.`,
+            })}
+          </div>
+          <div className="opacity-85">
+            {pick({
+              es: `Pulsa «× ${model.shiftFactor || 10} (quitar comas)» a la izquierda para transformar la división.`,
+              eu: `Sakatu ezkerrean «× ${model.shiftFactor || 10} (komak kendu)» zatiketa prestatzeko.`,
+              ca: `Prem «× ${model.shiftFactor || 10} (treure comes)» a l’esquerra per transformar la divisió.`,
+              gl: `Preme «× ${model.shiftFactor || 10} (quitar comas)» á esquerda para transformar a división.`,
+            })}
+          </div>
         </div>
       ) : (
         <div className="text-[11px] font-bold text-center leading-tight" style={{ color: 'var(--stage-muted)' }}>

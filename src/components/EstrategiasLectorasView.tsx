@@ -70,6 +70,7 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import { ResponseFormatWidget } from './math/ResponseFormatWidget';
 import {
   InGameHelpBubble,
   MissionCard,
@@ -105,6 +106,15 @@ import {
   type IdealChallengePayload,
 } from '../engine/ChallengeGenerator';
 import { shuffleOptionsWithIndex } from '../utils/mathOptionShuffler';
+import {
+  applyMathOverlaysToIdealMissions,
+  getGradeNumberFromCurso,
+  mergeCustomActivitiesIntoIdealMissions,
+  useActivityPatches,
+  useApprovedCurriculumProposals,
+  useCustomActivities,
+} from '../utils/curriculumOverlayHelper';
+import { useMissionAccess } from '../utils/missionAccessHelper';
 import { getPublicStudentAlias } from '../utils/elevaProgressPersistence';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
 import { formatNumberLocale, getMathGlossary, useTranslation } from '../i18n';
@@ -445,7 +455,34 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
     [pick]
   );
 
-  const misiones = useMemo(() => getIdealMissions(cursoNorm, locale), [cursoNorm, locale]);
+  const { approvedProposals: idealProposals } =
+    useApprovedCurriculumProposals('curriculo_maestro');
+  const { activityPatches } = useActivityPatches();
+  const { customActivities: customIdeal } = useCustomActivities(
+    'maestro',
+    getGradeNumberFromCurso(cursoNorm),
+    true
+  );
+  const { getAvailability: getMissionAvailability } = useMissionAccess({
+    classId: currentUser?.aulaId,
+    grade: getGradeNumberFromCurso(cursoNorm),
+  });
+  const misiones = useMemo(
+    () =>
+      mergeCustomActivitiesIntoIdealMissions(
+        applyMathOverlaysToIdealMissions(
+          getIdealMissions(cursoNorm, locale),
+          cursoNorm,
+          idealProposals,
+          activityPatches,
+          locale
+        ),
+        cursoNorm,
+        customIdeal,
+        { currentLang: locale }
+      ),
+    [cursoNorm, locale, idealProposals, activityPatches, customIdeal]
+  );
   const [selectedMissionNum, setSelectedMissionNum] = useState<number>(1);
   const [attemptCount, setAttemptCount] = useState<number>(0);
   const [vista, setVista] = useState<'mapa' | 'taller'>('mapa');
@@ -464,6 +501,7 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
   const [selectedDrawing, setSelectedDrawing] = useState<{ option: DrawingOptionItem; isCorrect: boolean } | null>(null);
   const [selectedEsquema, setSelectedEsquema] = useState<EsquemaVisualTipo | null>(null);
   const [operacionIdx, setOperacionIdx] = useState<number | null>(null);
+  const [structuredOpCorrect, setStructuredOpCorrect] = useState<boolean | null>(null);
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [validationMsg, setValidationMsg] = useState<string | null>(null);
 
@@ -560,6 +598,7 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
     setSelectedDrawing(null);
     setSelectedEsquema(null);
     setOperacionIdx(null);
+    setStructuredOpCorrect(null);
     setIdealStep('datos');
     setVisualHintManual(false);
     setSubmitted(false);
@@ -655,7 +694,13 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
       );
       return;
     }
-    if (operacionIdx === null) {
+    const activeIdealFormat =
+      activeProblem.customResponseFormat || activeProblem.overlayPatch?.responseFormat;
+    const usesIdealStructured = Boolean(
+      activeIdealFormat && activeIdealFormat.format !== 'multiple_choice' && !currentEntry?.isRetry
+    );
+
+    if (usesIdealStructured ? structuredOpCorrect === null : operacionIdx === null) {
       setIdealStep('operacion');
       setValidationMsg(
         pick({
@@ -681,7 +726,9 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
       datoFaltanteIdx === shuffledDatoFaltante.correctIndex;
     const drawingOk = !hasDrawingStep || Boolean(selectedDrawing?.isCorrect);
     const esquemaOk = selectedEsquema === activeProblem.esquemaCorrecto;
-    const opOk = operacionIdx === shuffledOperacion.correctIndex;
+    const opOk = usesIdealStructured
+      ? Boolean(structuredOpCorrect)
+      : operacionIdx === shuffledOperacion.correctIndex;
 
     const allOk = chipsOk && faltaOk && drawingOk && esquemaOk && opOk;
 
@@ -1241,35 +1288,58 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                           gl: 'Selecciona a operación e resultado exacto',
                         })}
                       </div>
-                      <div className="grid grid-cols-1 gap-2.5">
-                        {shuffledOperacion.options.map((op, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            disabled={submitted}
-                            onClick={() => {
-                              gameAudio.playPop();
-                              setOperacionIdx(idx);
-                              setValidationMsg(null);
-                            }}
-                            className={`oculux-stage-option min-h-[48px] px-4 py-2.5 rounded-2xl text-left text-sm sm:text-base font-mono font-black tabular-nums cursor-pointer flex items-center justify-between gap-2 ${
-                              operacionIdx === idx
-                                ? 'bg-emerald-500/20 border-emerald-500 ring-2 ring-emerald-500'
-                                : ''
-                            }`}
-                          >
-                            <span>{op}</span>
-                            {activeCycle === 3 && (
-                              <span
-                                className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-current opacity-60 shrink-0"
-                                aria-hidden="true"
+                      {(() => {
+                        const fmt =
+                          activeProblem.customResponseFormat ||
+                          activeProblem.overlayPatch?.responseFormat;
+                        if (fmt && fmt.format !== 'multiple_choice' && !currentEntry?.isRetry) {
+                          return (
+                            <ResponseFormatWidget
+                              key={`${activeProblem.id}_${currentEntry?.entryId || 'p'}_${attemptCount}`}
+                              responseFormat={fmt}
+                              seed={`${studentKey}_${activeProblem.id}_${currentEntry?.entryId || 'p'}_${attemptCount}`}
+                              answered={submitted}
+                              onAnswer={(ok) => {
+                                setStructuredOpCorrect(ok);
+                                setOperacionIdx(0);
+                                setValidationMsg(null);
+                              }}
+                              compact
+                            />
+                          );
+                        }
+                        return (
+                          <div className="grid grid-cols-1 gap-2.5">
+                            {shuffledOperacion.options.map((op, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                disabled={submitted}
+                                onClick={() => {
+                                  gameAudio.playPop();
+                                  setOperacionIdx(idx);
+                                  setValidationMsg(null);
+                                }}
+                                className={`oculux-stage-option min-h-[48px] px-4 py-2.5 rounded-2xl text-left text-sm sm:text-base font-mono font-black tabular-nums cursor-pointer flex items-center justify-between gap-2 ${
+                                  operacionIdx === idx
+                                    ? 'bg-emerald-500/20 border-emerald-500 ring-2 ring-emerald-500'
+                                    : ''
+                                }`}
                               >
-                                {idx + 1}
-                              </span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
+                                <span>{op}</span>
+                                {activeCycle === 3 && (
+                                  <span
+                                    className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-current opacity-60 shrink-0"
+                                    aria-hidden="true"
+                                  >
+                                    {idx + 1}
+                                  </span>
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        );
+                      })()}
                     </div>
                   )}
                 </div>
@@ -1414,14 +1484,21 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
               const mKey = `laboratorio_ideal_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
               const status = getMissionMasteryStatus(studentProgress, 'laboratorio_ideal', m.numero);
-              const unlocked = isMissionUnlocked(studentProgress, 'laboratorio_ideal', m.numero, isDocente);
+              const unlocked =
+                Boolean(m.isCustomActivity) ||
+                isMissionUnlocked(studentProgress, 'laboratorio_ideal', m.numero, isDocente);
+              const access = getMissionAvailability('maestro', m.id);
 
               return (
                 <MissionCard
                   key={m.id}
                   badge={`M${m.numero}`}
                   lockLabel={`M${m.numero - 1}`}
+                  availabilityStatus={access.status}
+                  accessLockLabel={access.lockLabel}
+                  teacherPreview={isDocente}
                   title={m.titulo}
+                  customBadge={m.customBadge}
                   topicIcon={<IdealThemeIllustration iconKey={m.themeIcon} size="sm" />}
                   stars={stars}
                   status={status}
@@ -1730,27 +1807,50 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                     gl: 'Selecciona a operación e resultado exacto',
                   })}
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {shuffledOperacion.options.map((op, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      disabled={submitted}
-                      onClick={() => {
-                        gameAudio.playPop();
-                        setOperacionIdx(idx);
-                        setValidationMsg(null);
-                      }}
-                      className={`min-h-[48px] p-3.5 rounded-xl border-2 text-left text-xs sm:text-sm font-mono font-black tabular-nums cursor-pointer ${
-                        operacionIdx === idx
-                          ? 'bg-emerald-600 border-emerald-300 text-white'
-                          : 'bg-slate-950 border-slate-700 text-slate-200 hover:bg-slate-800'
-                      }`}
-                    >
-                      {op}
-                    </button>
-                  ))}
-                </div>
+                {(() => {
+                  const fmt =
+                    activeProblem.customResponseFormat ||
+                    activeProblem.overlayPatch?.responseFormat;
+                  if (fmt && fmt.format !== 'multiple_choice' && !currentEntry?.isRetry) {
+                    return (
+                      <ResponseFormatWidget
+                        key={`${activeProblem.id}_${currentEntry?.entryId || 'p'}_${attemptCount}_inline`}
+                        responseFormat={fmt}
+                        seed={`${studentKey}_${activeProblem.id}_${currentEntry?.entryId || 'p'}_${attemptCount}`}
+                        answered={submitted}
+                        onAnswer={(ok) => {
+                          setStructuredOpCorrect(ok);
+                          setOperacionIdx(0);
+                          setValidationMsg(null);
+                        }}
+                        compact
+                      />
+                    );
+                  }
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {shuffledOperacion.options.map((op, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          disabled={submitted}
+                          onClick={() => {
+                            gameAudio.playPop();
+                            setOperacionIdx(idx);
+                            setValidationMsg(null);
+                          }}
+                          className={`min-h-[48px] p-3.5 rounded-xl border-2 text-left text-xs sm:text-sm font-mono font-black tabular-nums cursor-pointer ${
+                            operacionIdx === idx
+                              ? 'bg-emerald-600 border-emerald-300 text-white'
+                              : 'bg-slate-950 border-slate-700 text-slate-200 hover:bg-slate-800'
+                          }`}
+                        >
+                          {op}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
 
               {!submitted && validationMsg && (

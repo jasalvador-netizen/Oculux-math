@@ -32,7 +32,6 @@ import { ALL_STUDENT_MODULES } from '../utils/moduleAccess';
 import { gameAudio } from '../utils/gameAudioAndEffects';
 import { isSuperAdminEmail } from '../config/superAdmins';
 import {
-  getGimnasioStep,
   getMathModulesMeta,
   type ModuloMatematicasId,
   normalizeCursoPrimaria,
@@ -43,7 +42,6 @@ import {
   normalizeStudentKey,
   subscribeToMasterySettings,
 } from '../utils/mathProgressStore';
-import { MissionCard, MissionTopicIcon, ModuleHeader } from './math/MissionCardChrome';
 import { BrujulaInicialModal } from './math/BrujulaInicialModal';
 import { WorkbookPrintModal } from './WorkbookPrintModal';
 import {
@@ -190,10 +188,6 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [currentUser?.id, currentUser?.nombre, cursoNorm, diagTick]
   );
-  const gimnasioStepMeta = useMemo(
-    () => getGimnasioStep(cursoNorm, gimnasioProgress.currentStep, locale),
-    [cursoNorm, gimnasioProgress.currentStep, locale]
-  );
   const diagnostic = studentProgress.diagnosticResult;
   const modulesMeta = useMemo(() => getMathModulesMeta(locale), [locale]);
   const recommendedMeta = diagnostic
@@ -257,6 +251,29 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
       byMod[modId] = { completed, total: 12, stars, xp, avgPct };
     });
 
+    // Incluir Misión 0 · Gimnasio (8 escalones) usando el mismo formato de métricas
+    const gimStepsCompleted = Object.values(gimnasioProgress.steps || {}).filter((s) => s?.completed).length;
+    const gimCompleted = Math.max(
+      studentProgress.completedByModule?.gimnasio?.length || 0,
+      gimStepsCompleted
+    );
+    let gimStars = 0;
+    Object.entries(studentProgress.starsByMissionKey || {}).forEach(([k, val]) => {
+      if (k.startsWith('gimnasio_')) {
+        gimStars += Number(val) || 0;
+      }
+    });
+    const gimLogs = (studentProgress.matchLogs || []).filter((l) => l.modulo === 'gimnasio');
+    const gimAvgPct =
+      gimLogs.length > 0
+        ? Math.round(gimLogs.reduce((acc, l) => acc + (l.porcentaje || 0), 0) / gimLogs.length)
+        : null;
+    const gimXp = gimCompleted * 100 + gimStars * 25;
+    totalCompleted += gimCompleted;
+    totalStars += gimStars;
+    totalXp += gimXp;
+    byMod.gimnasio = { completed: gimCompleted, total: 8, stars: gimStars, xp: gimXp, avgPct: gimAvgPct };
+
     const allLogs = [...(studentProgress.matchLogs || [])].sort((a, b) =>
       String(b.fechaIso || '').localeCompare(String(a.fechaIso || ''))
     );
@@ -277,16 +294,37 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
     return {
       byMod,
       totalCompleted,
-      totalMissions: 72,
+      totalMissions: 80,
       totalStars,
       totalXp,
       badgesCount: studentProgress.earnedBadgeIds?.length || 0,
       streak,
       avgPrecision,
     };
-  }, [studentProgress]);
+  }, [studentProgress, gimnasioProgress]);
 
   const modulosAlumno: ModuleCardDef[] = [
+    {
+      id: 'gimnasio',
+      mathId: 'gimnasio',
+      titulo: modTexts.gimnasio.titulo,
+      subtitulo: modTexts.gimnasio.subtitulo,
+      categoria: pick({
+        es: 'Cimientos · CPA',
+        eu: 'Oinarriak · CPA',
+        ca: 'Fonaments · CPA',
+        gl: 'Cimentos · CPA',
+      }),
+      icono: Dumbbell,
+      gradient: '',
+      shadowColor: '',
+      cycle1Surface: '',
+      cycle1Border: '',
+      cycle1IconBg: '',
+      cycle1BtnBg: '',
+      cycle2Accent: 'var(--primary)',
+      cycle3Accent: 'var(--primary)',
+    },
     {
       id: 'eleva',
       mathId: 'salon_juegos',
@@ -876,89 +914,6 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
           </div>
         )}
 
-        {/* MISIÓN 0: GIMNASIO ADAPTATIVO CPA (Integrado arriba del selector de módulos) */}
-        {(isGoverned || !isAlumno || allowedSet.has('gimnasio')) && (() => {
-          const gimnasioLocked = isModuleLockedByPolicy('gimnasio');
-          return (
-            <div
-              data-stage-cycle={activeCycle}
-              data-stage-light={activeCycle === 3 && !isDarkCycle3 ? 'true' : undefined}
-              className={`space-y-2.5 ${gimnasioLocked ? 'opacity-60' : ''}`}
-            >
-              <ModuleHeader
-                title={pick({
-                  es: 'Misión 0 · Gimnasio Adaptativo CPA',
-                  eu: '0. Misioa · CPA Gimnasio Egokitua',
-                  ca: 'Missió 0 · Gimnàs Adaptatiu CPA',
-                  gl: 'Misión 0 · Ximnasio Adaptativo CPA',
-                })}
-                icon={<Dumbbell className="w-5 h-5" />}
-                accent="yellow"
-                completedCount={gimnasioProgress.unlockedStep}
-                totalCount={8}
-                isDarkStage={isDarkCycle3}
-                rightSlot={
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="oculux-stage-subcard rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-black font-mono tabular-nums text-orange-600 dark:text-orange-400">
-                      <Flame className="w-3.5 h-3.5 fill-orange-400 text-orange-500 shrink-0" />
-                      <span>
-                        {gimnasioProgress.streakDays}{' '}
-                        {pick({
-                          es: gimnasioProgress.streakDays === 1 ? 'día' : 'días',
-                          eu: 'egun',
-                          ca: gimnasioProgress.streakDays === 1 ? 'dia' : 'dies',
-                          gl: gimnasioProgress.streakDays === 1 ? 'día' : 'días',
-                        })}
-                      </span>
-                    </div>
-                    <div className="oculux-stage-subcard rounded-xl px-3 py-1.5 flex items-center gap-2 shrink-0">
-                      <span className="text-xs sm:text-sm font-black font-mono tabular-nums">
-                        {pick({
-                          es: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
-                          eu: `${gimnasioProgress.unlockedStep}. maila / 8`,
-                          ca: `Nivell ${gimnasioProgress.unlockedStep} de 8`,
-                          gl: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
-                        })}
-                      </span>
-                    </div>
-                  </div>
-                }
-              />
-
-              <MissionCard
-                badge="M0"
-                title={gimnasioStepMeta.titulo}
-                subtitle={gimnasioStepMeta.subtitulo}
-                topicIcon={
-                  <MissionTopicIcon topic={gimnasioStepMeta.topicIcon} isDarkStage={isDarkCycle3} />
-                }
-                stars={0}
-                status={gimnasioProgress.steps[gimnasioProgress.currentStep]?.completed ? 'dominada' : 'en_progreso'}
-                unlocked={!gimnasioLocked}
-                activeCycle={activeCycle}
-                isDarkStage={isDarkCycle3}
-                accent="yellow"
-                streakDays={gimnasioProgress.streakDays}
-                progressBar={{
-                  value: gimnasioProgress.unlockedStep,
-                  max: 8,
-                  label: pick({
-                    es: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
-                    eu: `${gimnasioProgress.unlockedStep}. maila / 8`,
-                    ca: `Nivell ${gimnasioProgress.unlockedStep} de 8`,
-                    gl: `Nivel ${gimnasioProgress.unlockedStep} de 8`,
-                  }),
-                }}
-                onClick={() => {
-                  if (gimnasioLocked) return;
-                  gameAudio.playPop();
-                  onSelectTab('gimnasio');
-                }}
-              />
-            </div>
-          );
-        })()}
-
         {visibleModulosAlumno.length === 0 ? (
           <div className="oculux-cycle-card p-6 text-center">
             <p className="text-sm font-bold">
@@ -1022,10 +977,10 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                     }
                   }}
                   title={locked ? `${mod.titulo} · 🔒 ${lockTooltip}` : mod.titulo}
-                  className={`group relative rounded-[28px] border-2 border-b-4 p-5 flex flex-col items-center justify-between gap-4 min-h-[210px] transition-transform duration-150 select-none ${
+                  className={`group relative oculux-cycle-card border-2 border-b-4 p-5 flex flex-col items-center justify-between gap-4 min-h-[210px] transition-transform duration-150 select-none ${
                     locked
                       ? 'bg-slate-200 border-slate-300 border-b-slate-400 text-slate-500 cursor-not-allowed opacity-75'
-                      : `${mod.cycle1Surface} ${mod.cycle1Border} shadow-[0_5px_0_rgba(0,0,0,0.12)] hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer`
+                      : `${mod.cycle1Surface} ${mod.cycle1Border} hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer`
                   }`}
                 >
                   {locked && (
@@ -1040,12 +995,25 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                   <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center pt-1">
                     <div
                       className={`w-20 h-20 rounded-[22px] flex items-center justify-center transition-transform duration-200 ${
-                        locked ? 'bg-slate-300 text-slate-500' : `${mod.cycle1IconBg} group-hover:scale-105`
+                        locked
+                          ? 'bg-slate-300 text-slate-500'
+                          : `${mod.cycle1IconBg} group-hover:scale-105`
                       }`}
+                      style={
+                        !locked && mod.id === 'gimnasio'
+                          ? {
+                              backgroundColor: 'color-mix(in srgb, var(--primary) 16%, transparent)',
+                              color: 'var(--primary)',
+                            }
+                          : undefined
+                      }
                     >
                       <IconComponent className="w-11 h-11" strokeWidth={2.3} />
                     </div>
-                    <span className="text-xl font-black tracking-tight text-slate-900 leading-tight px-1">
+                    <span
+                      className="text-xl font-black tracking-tight leading-tight px-1"
+                      style={{ color: locked ? undefined : 'var(--text-main)', fontFamily: 'var(--font-display)' }}
+                    >
                       {mod.titulo}
                     </span>
                   </div>
@@ -1056,7 +1024,7 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                       onClick={(e) => handleSpeakModuleTitle(e, mod)}
                       aria-label={audioLabel}
                       title={audioLabel}
-                      className={`min-h-[56px] min-w-[56px] px-4 rounded-[20px] border-2 border-b-4 inline-flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+                      className={`oculux-cycle-btn min-h-[56px] min-w-[56px] px-4 rounded-[20px] border-2 border-b-4 inline-flex items-center justify-center transition-all cursor-pointer shrink-0 ${
                         isSpeaking
                           ? 'bg-[#FF6B6B] text-white border-[#C92A2A] scale-105'
                           : 'bg-[#FFFDF7] hover:bg-amber-50 text-slate-800 border-slate-300 border-b-slate-400'
@@ -1066,11 +1034,20 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                     </button>
 
                     <div
-                      className={`flex-1 min-h-[56px] rounded-[20px] border-2 border-b-4 px-4 font-black text-base inline-flex items-center justify-center gap-2 transition-colors ${
+                      className={`oculux-cycle-btn flex-1 min-h-[56px] rounded-[20px] border-2 border-b-4 px-4 font-black text-base inline-flex items-center justify-center gap-2 transition-colors ${
                         locked
                           ? 'bg-slate-300 text-slate-500 border-slate-400'
                           : mod.cycle1BtnBg
                       }`}
+                      style={
+                        !locked && mod.id === 'gimnasio'
+                          ? {
+                              backgroundColor: 'var(--secondary)',
+                              color: '#0F172A',
+                              borderColor: 'color-mix(in srgb, var(--secondary) 70%, #000000)',
+                            }
+                          : undefined
+                      }
                     >
                       <span>
                         {pick({
@@ -1116,15 +1093,18 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                   disabled={locked}
                   onClick={() => handleCardClick(mod)}
                   title={locked ? `${mod.titulo} · 🔒 ${lockTooltip}` : mod.titulo}
-                  className={`group text-left rounded-[20px] p-4 flex flex-col justify-between gap-3.5 transition-all duration-150 border ${
+                  className={`group text-left oculux-cycle-card p-4 flex flex-col justify-between gap-3.5 transition-all duration-150 ${
                     locked
                       ? 'bg-slate-100 border-slate-300 text-slate-400 cursor-not-allowed opacity-75'
-                      : 'bg-white border-blue-200/70 shadow-[0_4px_12px_rgba(37,99,235,0.12)] hover:-translate-y-0.5 hover:border-[#2563EB]/60 cursor-pointer'
+                      : 'hover:-translate-y-0.5 hover:border-[var(--primary)] cursor-pointer'
                   }`}
                 >
                   <div className="space-y-2.5 w-full">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-[11px] font-bold tracking-wide text-[#2563EB]">
+                      <span
+                        className="text-[11px] font-bold tracking-wide"
+                        style={{ color: 'var(--primary)' }}
+                      >
                         {mod.categoria}
                       </span>
                       {locked ? (
@@ -1139,14 +1119,30 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
 
                     <div className="flex items-center gap-3">
                       <div
-                        className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0 bg-gradient-to-br ${
-                          locked ? 'from-slate-300 to-slate-400' : mod.gradient
+                        className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                          locked
+                            ? 'bg-slate-300 text-slate-500'
+                            : mod.id === 'gimnasio'
+                            ? 'border'
+                            : `text-white bg-gradient-to-br ${mod.gradient}`
                         }`}
+                        style={
+                          !locked && mod.id === 'gimnasio'
+                            ? {
+                                backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                                borderColor: 'color-mix(in srgb, var(--primary) 28%, transparent)',
+                                color: 'var(--primary)',
+                              }
+                            : undefined
+                        }
                       >
                         <IconComponent className="w-6 h-6" strokeWidth={2.2} />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-base font-extrabold text-slate-900 leading-snug group-hover:text-[#2563EB] transition-colors">
+                        <h3
+                          className="text-base font-extrabold leading-snug group-hover:text-[var(--primary)] transition-colors"
+                          style={{ color: locked ? undefined : 'var(--text-main)', fontFamily: 'var(--font-display)' }}
+                        >
                           {mod.titulo}
                         </h3>
                         {mod.subtitulo && (
@@ -1214,25 +1210,28 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                   disabled={locked}
                   onClick={() => handleCardClick(mod)}
                   title={locked ? `${mod.titulo} · 🔒 ${lockTooltip}` : mod.titulo}
-                  className={`group text-left rounded-[12px] p-3.5 flex flex-col justify-between gap-3 border transition-colors cursor-pointer ${
+                  className={`group text-left oculux-cycle-card p-3.5 flex flex-col justify-between gap-3 transition-colors cursor-pointer ${
                     locked
-                      ? isDarkCycle3
-                        ? 'bg-slate-900/50 border-slate-700 text-slate-500 cursor-not-allowed opacity-70'
-                        : 'bg-slate-100 border-slate-300 text-slate-400 cursor-not-allowed opacity-70'
-                      : isDarkCycle3
-                      ? 'bg-[#1E293B] border-slate-400/25 hover:border-[#06B6D4] text-slate-100'
-                      : 'bg-white border-slate-400/25 hover:border-[#06B6D4] text-slate-900'
+                      ? 'opacity-65 cursor-not-allowed'
+                      : 'hover:border-[var(--primary)]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 w-full">
                     <div
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 ${
+                      className="w-9 h-9 rounded-lg flex items-center justify-center border shrink-0"
+                      style={
                         locked
-                          ? 'bg-slate-700/20 border-slate-500/20 text-slate-400'
-                          : isDarkCycle3
-                          ? 'bg-[#06B6D4]/15 border-[#06B6D4]/30 text-[#22D3EE]'
-                          : 'bg-[#06B6D4]/10 border-[#06B6D4]/30 text-[#0891B2]'
-                      }`}
+                          ? {
+                              backgroundColor: 'rgba(100,116,139,0.16)',
+                              borderColor: 'rgba(100,116,139,0.22)',
+                              color: 'var(--text-muted)',
+                            }
+                          : {
+                              backgroundColor: 'color-mix(in srgb, var(--primary) 13%, transparent)',
+                              borderColor: 'color-mix(in srgb, var(--primary) 30%, transparent)',
+                              color: 'var(--primary)',
+                            }
+                      }
                     >
                       <IconComponent className="w-5 h-5" strokeWidth={2} />
                     </div>
@@ -1240,13 +1239,8 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
                       <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     ) : (
                       <span
-                        className={`oculux-mono text-[11px] font-bold ${
-                          pct >= 80
-                            ? 'text-[#84CC16]'
-                            : isDarkCycle3
-                            ? 'text-[#22D3EE]'
-                            : 'text-[#0284C7]'
-                        }`}
+                        className="oculux-mono text-[11px] font-bold"
+                        style={{ color: pct >= 80 ? 'var(--accent)' : 'var(--primary)' }}
                       >
                         {String(doneCount).padStart(2, '0')}/{String(totalTarget).padStart(2, '0')}
                       </span>
@@ -1255,13 +1249,15 @@ export const MainHubView: React.FC<MainHubViewProps> = ({
 
                   <div className="space-y-1 w-full">
                     <div
-                      className={`text-[11px] font-medium truncate ${
-                        isDarkCycle3 ? 'text-slate-400' : 'text-slate-500'
-                      }`}
+                      className="text-[11px] font-medium truncate"
+                      style={{ color: 'var(--text-muted)' }}
                     >
                       {mod.categoria}
                     </div>
-                    <h3 className="text-sm font-bold leading-snug group-hover:text-[#06B6D4] transition-colors">
+                    <h3
+                      className="text-sm font-bold leading-snug group-hover:text-[var(--primary)] transition-colors"
+                      style={{ color: locked ? undefined : 'var(--text-main)', fontFamily: 'var(--font-display)' }}
+                    >
                       {mod.titulo}
                     </h3>
                   </div>

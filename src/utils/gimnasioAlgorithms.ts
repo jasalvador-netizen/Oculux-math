@@ -74,6 +74,9 @@ export interface SpanishDivisionModel {
   preShiftDividendText?: string;
   preShiftDivisorText?: string;
   requiresDecimalShift?: boolean;
+  shiftFactor?: 10 | 100;
+  bothHaveDecimals?: boolean;
+  roundTo?: 0 | 1 | 2;
 }
 
 export interface ProofDivisionModel {
@@ -621,18 +624,26 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
     }
 
     if (spec.mode === 'div_dec') {
-      const aScaled = Math.round(spec.a * 10);
-      const bScaled = Math.round((spec.b || 1) * 10);
-      const aOrigStr = formatCleanEsDecimal(spec.a, 1);
-      const bOrigStr = formatCleanEsDecimal(spec.b || 1, 1);
+      const dividendDec = spec.dividendDecimals ?? (Number.isInteger(spec.a * 10) ? 1 : 2);
+      const divisorDec =
+        spec.divisorDecimals ?? (Number.isInteger((spec.b || 1) * 10) ? 1 : 2);
+      const scalePow10: 10 | 100 =
+        spec.scalePow10 === 100 || Math.max(dividendDec, divisorDec) >= 2 ? 100 : 10;
+      const aScaled = Math.round(spec.a * scalePow10);
+      const bScaled = Math.max(1, Math.round((spec.b || 1) * scalePow10));
+      const aOrigStr = formatCleanEsDecimal(spec.a, Math.max(1, dividendDec));
+      const bOrigStr = formatCleanEsDecimal(spec.b || 1, Math.max(1, divisorDec));
       const model = buildSpanishDivisionTrace(aScaled, bScaled);
       return {
         ...model,
-        transformedNote: `${aOrigStr} ÷ ${bOrigStr}  →  ${aScaled} ÷ ${bScaled}`,
+        transformedNote: `${aOrigStr} ÷ ${bOrigStr}  →  ×${scalePow10}  →  ${aScaled} ÷ ${bScaled}`,
         preShiftNote: `${aOrigStr} ÷ ${bOrigStr}`,
         preShiftDividendText: aOrigStr,
         preShiftDivisorText: bOrigStr,
         requiresDecimalShift: true,
+        shiftFactor: scalePow10,
+        bothHaveDecimals: dividendDec > 0 && divisorDec > 0,
+        roundTo: spec.roundTo,
       };
     }
 
@@ -1217,6 +1228,7 @@ export function validateAlgorithmAndManipulative(
       manipSnapshot?.kind === 'tabla_decimal_div' &&
       !manipSnapshot.shifted
     ) {
+      const factor = model.shiftFactor || 10;
       errorBlocks.tabla_decimal = true;
       return {
         isValid: false,
@@ -1227,10 +1239,10 @@ export function validateAlgorithmAndManipulative(
         errorBlocks,
         feedbackMessage: pickL(
           {
-            es: 'Primero pulsa «× 10 (quitar comas)» en la tabla decimal para quitar las comas antes de dividir.',
-            eu: 'Lehenengo sakatu «× 10 (komak kendu)» taula hamartarrean zatitu aurretik.',
-            ca: 'Primer prem «× 10 (treure comes)» a la taula decimal per treure les comes abans de dividir.',
-            gl: 'Primeiro preme «× 10 (quitar comas)» na táboa decimal para quitar as comas antes de dividir.',
+            es: `Primero pulsa «× ${factor} (quitar comas)» en la tabla decimal para eliminar la coma del divisor antes de dividir.`,
+            eu: `Lehenengo sakatu «× ${factor} (komak kendu)» taula hamartarrean zatitu aurretik.`,
+            ca: `Primer prem «× ${factor} (treure comes)» a la taula decimal per eliminar la coma del divisor abans de dividir.`,
+            gl: `Primeiro preme «× ${factor} (quitar comas)» na táboa decimal para eliminar a coma do divisor antes de dividir.`,
           },
           locale
         ),

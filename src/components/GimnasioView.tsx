@@ -36,6 +36,16 @@ import {
   validateAlgorithmAndManipulative,
   type ManipulativeSyncSnapshot,
 } from '../utils/gimnasioAlgorithms';
+import {
+  CUSTOM_ACTIVITY_BADGE_LABEL,
+  applyMathOverlaysToGimnasioSteps,
+  getGradeNumberFromCurso,
+  mergeCustomActivitiesIntoGimnasioSteps,
+  useActivityPatches,
+  useApprovedCurriculumProposals,
+  useCustomActivities,
+} from '../utils/curriculumOverlayHelper';
+import { useMissionAccess } from '../utils/missionAccessHelper';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
 import { useTranslation } from '../i18n';
 import type { Usuario } from '../types/assessment';
@@ -80,7 +90,34 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
   const cursoNorm = normalizeCursoPrimaria(cursoActual || currentUser?.curso);
   const isDocente = currentUser?.rol !== 'alumno';
   const { activeCycle, isDarkStage } = useStageTheme(cursoNorm);
-  const stepsMeta = useMemo(() => getGimnasioSteps(cursoNorm, locale), [cursoNorm, locale]);
+  const { approvedProposals: gimnasioProposals } =
+    useApprovedCurriculumProposals('gimnasio');
+  const { activityPatches } = useActivityPatches();
+  const { customActivities: customGimnasio } = useCustomActivities(
+    'gimnasio',
+    getGradeNumberFromCurso(cursoNorm),
+    true
+  );
+  const { getAvailability: getMissionAvailability } = useMissionAccess({
+    classId: currentUser?.aulaId,
+    grade: getGradeNumberFromCurso(cursoNorm),
+  });
+  const stepsMeta = useMemo(
+    () =>
+      mergeCustomActivitiesIntoGimnasioSteps(
+        applyMathOverlaysToGimnasioSteps(
+          getGimnasioSteps(cursoNorm, locale),
+          cursoNorm,
+          gimnasioProposals,
+          activityPatches,
+          locale
+        ),
+        cursoNorm,
+        customGimnasio,
+        { currentLang: locale }
+      ),
+    [cursoNorm, locale, gimnasioProposals, activityPatches, customGimnasio]
+  );
 
   const [gState, setGState] = useState<GimnasioCourseState>(() =>
     getGimnasioProgress({
@@ -187,14 +224,16 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         alumnoNombre: currentUser?.nombre,
         curso: cursoNorm,
       });
-      const targetStep = Math.max(1, Math.min(8, overrideStep ?? latest.currentStep));
+      const maxStep = Math.max(8, stepsMeta.length);
+      const targetStep = Math.max(1, Math.min(maxStep, overrideStep ?? latest.currentStep));
+      const targetStepMeta = stepsMeta.find((s) => s.escalon === targetStep) || null;
       const stepStats = latest.steps[targetStep];
       const isFreshStep = !stepStats || (stepStats.attempts === 0 && stepStats.sessionsCount === 0);
       const initPhase: GimnasioAndamiajePhase = isFreshStep
         ? 'concreto'
         : stepStats.andamiaje || 'concreto';
 
-      const generated = generateGimnasioSession(cursoNorm, targetStep, locale);
+      const generated = generateGimnasioSession(cursoNorm, targetStep, locale, targetStepMeta);
       setGState(latest);
       setChallenges(generated);
       setCurrentIdx(0);
@@ -213,7 +252,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       sessionStartRef.current = Date.now();
       setPhase('session');
     },
-    [currentUser?.id, currentUser?.nombre, cursoNorm, locale, resetChallengeWorkspace]
+    [currentUser?.id, currentUser?.nombre, cursoNorm, locale, resetChallengeWorkspace, stepsMeta]
   );
 
   useEffect(() => {
@@ -751,14 +790,18 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
   };
 
   const handleJumpStep = (stepNum: number) => {
-    if (!isDocente && stepNum > gState.unlockedStep) return;
+    const targetMeta = stepsMeta.find((s) => s.escalon === stepNum);
+    if (targetMeta && !isDocente && getMissionAvailability('gimnasio', targetMeta.id).status !== 'open') {
+      return;
+    }
+    if (!isDocente && !targetMeta?.isCustomMission && stepNum > gState.unlockedStep) return;
     gameAudio.playPop();
     const updated = setGimnasioCurrentStep({
       alumnoId: currentUser?.id,
       alumnoNombre: currentUser?.nombre,
       curso: cursoNorm,
       step: stepNum,
-      isDocente,
+      isDocente: isDocente || Boolean(targetMeta?.isCustomMission),
     });
     setGState(updated);
     startNewSession(stepNum);
@@ -953,26 +996,57 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         <div className="oculux-stage-card p-4 space-y-2.5">
           <div className="text-xs font-black uppercase tracking-wider" style={{ color: 'var(--stage-muted)' }}>
             {pick({
-              es: `Ruta de 8 escalones · ${cursoNorm}`,
-              eu: `8 mailako ibilbidea · ${cursoNorm}`,
-              ca: `Ruta de 8 esglaons · ${cursoNorm}`,
-              gl: `Ruta de 8 chanzos · ${cursoNorm}`,
+              es: `Ruta de ${stepsMeta.length} escalones · ${cursoNorm}`,
+              eu: `${stepsMeta.length} mailako ibilbidea · ${cursoNorm}`,
+              ca: `Ruta de ${stepsMeta.length} esglaons · ${cursoNorm}`,
+              gl: `Ruta de ${stepsMeta.length} chanzos · ${cursoNorm}`,
             })}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {stepsMeta.map((st) => {
               const stStats = gState.steps[st.escalon];
-              const unlocked = isDocente || st.escalon <= gState.unlockedStep;
+              const access = getMissionAvailability('gimnasio', st.id);
+              const isAccessBlocked = access.status !== 'open';
+              const isStudentAccessLocked = isAccessBlocked && !isDocente;
+              const unlocked =
+                !isStudentAccessLocked &&
+                (isDocente || Boolean(st.isCustomMission) || st.escalon <= gState.unlockedStep);
               const isCurrent = st.escalon === gState.currentStep;
               const completed = Boolean(stStats?.completed);
+              const teacherPill =
+                isDocente && isAccessBlocked
+                  ? access.status === 'closed_manual'
+                    ? {
+                        label: pick({ es: 'Cerrada', eu: 'Itxita', ca: 'Tancada', gl: 'Pechada' }),
+                        cls: isDarkStage
+                          ? 'bg-slate-800 text-slate-300 border border-slate-600'
+                          : 'bg-slate-200 text-slate-700 border border-slate-300',
+                      }
+                    : access.status === 'scheduled'
+                    ? {
+                        label: pick({ es: 'Programada', eu: 'Programatua', ca: 'Programada', gl: 'Programada' }),
+                        cls: isDarkStage
+                          ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
+                          : 'bg-sky-100 text-sky-800 border border-sky-300',
+                      }
+                    : {
+                        label: pick({ es: 'Finalizada', eu: 'Amaitua', ca: 'Finalitzada', gl: 'Finalizada' }),
+                        cls: isDarkStage
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                          : 'bg-amber-100 text-amber-800 border border-amber-300',
+                      }
+                  : null;
               return (
                 <button
                   key={st.id}
                   type="button"
                   disabled={!unlocked}
-                  onClick={() => handleJumpStep(st.escalon)}
+                  aria-disabled={!unlocked}
+                  onClick={() => unlocked && handleJumpStep(st.escalon)}
                   className={`text-left p-3 rounded-xl border transition-all flex items-start gap-2.5 ${
-                    !unlocked
+                    isStudentAccessLocked
+                      ? 'oculux-stage-subcard opacity-60 pointer-events-none cursor-not-allowed'
+                      : !unlocked
                       ? 'oculux-stage-subcard opacity-55 cursor-not-allowed'
                       : isCurrent
                       ? 'oculux-stage-option !border-amber-400 ring-2 ring-amber-400/30 cursor-pointer'
@@ -981,10 +1055,30 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
                 >
                   <MissionTopicIcon topic={st.topicIcon} isDarkStage={isDarkStage} size="sm" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
                       <span className="text-[11px] font-mono font-black text-amber-600 dark:text-amber-300">
                         N{st.escalon}
                       </span>
+                      {st.isCustomMission && (
+                        <span
+                          className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-tight whitespace-nowrap"
+                          style={{
+                            backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                            color: 'var(--primary)',
+                            border: '1px solid color-mix(in srgb, var(--primary) 26%, transparent)',
+                          }}
+                        >
+                          {CUSTOM_ACTIVITY_BADGE_LABEL}
+                        </span>
+                      )}
+                      {teacherPill && (
+                        <span
+                          className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold whitespace-nowrap ${teacherPill.cls}`}
+                        >
+                          <Lock className="w-2.5 h-2.5 shrink-0" />
+                          <span>{teacherPill.label}</span>
+                        </span>
+                      )}
                       {!unlocked ? (
                         <Lock className="w-3.5 h-3.5 opacity-60 shrink-0" />
                       ) : completed ? (
@@ -994,6 +1088,15 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
                     <div className="text-xs font-extrabold leading-snug line-clamp-2 mt-0.5">
                       {st.titulo}
                     </div>
+                    {isStudentAccessLocked && access.lockLabel && (
+                      <div
+                        className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold"
+                        style={{ color: 'var(--stage-muted)' }}
+                      >
+                        <Lock className="w-3 h-3 shrink-0" />
+                        <span>{access.lockLabel}</span>
+                      </div>
+                    )}
                   </div>
                 </button>
               );
@@ -1100,7 +1203,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       extraHudLeft={
         <div className="flex items-center gap-1.5 sm:gap-2">
           <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-mono text-[11px] font-black">
-            M0 · N{gState.currentStep}/8
+            M0 · N{gState.currentStep}/{stepsMeta.length}
           </span>
           <span
             className={`md:hidden px-2 py-0.5 rounded-lg border text-[11px] font-extrabold whitespace-nowrap ${phaseBadgeTone}`}
@@ -1200,21 +1303,24 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
                     </span>
 
                     {isDocente && (
-                      <div className="flex items-center gap-1">
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                      <div className="flex items-center gap-1 flex-wrap">
+                        {stepsMeta.map((st) => (
                           <button
-                            key={n}
+                            key={st.id}
                             type="button"
-                            onClick={() => handleJumpStep(n)}
+                            onClick={() => handleJumpStep(st.escalon)}
+                            title={st.titulo}
                             className={`w-6 h-6 rounded-md text-[11px] font-mono font-black border cursor-pointer ${
-                              n === gState.currentStep
+                              st.escalon === gState.currentStep
                                 ? 'bg-amber-400 border-amber-600 text-slate-950'
+                                : st.isCustomMission
+                                ? 'bg-sky-500/15 border-sky-400/60 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25'
                                 : isDarkStage
                                 ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
                                 : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
                             }`}
                           >
-                            {n}
+                            {st.escalon}
                           </button>
                         ))}
                       </div>

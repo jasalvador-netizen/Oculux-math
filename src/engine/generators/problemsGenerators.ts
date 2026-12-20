@@ -122,6 +122,35 @@ export function createIdealChallengeGenerator(
       const out: GeneratedChallenge<IdealChallengePayload>[] = [];
       for (let i = 0; i < options.count; i += 1) {
         const ch = makeUnique(i, used, level);
+        if (i === 0 && mision.overlayPatch) {
+          const patch = mision.overlayPatch;
+          const patched: GeneratedChallenge<IdealChallengePayload> = {
+            ...ch,
+            explicacionCpa: patch.explanation || ch.explicacionCpa,
+            payload: {
+              ...ch.payload,
+              problema: {
+                ...ch.payload.problema,
+                titulo: patch.title || ch.payload.problema.titulo,
+                enunciado: patch.prompt || ch.payload.problema.enunciado,
+                operacionOpciones:
+                  patch.options && patch.options.length >= 2
+                    ? [...patch.options]
+                    : ch.payload.problema.operacionOpciones,
+                operacionCorrectaIndex:
+                  patch.options &&
+                  patch.options.length >= 2 &&
+                  typeof patch.correctIndex === 'number'
+                    ? patch.correctIndex
+                    : ch.payload.problema.operacionCorrectaIndex,
+                alertaPalabraClave: patch.hint || ch.payload.problema.alertaPalabraClave,
+              },
+            },
+          };
+          used.add(patched.signature);
+          out.push(patched);
+          continue;
+        }
         used.add(ch.signature);
         out.push(ch);
       }
@@ -1095,12 +1124,62 @@ export function createOidoChallengeGenerator(
     return { ...fallback, signature: `${fallback.signature}_${nextInstanceId('u')}`, scaffoldingLevel: level };
   };
 
+  const buildOverlayChallenge = (
+    level: ScaffoldingLevel = 2,
+    tag = '0'
+  ): GeneratedChallenge<OidoChallengePayload> | null => {
+    const patch = mision.overlayPatch;
+    if (!patch || (!patch.prompt && !patch.options)) return null;
+    const baseQ = mision.preguntas[0];
+    if (!baseQ) return null;
+    const opts =
+      patch.options && patch.options.length >= 2 ? [...patch.options] : [...baseQ.opciones];
+    const cIdx =
+      typeof patch.correctIndex === 'number' &&
+      patch.correctIndex >= 0 &&
+      patch.correctIndex < opts.length
+        ? patch.correctIndex
+        : baseQ.correctaIndex;
+    const q: OidoPregunta = {
+      ...baseQ,
+      enunciado: patch.prompt || baseQ.enunciado,
+      opciones: opts,
+      correctaIndex: cIdx,
+      explicacion: patch.explanation || baseQ.explicacion,
+    };
+    return buildOidoChallenge(
+      'oido_teacher_overlay',
+      `oido_overlay_${mision.id}_${tag}`,
+      {
+        tematica: mision.tematica,
+        tituloCaso: patch.title || mision.titulo,
+        guionAudio: patch.prompt || mision.guionAudio,
+        pistasBlocNotas: patch.hint ? [patch.hint] : mision.pistasBlocNotas,
+        pregunta: q,
+      },
+      {
+        kind: 'flash_patron',
+        resumen: q.explicacion,
+        pista: patch.hint || mision.pistasBlocNotas.slice(0, 2).join(' · ') || undefined,
+      },
+      level
+    );
+  };
+
   return {
     generateSession(options: ChallengeGeneratorOptions) {
       const level = options.scaffoldingLevel ?? 2;
       const used = new Set<string>();
       const out: GeneratedChallenge<OidoChallengePayload>[] = [];
       for (let i = 0; i < options.count; i += 1) {
+        if ((i === 0 && mision.overlayPatch) || mision.overlayPatch?.isCustomNew) {
+          const patched = buildOverlayChallenge(level, `${i}`);
+          if (patched) {
+            used.add(patched.signature);
+            out.push(patched);
+            continue;
+          }
+        }
         const ch = makeUnique(i + (options.seedOffset || 0), used, level);
         used.add(ch.signature);
         out.push(ch);
@@ -2771,6 +2850,41 @@ export function createDetectiveChallengeGenerator(
         posSchedule[j] = tmp;
       }
       for (let i = 0; i < options.count; i += 1) {
+        if (i === 0 && mision.overlayPatch) {
+          const patch = mision.overlayPatch;
+          const opts =
+            patch.options && patch.options.length >= 2
+              ? [...patch.options]
+              : [...mision.justificacionOpciones];
+          const cIdx =
+            typeof patch.correctIndex === 'number' &&
+            patch.correctIndex >= 0 &&
+            patch.correctIndex < opts.length
+              ? patch.correctIndex
+              : mision.justificacionCorrectaIndex;
+          const patchedCaso: DetectiveImposiblesMision = {
+            ...mision,
+            titulo: patch.title || mision.titulo,
+            textoCaso: patch.prompt || mision.textoCaso,
+            justificacionOpciones: opts,
+            justificacionCorrectaIndex: cIdx,
+            explicacionExperta: patch.explanation || mision.explicacionExperta,
+          };
+          const patched = buildDetectiveChallenge(
+            'det_teacher_overlay',
+            `det_overlay_${mision.id}_0`,
+            patchedCaso,
+            {
+              kind: 'flash_patron',
+              resumen: patchedCaso.explicacionExperta,
+              pista: patch.hint || undefined,
+            },
+            level
+          );
+          used.add(patched.signature);
+          out.push(patched);
+          continue;
+        }
         const ch = makeUnique(i + (options.seedOffset || 0), used, level, posSchedule[i]);
         used.add(ch.signature);
         out.push(ch);

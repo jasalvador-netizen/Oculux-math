@@ -2449,6 +2449,13 @@ const TablaDecimalWidget: React.FC<{
   onSnapshotChange,
 }) => {
   const { pick } = useTranslation();
+  const scaleFactor: 10 | 100 =
+    spec.scalePow10 === 100 ||
+    Math.max(spec.dividendDecimals ?? 0, spec.divisorDecimals ?? 0) >= 2 ||
+    (spec.mode === 'div_dec' &&
+      (!Number.isInteger(spec.a * 10) || !Number.isInteger((spec.b || 1) * 10)))
+      ? 100
+      : 10;
   const shiftPow10 = spec.mode === 'div_dec' && decimalShifted;
 
   useEffect(() => {
@@ -2460,16 +2467,19 @@ const TablaDecimalWidget: React.FC<{
     }
   }, [onSnapshotChange, resetKey, shiftPow10, spec.mode]);
 
-  const aVal = shiftPow10 ? Math.round(spec.a * 10) : spec.a;
-  const bVal = shiftPow10 && spec.b !== undefined ? Math.round(spec.b * 10) : spec.b;
+  const aVal = shiftPow10 ? Math.round(spec.a * scaleFactor) : spec.a;
+  const bVal = shiftPow10 && spec.b !== undefined ? Math.round(spec.b * scaleFactor) : spec.b;
 
   const maxAny = Math.max(
     Math.abs(aVal),
     Math.abs(bVal ?? 0),
-    spec.mode === 'div_dec' ? Math.round(spec.a * 10) : 0
+    spec.mode === 'div_dec' ? Math.round(spec.a * scaleFactor) : 0
   );
-  const hasHundreds = maxAny >= 100;
-  const colHeaders: readonly ('C' | 'D' | 'U' | ',' | 'd' | 'c')[] = hasHundreds
+  const hasThousands = maxAny >= 1000;
+  const hasHundreds = hasThousands || maxAny >= 100;
+  const colHeaders: readonly ('UM' | 'C' | 'D' | 'U' | ',' | 'd' | 'c')[] = hasThousands
+    ? ['UM', 'C', 'D', 'U', ',', 'd', 'c']
+    : hasHundreds
     ? ['C', 'D', 'U', ',', 'd', 'c']
     : ['D', 'U', ',', 'd', 'c'];
 
@@ -2480,12 +2490,14 @@ const TablaDecimalWidget: React.FC<{
       : rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
     const [intStr, fracStr = ''] = rawStr.split('.');
     const intLen = intStr.length;
+    const um = hasThousands ? (intLen >= 4 ? intStr[intLen - 4] : '') : '';
     const cen = hasHundreds ? (intLen >= 3 ? intStr[intLen - 3] : '') : '';
     const dec = intLen >= 2 ? intStr[intLen - 2] : '';
     const uni = intLen >= 1 ? intStr[intLen - 1] : '0';
     const comma = fracStr.length > 0 ? ',' : '';
     const dec1 = fracStr[0] ?? '';
     const dec2 = fracStr[1] ?? '';
+    if (hasThousands) return [um, cen, dec, uni, comma, dec1, dec2];
     return hasHundreds ? [cen, dec, uni, comma, dec1, dec2] : [dec, uni, comma, dec1, dec2];
   };
 
@@ -2506,16 +2518,28 @@ const TablaDecimalWidget: React.FC<{
           <span className="text-[11px] font-bold" style={{ color: 'var(--stage-muted)' }}>
             {shiftPow10
               ? pick({
-                  es: 'Cifras desplazadas una columna a la izquierda:',
-                  eu: 'Zifrak zutabe bat ezkerrera mugituta:',
-                  ca: 'Xifres desplaçades una columna a l’esquerra:',
-                  gl: 'Cifras desprazadas unha columna á esquerda:',
+                  es:
+                    scaleFactor === 100
+                      ? 'Cifras desplazadas 2 columnas a la izquierda (×100):'
+                      : 'Cifras desplazadas 1 columna a la izquierda (×10):',
+                  eu:
+                    scaleFactor === 100
+                      ? 'Zifrak 2 zutabe ezkerrera mugituta (×100):'
+                      : 'Zifrak zutabe bat ezkerrera mugituta (×10):',
+                  ca:
+                    scaleFactor === 100
+                      ? 'Xifres desplaçades 2 columnes a l’esquerra (×100):'
+                      : 'Xifres desplaçades 1 columna a l’esquerra (×10):',
+                  gl:
+                    scaleFactor === 100
+                      ? 'Cifras desprazadas 2 columnas á esquerda (×100):'
+                      : 'Cifras desprazadas 1 columna á esquerda (×10):',
                 })
               : pick({
-                  es: 'Multiplica dividendo y divisor por 10:',
-                  eu: 'Biderkatu zatikizuna eta zatitzailea 10ez:',
-                  ca: 'Multiplica dividend i divisor per 10:',
-                  gl: 'Multiplica dividendo e divisor por 10:',
+                  es: `Multiplica dividendo y divisor por ${scaleFactor} para quitar la coma del divisor:`,
+                  eu: `Biderkatu zatikizuna eta zatitzailea ${scaleFactor}ez koma kentzeko:`,
+                  ca: `Multiplica dividend i divisor per ${scaleFactor} per treure la coma del divisor:`,
+                  gl: `Multiplica dividendo e divisor por ${scaleFactor} para quitar a coma do divisor:`,
                 })}
           </span>
           <button
@@ -2536,16 +2560,16 @@ const TablaDecimalWidget: React.FC<{
             <span>
               {shiftPow10
                 ? pick({
-                    es: 'Comas eliminadas (×10)',
-                    eu: 'Komak kenduta (×10)',
-                    ca: 'Comes eliminades (×10)',
-                    gl: 'Comas eliminadas (×10)',
+                    es: `Comas eliminadas (×${scaleFactor})`,
+                    eu: `Komak kenduta (×${scaleFactor})`,
+                    ca: `Comes eliminades (×${scaleFactor})`,
+                    gl: `Comas eliminadas (×${scaleFactor})`,
                   })
                 : pick({
-                    es: '× 10 (quitar comas)',
-                    eu: '× 10 (komak kendu)',
-                    ca: '× 10 (treure comes)',
-                    gl: '× 10 (quitar comas)',
+                    es: `× ${scaleFactor} (quitar comas)`,
+                    eu: `× ${scaleFactor} (komak kendu)`,
+                    ca: `× ${scaleFactor} (treure comes)`,
+                    gl: `× ${scaleFactor} (quitar comas)`,
                   })}
             </span>
           </button>
@@ -2554,7 +2578,7 @@ const TablaDecimalWidget: React.FC<{
 
       <div
         className={`grid gap-1 max-w-sm mx-auto text-center font-mono tabular-nums ${
-          hasHundreds ? 'grid-cols-6' : 'grid-cols-5'
+          hasThousands ? 'grid-cols-7' : hasHundreds ? 'grid-cols-6' : 'grid-cols-5'
         }`}
       >
         {colHeaders.map((col, idx) => {

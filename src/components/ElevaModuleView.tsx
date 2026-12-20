@@ -92,6 +92,15 @@ import {
   type ShutBoxOp,
 } from '../engine/shutTheBoxRules';
 import { getPublicStudentAlias } from '../utils/elevaProgressPersistence';
+import {
+  applyMathOverlaysToSalonMissions,
+  getGradeNumberFromCurso,
+  mergeCustomActivitiesIntoSalonMissions,
+  useActivityPatches,
+  useApprovedCurriculumProposals,
+  useCustomActivities,
+} from '../utils/curriculumOverlayHelper';
+import { useMissionAccess } from '../utils/missionAccessHelper';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
 import { formatNumberLocale, useTranslation } from '../i18n';
 import type {
@@ -158,7 +167,34 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
 
   const { activeCycle, isDarkStage } = useStageTheme(cursoNorm);
 
-  const misiones = useMemo(() => getSalonMissions(cursoNorm, locale), [cursoNorm, locale]);
+  const { approvedProposals: salonProposals } =
+    useApprovedCurriculumProposals('juegos_logica');
+  const { activityPatches } = useActivityPatches();
+  const { customActivities: customSalon } = useCustomActivities(
+    'salon',
+    getGradeNumberFromCurso(cursoNorm),
+    true
+  );
+  const { getAvailability: getMissionAvailability } = useMissionAccess({
+    classId: currentUser?.aulaId,
+    grade: getGradeNumberFromCurso(cursoNorm),
+  });
+  const misiones = useMemo(
+    () =>
+      mergeCustomActivitiesIntoSalonMissions(
+        applyMathOverlaysToSalonMissions(
+          getSalonMissions(cursoNorm, locale),
+          cursoNorm,
+          salonProposals,
+          activityPatches,
+          locale
+        ),
+        cursoNorm,
+        customSalon,
+        { currentLang: locale }
+      ),
+    [cursoNorm, locale, salonProposals, activityPatches, customSalon]
+  );
   const [selectedMissionNum, setSelectedMissionNum] = useState<number>(1);
   const [attemptCount, setAttemptCount] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -586,14 +622,6 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
     );
   };
 
-  if (vistaDocentePanel && isDocente) {
-    return (
-      <div className="space-y-4">
-        <MathTeacherPanel cursoInicial={cursoNorm} availableStudents={availableStudents} />
-      </div>
-    );
-  }
-
   const completedNums = (studentProgress.completedByModule.salon_juegos || []).filter(
     (n) => n >= 1 && n <= 12
   );
@@ -641,6 +669,7 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
 
   useCycle3KeyboardShortcuts({
     enabled:
+      !(vistaDocentePanel && isDocente) &&
       inGameFullscreen &&
       isPlaying &&
       playTab === 'retos' &&
@@ -670,6 +699,14 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
     },
     onNext: handleNextChallenge,
   });
+
+  if (vistaDocentePanel && isDocente) {
+    return (
+      <div className="space-y-4">
+        <MathTeacherPanel cursoInicial={cursoNorm} availableStudents={availableStudents} />
+      </div>
+    );
+  }
 
   const salonBackLabel = pick({ es: 'Salón', eu: 'Aretoa', ca: 'Saló', gl: 'Salón' });
 
@@ -1658,15 +1695,22 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
 
           {misiones.map((m) => {
             const status = getMissionMasteryStatus(studentProgress, 'salon_juegos', m.numero);
-            const unlocked = isMissionUnlocked(studentProgress, 'salon_juegos', m.numero, isDocente);
+            const unlocked =
+              Boolean(m.isCustomActivity) ||
+              isMissionUnlocked(studentProgress, 'salon_juegos', m.numero, isDocente);
             const stars = studentProgress.starsByMissionKey[`salon_juegos_${m.numero}`] || 0;
+            const access = getMissionAvailability('salon', m.id);
 
             return (
               <MissionCard
                 key={m.id}
                 badge={`M${m.numero}`}
                 lockLabel={`M${m.numero - 1}`}
+                availabilityStatus={access.status}
+                accessLockLabel={access.lockLabel}
+                teacherPreview={isDocente}
                 title={m.titulo}
+                customBadge={m.customBadge}
                 topicIcon={
                   <MissionTopicIcon
                     topic={resolveSalonTopicIcon(m.mecanica)}

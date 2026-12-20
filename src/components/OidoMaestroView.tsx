@@ -27,6 +27,7 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import { ResponseFormatWidget } from './math/ResponseFormatWidget';
 import {
   InGameHelpBubble,
   MissionCard,
@@ -62,6 +63,15 @@ import {
   type OidoChallengePayload,
 } from '../engine/ChallengeGenerator';
 import { shuffleOptionsWithIndex } from '../utils/mathOptionShuffler';
+import {
+  applyMathOverlaysToOidoMissions,
+  getGradeNumberFromCurso,
+  mergeCustomActivitiesIntoOidoMissions,
+  useActivityPatches,
+  useApprovedCurriculumProposals,
+  useCustomActivities,
+} from '../utils/curriculumOverlayHelper';
+import { useMissionAccess } from '../utils/missionAccessHelper';
 import { getPublicStudentAlias } from '../utils/elevaProgressPersistence';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
 import { startBrowserSpeech, stopBrowserSpeech } from '../utils/browserSpeechPlayer';
@@ -104,7 +114,33 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
   const isDocente = Boolean(currentUser && currentUser.rol !== 'alumno');
   const studentKey = normalizeStudentKey(currentUser?.id, currentUser?.nombre);
 
-  const misiones = useMemo(() => getOidoMissions(cursoNorm, locale), [cursoNorm, locale]);
+  const { approvedProposals: oidoProposals } = useApprovedCurriculumProposals('oido_maestro');
+  const { activityPatches } = useActivityPatches();
+  const { customActivities: customOido } = useCustomActivities(
+    'oido_maestro',
+    getGradeNumberFromCurso(cursoNorm),
+    true
+  );
+  const { getAvailability: getMissionAvailability } = useMissionAccess({
+    classId: currentUser?.aulaId,
+    grade: getGradeNumberFromCurso(cursoNorm),
+  });
+  const misiones = useMemo(
+    () =>
+      mergeCustomActivitiesIntoOidoMissions(
+        applyMathOverlaysToOidoMissions(
+          getOidoMissions(cursoNorm, locale),
+          cursoNorm,
+          oidoProposals,
+          activityPatches,
+          locale
+        ),
+        cursoNorm,
+        customOido,
+        { currentLang: locale }
+      ),
+    [cursoNorm, locale, oidoProposals, activityPatches, customOido]
+  );
   const [selectedMissionNum, setSelectedMissionNum] = useState<number>(1);
   const [attemptCount, setAttemptCount] = useState<number>(0);
   const [vista, setVista] = useState<'mapa' | 'consola'>('mapa');
@@ -294,6 +330,27 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
       gameAudio.playError();
     }
 
+    setSession((prev) =>
+      prev ? submitMissionAnswer(prev, activeGenerator, isCorrect, currentQuestion.errorSiFalla) : prev
+    );
+  };
+
+  const activeOidoResponseFormat = activeMission.overlayPatch?.responseFormat;
+  const usesOidoStructuredWidget = Boolean(
+    activeOidoResponseFormat &&
+      activeOidoResponseFormat.format !== 'multiple_choice' &&
+      !currentEntry?.isRetry
+  );
+
+  const handleSubmitOidoStructured = (isCorrect: boolean) => {
+    if (qAnswered || !session || !currentEntry) return;
+    setSelectedOpt(0);
+    setQAnswered(true);
+    if (isCorrect) {
+      gameAudio.playSuccess();
+    } else {
+      gameAudio.playError();
+    }
     setSession((prev) =>
       prev ? submitMissionAnswer(prev, activeGenerator, isCorrect, currentQuestion.errorSiFalla) : prev
     );
@@ -643,7 +700,17 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                 </div>
 
                 <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 sm:gap-2.5">
-                  {shuffledQuestion.options.map((opt, idx) => {
+                  {usesOidoStructuredWidget && activeOidoResponseFormat ? (
+                    <ResponseFormatWidget
+                      key={`${activeMission.id}_${currentEntry?.entryId || currentQuestion.id}_${attemptCount}`}
+                      responseFormat={activeOidoResponseFormat}
+                      seed={`${studentKey}_${activeMission.id}_${currentEntry?.entryId || currentQuestion.id}_${attemptCount}`}
+                      answered={qAnswered}
+                      onAnswer={(ok) => handleSubmitOidoStructured(ok)}
+                      compact
+                    />
+                  ) : (
+                  shuffledQuestion.options.map((opt, idx) => {
                     const isCorrect = idx === shuffledQuestion.correctIndex;
                     const isPicked = selectedOpt === idx;
                     let cls = '';
@@ -674,7 +741,8 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                         )}
                       </button>
                     );
-                  })}
+                  })
+                  )}
                 </div>
 
                 {qAnswered && (
@@ -772,14 +840,21 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
               const mKey = `oido_matematico_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
               const status = getMissionMasteryStatus(studentProgress, 'oido_matematico', m.numero);
-              const unlocked = isMissionUnlocked(studentProgress, 'oido_matematico', m.numero, isDocente);
+              const unlocked =
+                Boolean(m.isCustomActivity) ||
+                isMissionUnlocked(studentProgress, 'oido_matematico', m.numero, isDocente);
+              const access = getMissionAvailability('oido_maestro', m.id);
 
               return (
                 <MissionCard
                   key={m.id}
                   badge={`M${m.numero}`}
                   lockLabel={`M${m.numero - 1}`}
+                  availabilityStatus={access.status}
+                  accessLockLabel={access.lockLabel}
+                  teacherPreview={isDocente}
                   title={m.titulo}
+                  customBadge={m.customBadge}
                   topicIcon={
                     <MissionTopicIcon
                       topic={resolveOidoTopicIcon(m)}

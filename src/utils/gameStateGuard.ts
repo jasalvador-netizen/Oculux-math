@@ -166,6 +166,11 @@ export function isTeacherOrAdminRole(rol?: RolUsuario | string): boolean {
   );
 }
 
+export function isTranslatorRole(rol?: RolUsuario | string): boolean {
+  if (!rol) return false;
+  return rol.toLowerCase() === 'translator';
+}
+
 /**
  * Código PIN docente por defecto para proteger el acceso a datos pedagógicos,
  * rúbricas y exportaciones cuando un dispositivo se comparte con alumnado.

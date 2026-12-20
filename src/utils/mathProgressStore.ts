@@ -425,8 +425,8 @@ export function setGimnasioCurrentStep(params: {
   const bucketKey = getBucketKey(alumnoKey, curso);
   const current = getStudentMathProgress(alumnoKey, curso);
   const gState = normalizeGimnasioState(current.gimnasio);
-  const target = Math.max(1, Math.min(8, Math.round(params.step)));
-  if (!params.isDocente && target > gState.unlockedStep) {
+  const target = Math.max(1, Math.min(50, Math.round(params.step)));
+  if (!params.isDocente && target <= 8 && target > gState.unlockedStep) {
     return gState;
   }
   const stepStats = gState.steps[target];
@@ -466,7 +466,7 @@ export function saveGimnasioStepAndamiaje(params: {
   const bucketKey = getBucketKey(alumnoKey, curso);
   const current = getStudentMathProgress(alumnoKey, curso);
   const gState = normalizeGimnasioState(current.gimnasio);
-  const step = Math.max(1, Math.min(8, Math.round(params.step)));
+  const step = Math.max(1, Math.min(50, Math.round(params.step)));
   const prevStep = gState.steps[step];
   const cleanPhase = sanitizeAndamiaje(params.andamiaje);
 
@@ -527,7 +527,7 @@ export function recordGimnasioSession(params: {
   const current = getStudentMathProgress(alumnoKey, curso);
   const gState = normalizeGimnasioState(current.gimnasio);
 
-  const step = Math.max(1, Math.min(8, Math.round(params.step)));
+  const step = Math.max(1, Math.min(50, Math.round(params.step)));
   const total = Math.max(1, params.total);
   const aciertos = Math.max(0, Math.min(total, params.aciertos));
   const porcentaje = Math.round((aciertos / total) * 100);

@@ -63,6 +63,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
 }) => {
   const { locale, t, pick } = useTranslation();
   const isAlumno = currentUser?.rol === 'alumno';
+  const isTranslator = currentUser?.rol === 'translator';
   const [soundEnabled, setSoundEnabled] = React.useState<boolean>(() => gameAudio.isEnabled());
   const consoleCtx = useConsoleHeader();
   const { activeCycle, studioLight, isDarkStage, toggleStudioLight } = useStageTheme(
@@ -119,20 +120,24 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
       <header className="sticky top-0 z-50 oculux-stage-hud px-2.5 py-1.5 sm:px-4 sm:py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 shadow-sm shrink-0">
         {/* Lado izquierdo: Botón Menú Principal + Título de la Consola */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0 order-1">
-          <button
-            type="button"
-            onClick={() => {
-              gameAudio.playPop();
-              onVolverAlMenuPrincipal();
-            }}
-            title={t('console.menuPrincipal')}
-            aria-label={t('console.menuPrincipal')}
-            className="min-h-[38px] min-w-[38px] p-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl flex items-center justify-center shadow-sm cursor-pointer transition-transform hover:scale-105 active:translate-y-0.5 border border-amber-600 border-b-4 shrink-0"
-          >
-            <Home className="w-4 h-4 stroke-[2.75]" />
-          </button>
+          {!isTranslator && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  gameAudio.playPop();
+                  onVolverAlMenuPrincipal();
+                }}
+                title={t('console.menuPrincipal')}
+                aria-label={t('console.menuPrincipal')}
+                className="min-h-[38px] min-w-[38px] p-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl flex items-center justify-center shadow-sm cursor-pointer transition-transform hover:scale-105 active:translate-y-0.5 border border-amber-600 border-b-4 shrink-0"
+              >
+                <Home className="w-4 h-4 stroke-[2.75]" />
+              </button>
 
-          <div className={`h-6 w-px hidden md:block ${isDarkStage ? 'bg-white/20' : 'bg-slate-300/80'}`} />
+              <div className={`h-6 w-px hidden md:block ${isDarkStage ? 'bg-white/20' : 'bg-slate-300/80'}`} />
+            </>
+          )}
 
           {/* Badge del módulo dedicado */}
           <div className="flex items-center gap-2">
@@ -153,24 +158,26 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
           </div>
         </div>
 
-        {/* Centro: Menú de iconos en pequeño para saltar entre módulos */}
-        <div className="order-3 w-full md:order-2 md:w-auto md:flex-1 md:min-w-[200px] md:max-w-xl px-0.5 md:px-1">
-          <MiniNavIcons
-            currentTab={currentTab}
-            onTabChange={(tab) => {
-              gameAudio.playPop();
-              if (tab === 'inicio') {
-                onVolverAlMenuPrincipal();
-              } else {
-                onTabChange(tab);
-              }
-            }}
-            currentUser={currentUser || undefined}
-            variant={isDarkStage ? 'dark' : 'light'}
-            showHomeButton={false}
-            allowedStudentModules={allowedStudentModules}
-          />
-        </div>
+        {/* Centro: Menú de iconos en pequeño para saltar entre módulos (oculto para traductores) */}
+        {!isTranslator && (
+          <div className="order-3 w-full md:order-2 md:w-auto md:flex-1 md:min-w-[200px] md:max-w-xl px-0.5 md:px-1">
+            <MiniNavIcons
+              currentTab={currentTab}
+              onTabChange={(tab) => {
+                gameAudio.playPop();
+                if (tab === 'inicio') {
+                  onVolverAlMenuPrincipal();
+                } else {
+                  onTabChange(tab);
+                }
+              }}
+              currentUser={currentUser || undefined}
+              variant={isDarkStage ? 'dark' : 'light'}
+              showHomeButton={false}
+              allowedStudentModules={allowedStudentModules}
+            />
+          </div>
+        )}
 
         {/* Lado derecho: Controles rápidos de Consola + Curso/Trimestre + Usuario + Salir */}
         <div className="flex-1 md:flex-initial min-w-0 flex items-center gap-1.5 sm:gap-2 justify-start sm:justify-end flex-nowrap overflow-x-auto touch-pan-x no-scrollbar order-2 md:order-3">
@@ -393,8 +400,8 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
             </div>
           )}
 
-          {/* Selector de Trimestre (si aplica: botones en desktop, compacto en móvil/tablet) */}
-          {trimestreActual && onTrimestreChange && (
+          {/* Selector de Trimestre (si aplica: botones en desktop, compacto en móvil/tablet; oculto para traductores) */}
+          {!isTranslator && trimestreActual && onTrimestreChange && (
             <>
               <div
                 className={`flex lg:hidden items-center gap-0.5 border rounded-xl p-0.5 shrink-0 ${
@@ -450,7 +457,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
           )}
 
           {/* Selector de Curso (solo para docentes) */}
-          {cursoActual && onCursoChange && !isAlumno && (
+          {cursoActual && onCursoChange && !isAlumno && !isTranslator && (
             <div className="relative inline-block shrink-0">
               <select
                 value={cursoActual}
@@ -512,7 +519,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
           )}
 
           {/* Botón Centro de Alertas DUA (para docentes) */}
-          {!isAlumno && alertasCount > 0 && onAbrirAlertasModal && (
+          {!isAlumno && !isTranslator && alertasCount > 0 && onAbrirAlertasModal && (
             <button
               type="button"
               onClick={() => {
@@ -543,7 +550,7 @@ const DedicatedConsoleLayoutInner: React.FC<DedicatedConsoleLayoutProps> = ({
               }`}
             >
               <span className="text-sm">
-                {isAlumno ? '🎮' : '👩‍🏫'}
+                {isAlumno ? '🎮' : isTranslator ? '🌐' : '👩‍🏫'}
               </span>
               <span className="font-bold truncate max-w-[100px]">
                 {currentUser.nombre}

@@ -108,6 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [editEmail, setEditEmail] = useState(currentUser.email || '');
   const [editPin, setEditPin] = useState(currentUser.codigoPin || '');
   const isAlumno = currentUser.rol === 'alumno';
+  const isTranslator = currentUser.rol === 'translator';
   const allowedStudentSet = new Set<ModuloAlumnoId>(allowedStudentModules);
   const isLockedMod = (id: ModuloAlumnoId) =>
     isGoverned && bridge ? !bridge.isModuleAuthorized(id) : false;
@@ -143,6 +144,7 @@ export const Header: React.FC<HeaderProps> = ({
   const roleLabels: Record<string, { label: string; bg: string; icon: string }> = {
     alumno: { label: t('header.roles.alumno'), bg: 'bg-emerald-100 text-emerald-800 border-emerald-300', icon: '🎮' },
     profesor: { label: t('header.roles.profesor'), bg: 'bg-blue-100 text-blue-800 border-blue-300', icon: '👩‍🏫' },
+    translator: { label: t('header.roles.translator'), bg: 'bg-teal-100 text-teal-900 border-teal-300', icon: '🌐' },
     coordinador_etapa: { label: t('header.roles.coordinador_etapa'), bg: 'bg-indigo-100 text-indigo-800 border-indigo-300', icon: '🏫' },
     responsable_institucion: { label: t('header.roles.responsable_institucion'), bg: 'bg-purple-100 text-purple-800 border-purple-300', icon: '🏛️' },
     super_admin: { label: t('header.roles.super_admin'), bg: 'bg-slate-900 text-amber-300 border-amber-400', icon: '⚡' },
@@ -159,11 +161,11 @@ export const Header: React.FC<HeaderProps> = ({
     }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
-          {/* Brand Logo (ir al Menú Principal) */}
+          {/* Brand Logo (ir al Menú Principal o Traducciones para traductor) */}
           <button
             type="button"
-            onClick={() => onTabChange('inicio')}
-            title={t('header.goHome')}
+            onClick={() => onTabChange(isTranslator ? 'propuestas_curriculares' : 'inicio')}
+            title={isTranslator ? t('header.tabs.propuestas_curriculares') : t('header.goHome')}
             className="flex items-center gap-3 text-left cursor-pointer hover:opacity-90 transition-opacity"
           >
             <div className={`w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-md ${
@@ -195,9 +197,9 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </button>
 
-          {/* Selectores de control: Estáticos para alumnos, selectores para docentes */}
+          {/* Selectores de control: Estáticos para alumnos/traductores, selectores para docentes */}
           <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap overflow-x-auto touch-pan-x no-scrollbar max-w-full min-w-0 justify-start md:justify-end pb-0.5 md:pb-0">
-            {!isAlumno && (
+            {!isAlumno && !isTranslator && (
               <>
                 {/* Selector Curso */}
                 <div className={`flex items-center px-2.5 py-1 rounded-2xl text-xs font-medium border shrink-0 whitespace-nowrap ${
@@ -365,6 +367,18 @@ export const Header: React.FC<HeaderProps> = ({
                       {!isAlumno && (
                         <p className="text-[11px] text-slate-500 font-mono truncate">{currentUser.email}</p>
                       )}
+                      {isTranslator && currentUser.assignedLanguages && currentUser.assignedLanguages.length > 0 && (
+                        <div className="mt-1.5 flex items-center gap-1 flex-wrap">
+                          {currentUser.assignedLanguages.map((lg) => (
+                            <span
+                              key={lg}
+                              className="px-1.5 py-0.5 rounded-md bg-teal-100 text-teal-900 border border-teal-300 text-[10px] font-black uppercase"
+                            >
+                              {lg}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       {currentUser.codigoPin && (
                         <div className="mt-1.5 pt-1.5 border-t border-indigo-100 flex items-center justify-between text-[11px]">
                           <span className="text-slate-600 font-medium">{t('header.copilotPin')}:</span>
@@ -440,10 +454,16 @@ export const Header: React.FC<HeaderProps> = ({
                         { key: 'responsable_institucion', label: t('header.roles.responsable_institucion'), icon: '🏛️', rank: 4 },
                         { key: 'coordinador_etapa', label: t('header.roles.coordinador_etapa'), icon: '🏫', rank: 3 },
                         { key: 'profesor', label: t('header.roles.profesor'), icon: '👩‍🏫', rank: 2 },
+                        { key: 'translator', label: t('header.roles.translator'), icon: '🌐', rank: 1 },
                         { key: 'alumno', label: t('header.roles.alumno'), icon: '🎮', rank: 1 },
                       ];
 
-                      const rolesPermitidos = rolesDef.filter((r) => r.rank <= maxUserRank);
+                      const rolesPermitidos = rolesDef.filter((r) => {
+                        if (r.key === 'translator') {
+                          return maxUserRank >= 5 || currentUser.rol === 'translator';
+                        }
+                        return r.rank <= maxUserRank;
+                      });
 
                       const isImmediateInferiorUser = (curUser: Usuario, target: Usuario): boolean => {
                         if (!curUser || !target || curUser.id === target.id) return false;
@@ -464,9 +484,9 @@ export const Header: React.FC<HeaderProps> = ({
                         const curLevel = getLevel(curRole, curEmail);
                         const targetLevel = getLevel(targetRole, target.email);
 
-                        // 1. Super Admin (Nivel 5): Acceso a nivel 4 (Responsable) y nivel 3 (Directores/Coordinadores)
+                        // 1. Super Admin (Nivel 5): Acceso a nivel 4 (Responsable), nivel 3 (Directores/Coordinadores) y traductores
                         if (curLevel === 5) {
-                          return targetLevel === 4 || targetLevel === 3;
+                          return targetLevel === 4 || targetLevel === 3 || targetRole === 'translator';
                         }
 
                         // 2. Responsable de Institución (Nivel 4): Nivel inmediatamente inferior = 3 (Directores/Coordinadores de su institución)
@@ -526,55 +546,59 @@ export const Header: React.FC<HeaderProps> = ({
                                   <button
                                     key={r.key}
                                     type="button"
-                                    onClick={() => {
-                                      const nuevoRol = r.key as any;
-                                      onUserChange({ ...currentUser, rol: nuevoRol });
-                                      if (nuevoRol === 'alumno' && ['cuaderno', 'gestion', 'json', 'analiticas', 'analitica_alumno'].includes(currentTab)) {
+                                      onClick={() => {
+                                        const nuevoRol = r.key as any;
+                                        onUserChange({ ...currentUser, rol: nuevoRol });
+                                        if (nuevoRol === 'translator') {
+                                          onTabChange('propuestas_curriculares');
+                                        } else if (nuevoRol === 'alumno' && ['cuaderno', 'gestion', 'json', 'analiticas', 'analitica_alumno', 'propuestas_curriculares'].includes(currentTab)) {
+                                          onTabChange('inicio');
+                                        }
+                                        setMostrarSelectorRoles(false);
+                                      }}
+                                      className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-between transition-all cursor-pointer ${
+                                        esActivo
+                                          ? 'bg-indigo-600 text-white shadow-2xs font-extrabold ring-2 ring-indigo-300'
+                                          : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 hover:border-slate-300'
+                                      }`}
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-sm">{r.icon}</span>
+                                        <span>{r.label}</span>
+                                      </div>
+                                      {esActivo && <span className="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded-md font-extrabold">{t('header.activeTag')}</span>}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* SECCIÓN: CAMBIAR DE USUARIO DEMO / REGISTRADO (Solo usuarios dependientes directamente) */}
+                            {usuariosPermitidos.length > 0 && (
+                              <div className="space-y-1.5 pt-1 border-t border-slate-100">
+                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider flex items-center justify-between">
+                                  <span className="flex items-center gap-1">
+                                    <Users className="w-3.5 h-3.5 text-indigo-600" />
+                                    <span>{t('header.changeUser')}:</span>
+                                  </span>
+                                  <span className="text-[9px] font-medium text-slate-400">
+                                    ({t('header.directDependents')})
+                                  </span>
+                                </label>
+                                <select
+                                  value={currentUser.id}
+                                  onChange={(e) => {
+                                    const found = usuariosPermitidos.find((u) => u.id === e.target.value);
+                                    if (found) {
+                                      onUserChange(found);
+                                      if (found.rol === 'translator') {
+                                        onTabChange('propuestas_curriculares');
+                                      } else if (found.rol === 'alumno' && ['cuaderno', 'gestion', 'json', 'analiticas', 'analitica_alumno', 'propuestas_curriculares'].includes(currentTab)) {
                                         onTabChange('inicio');
                                       }
                                       setMostrarSelectorRoles(false);
-                                    }}
-                                    className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center justify-between transition-all cursor-pointer ${
-                                      esActivo
-                                        ? 'bg-indigo-600 text-white shadow-2xs font-extrabold ring-2 ring-indigo-300'
-                                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 hover:border-slate-300'
-                                    }`}
-                                  >
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-sm">{r.icon}</span>
-                                      <span>{r.label}</span>
-                                    </div>
-                                    {esActivo && <span className="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded-md font-extrabold">{t('header.activeTag')}</span>}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          {/* SECCIÓN: CAMBIAR DE USUARIO DEMO / REGISTRADO (Solo usuarios dependientes directamente) */}
-                          {usuariosPermitidos.length > 0 && (
-                            <div className="space-y-1.5 pt-1 border-t border-slate-100">
-                              <label className="text-[10px] font-black uppercase text-slate-500 tracking-wider flex items-center justify-between">
-                                <span className="flex items-center gap-1">
-                                  <Users className="w-3.5 h-3.5 text-indigo-600" />
-                                  <span>{t('header.changeUser')}:</span>
-                                </span>
-                                <span className="text-[9px] font-medium text-slate-400">
-                                  ({t('header.directDependents')})
-                                </span>
-                              </label>
-                              <select
-                                value={currentUser.id}
-                                onChange={(e) => {
-                                  const found = usuariosPermitidos.find((u) => u.id === e.target.value);
-                                  if (found) {
-                                    onUserChange(found);
-                                    if (found.rol === 'alumno' && ['cuaderno', 'gestion', 'json', 'analiticas', 'analitica_alumno'].includes(currentTab)) {
-                                      onTabChange('inicio');
                                     }
-                                    setMostrarSelectorRoles(false);
-                                  }
-                                }}
+                                  }}
                                 className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer"
                               >
                                 <option value="" disabled>{t('header.selectUser')}</option>
@@ -791,14 +815,22 @@ export const Header: React.FC<HeaderProps> = ({
                       isLockedMod('gimnasio')
                         ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                         : currentTab === 'gimnasio'
-                        ? 'bg-amber-400 text-slate-950 shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
+                        ? 'text-white shadow-md scale-105 font-black cursor-pointer'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                     }`}
+                    style={
+                      !isLockedMod('gimnasio') && currentTab === 'gimnasio'
+                        ? { backgroundColor: 'var(--primary)' }
+                        : undefined
+                    }
                   >
                     {isLockedMod('gimnasio') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1.5" />}
-                    <Dumbbell className={`w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4] ${currentTab === 'gimnasio' ? 'text-slate-950' : 'text-amber-500'}`} />
+                    <Dumbbell
+                      className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.4]"
+                      style={{ color: isLockedMod('gimnasio') ? undefined : currentTab === 'gimnasio' ? '#FFFFFF' : 'var(--primary)' }}
+                    />
                     <span className="text-[10px] sm:text-[11px] font-black tracking-tight mt-1 whitespace-nowrap">
-                      M0
+                      {pick({ es: 'Gimnasio', eu: 'Gimnasioa', ca: 'Gimnàs', gl: 'Ximnasio' })}
                     </span>
                   </button>
                 )}
@@ -979,6 +1011,21 @@ export const Header: React.FC<HeaderProps> = ({
                   </button>
                 )}
               </>
+            ) : isTranslator ? (
+              /* VISTA TRADUCTOR: Solo acceso al editor de Propuestas Curriculares y Traducciones */
+              <>
+                <button
+                  type="button"
+                  onClick={() => onTabChange('propuestas_curriculares')}
+                  title={t('header.tabs.propuestas_curriculares')}
+                  className="flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all cursor-pointer shrink-0 min-w-[76px] bg-purple-600 text-white shadow-md font-black ring-2 ring-purple-300"
+                >
+                  <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] text-purple-200" />
+                  <span className="text-[10px] font-black tracking-tight mt-1 whitespace-nowrap">
+                    {t('header.tabs.propuestas_curriculares')}
+                  </span>
+                </button>
+              </>
             ) : (
               /* VISTA DOCENTE / ADMINISTRADOR: Iconos grandes, compacto y accesible */
               <>
@@ -1007,14 +1054,22 @@ export const Header: React.FC<HeaderProps> = ({
                     isLockedMod('gimnasio')
                       ? 'opacity-45 cursor-not-allowed text-slate-400 bg-slate-100'
                       : currentTab === 'gimnasio'
-                      ? 'bg-amber-400 text-slate-950 shadow-md scale-105 font-black ring-2 ring-amber-300 cursor-pointer'
+                      ? 'text-white shadow-md scale-105 font-black cursor-pointer'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
                   }`}
+                  style={
+                    !isLockedMod('gimnasio') && currentTab === 'gimnasio'
+                      ? { backgroundColor: 'var(--primary)' }
+                      : undefined
+                  }
                 >
                   {isLockedMod('gimnasio') && <Lock className="w-3 h-3 text-amber-600 absolute top-1 right-1" />}
-                  <Dumbbell className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3] ${currentTab === 'gimnasio' ? 'text-slate-950' : 'text-amber-500'}`} />
+                  <Dumbbell
+                    className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3]"
+                    style={{ color: isLockedMod('gimnasio') ? undefined : currentTab === 'gimnasio' ? '#FFFFFF' : 'var(--primary)' }}
+                  />
                   <span className="text-[10px] font-black tracking-tight mt-1 whitespace-nowrap">
-                    M0
+                    {pick({ es: 'Gimnasio', eu: 'Gimnasioa', ca: 'Gimnàs', gl: 'Ximnasio' })}
                   </span>
                 </button>
 

@@ -6,6 +6,7 @@ import type {
   FlashMision,
   MaestroNumeroMision,
   MecanicaSalonJuegos,
+  MissionAvailabilityStatus,
   OidoMatematicoMision,
 } from '../../data/math';
 import type { MissionMasteryStatus } from '../../utils/mathProgressStore';
@@ -513,6 +514,9 @@ export interface MissionCardProps {
   status?: MissionMasteryStatus | 'pendiente';
   unlocked?: boolean;
   lockLabel?: string;
+  availabilityStatus?: MissionAvailabilityStatus;
+  accessLockLabel?: string;
+  teacherPreview?: boolean;
   activeCycle: 1 | 2 | 3;
   isDarkStage: boolean;
   accent: ModuleAccentTheme;
@@ -522,6 +526,7 @@ export interface MissionCardProps {
     label: string;
   };
   streakDays?: number;
+  customBadge?: string;
   actionLabel?: string;
   onClick: () => void;
 }
@@ -535,16 +540,48 @@ export const MissionCard: React.FC<MissionCardProps> = ({
   status = 'sin_empezar',
   unlocked = true,
   lockLabel,
+  availabilityStatus,
+  accessLockLabel,
+  teacherPreview = false,
   activeCycle,
   isDarkStage,
   accent,
   progressBar,
   streakDays,
+  customBadge,
   actionLabel,
   onClick,
 }) => {
   const { pick } = useTranslation();
   const tokens = ACCENT_THEME_TOKENS[accent];
+
+  const accessBlocked = Boolean(availabilityStatus && availabilityStatus !== 'open');
+  const isStudentAccessLocked = accessBlocked && !teacherPreview;
+  const effectiveUnlocked = unlocked && !isStudentAccessLocked;
+
+  const teacherStatusPill =
+    teacherPreview && accessBlocked
+      ? availabilityStatus === 'closed_manual'
+        ? {
+            label: pick({ es: 'Cerrada', eu: 'Itxita', ca: 'Tancada', gl: 'Pechada' }),
+            cls: isDarkStage
+              ? 'bg-slate-800 text-slate-300 border border-slate-600'
+              : 'bg-slate-200 text-slate-700 border border-slate-300',
+          }
+        : availabilityStatus === 'scheduled'
+        ? {
+            label: pick({ es: 'Programada', eu: 'Programatua', ca: 'Programada', gl: 'Programada' }),
+            cls: isDarkStage
+              ? 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
+              : 'bg-sky-100 text-sky-800 border border-sky-300',
+          }
+        : {
+            label: pick({ es: 'Finalizada', eu: 'Amaitua', ca: 'Finalitzada', gl: 'Finalizada' }),
+            cls: isDarkStage
+              ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+              : 'bg-amber-100 text-amber-800 border border-amber-300',
+          }
+      : null;
 
   const pct = progressBar
     ? Math.max(0, Math.min(100, Math.round((progressBar.value / Math.max(1, progressBar.max)) * 100)))
@@ -553,11 +590,14 @@ export const MissionCard: React.FC<MissionCardProps> = ({
   return (
     <button
       type="button"
-      disabled={!unlocked}
-      onClick={() => unlocked && onClick()}
+      disabled={!effectiveUnlocked}
+      aria-disabled={!effectiveUnlocked}
+      onClick={() => effectiveUnlocked && onClick()}
       style={{ borderRadius: 'var(--stage-radius)' }}
       className={`group w-full text-left p-3.5 sm:p-4 flex flex-col justify-between gap-3 ${
-        !unlocked
+        isStudentAccessLocked
+          ? 'oculux-stage-subcard opacity-60 pointer-events-none cursor-not-allowed'
+          : !effectiveUnlocked
           ? 'oculux-stage-subcard opacity-60 cursor-not-allowed'
           : status === 'dominada'
           ? `oculux-stage-option ${tokens.completedBorder} cursor-pointer`
@@ -568,7 +608,7 @@ export const MissionCard: React.FC<MissionCardProps> = ({
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span
               className={`px-2.5 py-1 rounded-lg text-xs font-mono font-black tracking-wide uppercase tabular-nums shrink-0 ${
                 isDarkStage ? tokens.badgeDark : tokens.badgeLight
@@ -576,6 +616,26 @@ export const MissionCard: React.FC<MissionCardProps> = ({
             >
               {badge}
             </span>
+            {customBadge && (
+              <span
+                className="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-tight whitespace-nowrap shrink-0"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)',
+                  color: 'var(--primary)',
+                  border: '1px solid color-mix(in srgb, var(--primary) 26%, transparent)',
+                }}
+              >
+                {customBadge}
+              </span>
+            )}
+            {teacherStatusPill && (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap shrink-0 ${teacherStatusPill.cls}`}
+              >
+                <Lock className="w-2.5 h-2.5 shrink-0" />
+                <span>{teacherStatusPill.label}</span>
+              </span>
+            )}
             {typeof streakDays === 'number' && (
               <span className="inline-flex items-center gap-1 text-xs font-extrabold font-mono tabular-nums text-orange-600 dark:text-orange-400 whitespace-nowrap">
                 <Flame className="w-3.5 h-3.5 fill-orange-400 text-orange-500 shrink-0" />
@@ -648,13 +708,15 @@ export const MissionCard: React.FC<MissionCardProps> = ({
           </div>
         )}
 
-        {!unlocked ? (
+        {!effectiveUnlocked ? (
           <span
             className="inline-flex items-center gap-1 min-h-[36px] text-xs font-bold whitespace-nowrap"
             style={{ color: 'var(--stage-muted)' }}
           >
             <Lock className="w-3.5 h-3.5 shrink-0" />
-            {lockLabel && <span>{lockLabel}</span>}
+            {(isStudentAccessLocked ? accessLockLabel || lockLabel : lockLabel) && (
+              <span>{isStudentAccessLocked ? accessLockLabel || lockLabel : lockLabel}</span>
+            )}
           </span>
         ) : (
           <ActionButton

@@ -21,6 +21,19 @@ export interface LocalizedText {
   gl: string;
 }
 
+export type GimnasioOperationType = 'suma' | 'resta' | 'multiplicacion' | 'division';
+
+export interface GimnasioCustomMissionParams {
+  operation: GimnasioOperationType;
+  dividendRange: [number, number];
+  divisorRange: [number, number];
+  dividendDecimals: 0 | 1 | 2;
+  divisorDecimals: 0 | 1 | 2;
+  roundTo: 0 | 1 | 2;
+}
+
+export const CUSTOM_GIMNASIO_STORAGE_KEY = 'oculux_custom_gimnasio_missions_v1';
+
 export interface GimnasioStepMeta {
   id: string;
   curso: CursoPrimaria;
@@ -1252,7 +1265,7 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
 export interface LocalizedGimnasioStep {
   id: string;
   curso: CursoPrimaria;
-  escalon: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  escalon: number;
   ciclo: 1 | 2 | 3;
   manipulativo: GimnasioManipulativeKind;
   topicIcon: MissionTopicKind;
@@ -1260,6 +1273,9 @@ export interface LocalizedGimnasioStep {
   titulo: string;
   subtitulo: string;
   pistaCpa: string;
+  isCustomMission?: boolean;
+  customParams?: GimnasioCustomMissionParams;
+  sourceProposalId?: string;
 }
 
 export function resolveCicloForCurso(curso: CursoPrimaria): 1 | 2 | 3 {
@@ -1268,13 +1284,59 @@ export function resolveCicloForCurso(curso: CursoPrimaria): 1 | 2 | 3 {
   return 3;
 }
 
+export function resolveManipulativeForOperation(
+  op: GimnasioOperationType,
+  dividendDecimals: 0 | 1 | 2,
+  divisorDecimals: 0 | 1 | 2
+): GimnasioManipulativeKind {
+  if (dividendDecimals > 0 || divisorDecimals > 0) return 'tabla_decimal';
+  if (op === 'division') return 'division_cdu';
+  if (op === 'multiplicacion') return 'modelo_area';
+  return 'base_10';
+}
+
+export function loadLocalCustomGimnasioMissions(
+  curso?: CursoPrimaria
+): LocalizedGimnasioStep[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_GIMNASIO_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (m: any) =>
+        m &&
+        typeof m.id === 'string' &&
+        m.customParams &&
+        (!curso || m.curso === curso)
+    ) as LocalizedGimnasioStep[];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalCustomGimnasioMission(mission: LocalizedGimnasioStep): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existing = loadLocalCustomGimnasioMissions();
+    const filtered = existing.filter((m) => m.id !== mission.id);
+    window.localStorage.setItem(
+      CUSTOM_GIMNASIO_STORAGE_KEY,
+      JSON.stringify([...filtered, mission])
+    );
+  } catch {
+    // Silencioso si localStorage no está disponible
+  }
+}
+
 export function getGimnasioSteps(
   curso: CursoPrimaria,
   locale: SupportedLocale = getActiveLocale()
 ): LocalizedGimnasioStep[] {
   const list = RAW_GIMNASIO_CATALOG[curso] || RAW_GIMNASIO_CATALOG['2º Primaria'];
   const ciclo = resolveCicloForCurso(curso);
-  return list.map((item) => ({
+  const base: LocalizedGimnasioStep[] = list.map((item) => ({
     id: item.id,
     curso,
     escalon: item.escalon,
@@ -1286,6 +1348,26 @@ export function getGimnasioSteps(
     subtitulo: item.subtitulo[locale] || item.subtitulo.es,
     pistaCpa: item.pistaCpa[locale] || item.pistaCpa.es,
   }));
+
+  // Mezclar misiones personalizadas locales del curso (como respaldo/inmediatez)
+  const localCustom = loadLocalCustomGimnasioMissions(curso);
+  if (localCustom.length === 0) return base;
+
+  const seenIds = new Set(base.map((b) => b.id));
+  let nextEscalon = base.length;
+  for (const cm of localCustom) {
+    if (seenIds.has(cm.id)) continue;
+    nextEscalon += 1;
+    seenIds.add(cm.id);
+    base.push({
+      ...cm,
+      curso,
+      ciclo,
+      escalon: nextEscalon,
+      isCustomMission: true,
+    });
+  }
+  return base;
 }
 
 export function getGimnasioStep(
@@ -1294,6 +1376,6 @@ export function getGimnasioStep(
   locale: SupportedLocale = getActiveLocale()
 ): LocalizedGimnasioStep {
   const steps = getGimnasioSteps(curso, locale);
-  const clamped = Math.max(1, Math.min(8, Math.round(escalon || 1)));
-  return steps.find((s) => s.escalon === clamped) || steps[0];
+  const target = Math.max(1, Math.round(escalon || 1));
+  return steps.find((s) => s.escalon === target) || steps[0];
 }

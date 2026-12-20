@@ -58,7 +58,7 @@ import { EvaluacionLecturaCompleta, TipoMicrohabilidad, Usuario, AlertaDificulta
 import { ALUMNOS_DEMO, TEXTOS_LECTURA_DEFAULT } from './data/lomloeData';
 import { generarEvaluacionRespaldo } from './utils/pedagogicalEngine';
 import { logoutFirebase } from './firebase/config';
-import { isTeacherOrAdminRole, safeReadGradebookAlumnos } from './utils/gameStateGuard';
+import { isTeacherOrAdminRole, isTranslatorRole, safeReadGradebookAlumnos } from './utils/gameStateGuard';
 import {
   clearOculuxSession,
   getOculuxAuthHeaders,
@@ -321,7 +321,11 @@ export default function App() {
     lastDefaultAulaUserIdRef.current = null;
     setSelectedAulaId(targetUser.aulaPredeterminadaId || '');
     setCurrentUser(targetUser);
-    if (targetUser.rol === 'alumno') {
+    if (targetUser.rol === 'translator') {
+      setTeacherModeUnlocked(false);
+      setPendingTeacherTab(null);
+      setCurrentTab('propuestas_curriculares');
+    } else if (targetUser.rol === 'alumno') {
       setTeacherModeUnlocked(false);
       setPendingTeacherTab(null);
       if (TEACHER_ONLY_TABS.includes(currentTab)) {
@@ -345,7 +349,10 @@ export default function App() {
       lastDefaultAulaUserIdRef.current = null;
       setSelectedAulaId(previousUser.aulaPredeterminadaId || '');
       setCurrentUser(previousUser);
-      if (previousUser.rol === 'alumno') {
+      if (previousUser.rol === 'translator') {
+        setTeacherModeUnlocked(false);
+        setCurrentTab('propuestas_curriculares');
+      } else if (previousUser.rol === 'alumno') {
         setTeacherModeUnlocked(false);
         if (TEACHER_ONLY_TABS.includes(currentTab)) {
           setCurrentTab('inicio');
@@ -365,7 +372,10 @@ export default function App() {
       lastDefaultAulaUserIdRef.current = null;
       setSelectedAulaId(rootUser.aulaPredeterminadaId || '');
       setCurrentUser(rootUser);
-      if (rootUser.rol === 'alumno') {
+      if (rootUser.rol === 'translator') {
+        setTeacherModeUnlocked(false);
+        setCurrentTab('propuestas_curriculares');
+      } else if (rootUser.rol === 'alumno') {
         setTeacherModeUnlocked(false);
         if (TEACHER_ONLY_TABS.includes(currentTab)) {
           setCurrentTab('inicio');
@@ -452,8 +462,10 @@ export default function App() {
 
     saveOculuxSession(effectiveUser);
 
-    // Restricción estricta de navegación para alumnos
-    if (effectiveUser.rol === 'alumno') {
+    // Restricción estricta de navegación para traductores y alumnos
+    if (effectiveUser.rol === 'translator') {
+      setCurrentTab('propuestas_curriculares');
+    } else if (effectiveUser.rol === 'alumno') {
       if (TEACHER_ONLY_TABS.includes(currentTab)) {
         setCurrentTab('inicio');
       }
@@ -480,7 +492,9 @@ export default function App() {
     const isTeacher = isTeacherOrAdminRole(user.rol);
     setTeacherModeUnlocked(isTeacher);
     setPendingTeacherTab(null);
-    if (user.rol === 'alumno') {
+    if (user.rol === 'translator') {
+      setCurrentTab('propuestas_curriculares');
+    } else if (user.rol === 'alumno') {
       if (TEACHER_ONLY_TABS.includes(currentTab)) {
         setCurrentTab('inicio');
       }
@@ -532,6 +546,13 @@ export default function App() {
       }
     }
 
+    if (isTranslatorRole(currentUser.rol)) {
+      if (currentTab !== 'propuestas_curriculares') {
+        setCurrentTab('propuestas_curriculares');
+      }
+      return;
+    }
+
     if (currentUser.rol !== 'alumno') return;
     if (TEACHER_ONLY_TABS.includes(currentTab)) {
       setCurrentTab('inicio');
@@ -552,6 +573,10 @@ export default function App() {
   ]);
 
   const handleGuardedTabChange = (targetTab: MainTabType) => {
+    if (isTranslatorRole(currentUser?.rol)) {
+      setCurrentTab('propuestas_curriculares');
+      return;
+    }
     if (bridge.isGoverned) {
       if (targetTab === 'gestion') return;
       if (
@@ -1037,7 +1062,7 @@ export default function App() {
   }, [bridge.isGoverned]);
 
   const refreshOrganizationData = () => {
-    if (!currentUser) return;
+    if (!currentUser || isTranslatorRole(currentUser.rol)) return;
     const headers = getOculuxAuthHeaders();
 
     fetch('/api/schools', { headers })
@@ -1158,7 +1183,7 @@ export default function App() {
       setAlertas([]);
       return;
     }
-    if (bridge.isGoverned) {
+    if (bridge.isGoverned || isTranslatorRole(currentUser.rol)) {
       setAlertas([]);
       setUsersLoaded(true);
       return;
@@ -2137,7 +2162,11 @@ export default function App() {
             })}
             emoji="✨"
             theme="pedagogico"
-            onVolverAlMenuPrincipal={() => handleGuardedTabChange('inicio')}
+            onVolverAlMenuPrincipal={() =>
+              isTranslatorRole(currentUser.rol)
+                ? setCurrentTab('propuestas_curriculares')
+                : handleGuardedTabChange('inicio')
+            }
             onTabChange={handleGuardedTabChange}
             currentUser={currentUser}
             cursoActual={cursoActual}
@@ -2148,6 +2177,7 @@ export default function App() {
             <PropuestasCurricularesView
               currentUser={currentUser}
               onUpdateUser={setCurrentUser}
+              onLaunchTab={(tab) => handleGuardedTabChange(tab)}
             />
           </DedicatedConsoleLayout>
         )}

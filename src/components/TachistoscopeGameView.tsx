@@ -47,6 +47,15 @@ import {
   recordMathMissionResult,
 } from '../utils/mathProgressStore';
 import {
+  applyMathOverlaysToFlashMissions,
+  getGradeNumberFromCurso,
+  mergeCustomActivitiesIntoFlashMissions,
+  useActivityPatches,
+  useApprovedCurriculumProposals,
+  useCustomActivities,
+} from '../utils/curriculumOverlayHelper';
+import { useMissionAccess } from '../utils/missionAccessHelper';
+import {
   advanceMissionQueue,
   createMissionSession,
   getMissionMasterySummary,
@@ -376,7 +385,34 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
       [isDarkStage, pick, t]
     );
 
-  const misiones = useMemo(() => getFlashMissions(cursoNorm, locale), [cursoNorm, locale]);
+  const { approvedProposals: flashProposals } =
+    useApprovedCurriculumProposals('curriculo_maestro');
+  const { activityPatches } = useActivityPatches();
+  const { customActivities: customFlash } = useCustomActivities(
+    'flash',
+    getGradeNumberFromCurso(cursoNorm),
+    true
+  );
+  const { getAvailability: getMissionAvailability } = useMissionAccess({
+    classId: currentUser?.aulaId,
+    grade: getGradeNumberFromCurso(cursoNorm),
+  });
+  const misiones = useMemo(
+    () =>
+      mergeCustomActivitiesIntoFlashMissions(
+        applyMathOverlaysToFlashMissions(
+          getFlashMissions(cursoNorm, locale),
+          cursoNorm,
+          flashProposals,
+          activityPatches,
+          locale
+        ),
+        cursoNorm,
+        customFlash,
+        { currentLang: locale }
+      ),
+    [cursoNorm, locale, flashProposals, activityPatches, customFlash]
+  );
   const [selectedMissionNum, setSelectedMissionNum] = useState<number>(1);
   const [attemptCount, setAttemptCount] = useState<number>(0);
   const [phase, setPhase] = useState<'map' | 'ready' | 'flashing' | 'answering' | 'feedback' | 'summary'>('map');
@@ -1042,14 +1078,21 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
               const mKey = `flash_numerico_${m.numero}`;
               const stars = studentProgress.starsByMissionKey[mKey] || 0;
               const status = getMissionMasteryStatus(studentProgress, 'flash_numerico', m.numero);
-              const unlocked = isMissionUnlocked(studentProgress, 'flash_numerico', m.numero, isDocente);
+              const unlocked =
+                Boolean(m.isCustomActivity) ||
+                isMissionUnlocked(studentProgress, 'flash_numerico', m.numero, isDocente);
+              const access = getMissionAvailability('flash', m.id);
 
               return (
                 <MissionCard
                   key={m.id}
                   badge={`M${m.numero}`}
                   lockLabel={`M${m.numero - 1}`}
+                  availabilityStatus={access.status}
+                  accessLockLabel={access.lockLabel}
+                  teacherPreview={isDocente}
                   title={m.titulo}
+                  customBadge={m.customBadge}
                   topicIcon={
                     <MissionTopicIcon
                       topic={resolveFlashTopicIcon(m)}

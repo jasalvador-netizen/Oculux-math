@@ -129,13 +129,22 @@ export const MiniNavIcons: React.FC<MiniNavIconsProps> = ({
               isLockedMod('gimnasio')
                 ? 'opacity-45 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200'
                 : currentTab === 'gimnasio'
-                ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs scale-102 ring-2 ring-amber-300 cursor-pointer'
+                ? 'text-white shadow-xs scale-102 cursor-pointer'
                 : isDark
-                ? 'bg-slate-800/80 hover:bg-slate-700 text-amber-300 border-slate-700 cursor-pointer'
-                : 'bg-white hover:bg-amber-50 text-amber-600 border-slate-200 shadow-2xs cursor-pointer'
+                ? 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700 cursor-pointer'
+                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200 shadow-2xs cursor-pointer'
             }`}
+            style={
+              !isLockedMod('gimnasio') && currentTab === 'gimnasio'
+                ? { backgroundColor: 'var(--primary)', borderColor: 'var(--primary)' }
+                : undefined
+            }
           >
-            <Dumbbell className="w-4 h-4" />
+            <Dumbbell
+              className="w-4 h-4"
+              style={{ color: isLockedMod('gimnasio') ? undefined : currentTab === 'gimnasio' ? '#FFFFFF' : 'var(--primary)' }}
+            />
+            {isLockedMod('gimnasio') && <Lock className="w-2.5 h-2.5 text-amber-600 absolute -top-1 -right-1" />}
           </button>
         )}
 

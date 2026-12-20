@@ -2094,6 +2094,44 @@ export function createFlashChallengeGenerator(mision: FlashMision): ChallengeGen
   const isGrade4 = mision.curso === '4º Primaria';
   const g4List = grade4Recipes[mision.numero] || grade4Recipes[12];
 
+  const buildOverlayChallenge = (
+    level: ScaffoldingLevel = 2
+  ): GeneratedChallenge<FlashChallengePayload> | null => {
+    const patch = mision.overlayPatch;
+    if (!patch || (!patch.prompt && !patch.options)) return null;
+    const baseItem = mision.items[0];
+    if (!baseItem) return null;
+    const opts =
+      patch.options && patch.options.length >= 2 ? [...patch.options] : [...baseItem.opciones];
+    const cIdx =
+      typeof patch.correctIndex === 'number' &&
+      patch.correctIndex >= 0 &&
+      patch.correctIndex < opts.length
+        ? patch.correctIndex
+        : baseItem.correctaIndex;
+    const item: FlashItem = {
+      ...baseItem,
+      consigna: patch.prompt || baseItem.consigna,
+      opciones: opts,
+      correctaIndex: cIdx,
+      explicacion: patch.explanation || baseItem.explicacion,
+    };
+    return buildFlashChallenge(
+      'flash_teacher_overlay',
+      `flash_overlay_${mision.id}_0`,
+      item,
+      mision.exposicionDefaultMs || 1800,
+      'estimacion',
+      item.explicacion,
+      {
+        kind: 'flash_patron',
+        resumen: item.explicacion,
+        pista: patch.hint || undefined,
+      },
+      level
+    );
+  };
+
   const makeOneForLevel = (
     slotIdx: number,
     used: Set<string>,
@@ -2124,12 +2162,121 @@ export function createFlashChallengeGenerator(mision: FlashMision): ChallengeGen
     return { ...base, scaffoldingLevel: 2 };
   };
 
+  const buildCustomFlashChallenge = (
+    slotIdx: number,
+    used: Set<string>,
+    level: ScaffoldingLevel = 2
+  ): GeneratedChallenge<FlashChallengePayload> | null => {
+    const cfg = mision.customFlashConfig;
+    if (!cfg) return null;
+    const min = Math.min(cfg.minVal, cfg.maxVal);
+    const max = Math.max(cfg.minVal, cfg.maxVal);
+    const dec = cfg.allowDecimals ? (cfg.decimalPlaces === 2 ? 2 : 1) : 0;
+    const scale = Math.pow(10, dec);
+    const roundDec = (v: number) => Math.round(v * scale) / scale;
+    const opSym =
+      cfg.operation === 'suma'
+        ? '+'
+        : cfg.operation === 'resta'
+        ? '−'
+        : cfg.operation === 'multiplicacion'
+        ? '×'
+        : '÷';
+
+    for (let attempt = 0; attempt < 25; attempt += 1) {
+      const aRaw = randInt(Math.round(min * scale), Math.round(max * scale)) / scale;
+      const bSpanMax = Math.max(min, Math.min(max, cfg.operation === 'multiplicacion' ? 12 : cfg.operation === 'division' ? 10 : max));
+      const bRaw =
+        cfg.operation === 'division'
+          ? Math.max(1, randInt(1, Math.max(1, Math.round(bSpanMax))))
+          : randInt(Math.round(min * scale), Math.round(bSpanMax * scale)) / scale;
+
+      let a = roundDec(aRaw);
+      let b = roundDec(bRaw);
+      let ans = 0;
+      if (cfg.operation === 'suma') {
+        ans = roundDec(a + b);
+      } else if (cfg.operation === 'resta') {
+        if (a < b) [a, b] = [b, a];
+        ans = roundDec(a - b);
+      } else if (cfg.operation === 'multiplicacion') {
+        ans = roundDec(a * b);
+      } else {
+        if (b === 0) b = 1;
+        if (!cfg.allowDecimals) {
+          const q = Math.max(1, Math.round(Math.max(1, a) / Math.max(1, b)));
+          a = q * b;
+          ans = q;
+        } else {
+          ans = roundDec(a / b);
+        }
+      }
+
+      const sig = `custom_flash_${mision.id}_${cfg.operation}_${a}_${b}_${slotIdx}`;
+      if (used.has(sig) && attempt < 20) continue;
+      const stepDelta = dec > 0 ? 1 / scale : 1;
+      const formatVal = (v: number) =>
+        dec > 0 ? formatEsDecimal(v, dec) : formatEsNumber(Math.round(v));
+      const ansText = formatVal(ans);
+      const { opciones, correctaIndex } = buildUniqueStringOptions(
+        ansText,
+        [
+          formatVal(roundDec(ans + stepDelta)),
+          formatVal(roundDec(Math.max(0, ans - stepDelta))),
+          formatVal(roundDec(ans + (dec > 0 ? 10 / scale : 2))),
+          formatVal(roundDec(Math.max(0, ans - (dec > 0 ? 5 / scale : 2)))),
+        ],
+        4
+      );
+      const expr = `${formatVal(a)} ${opSym} ${formatVal(b)}`;
+      const exp = cfg.hint || `${expr} = ${ansText}.`;
+      return buildFlashChallenge(
+        'flash_custom_parametric',
+        sig,
+        {
+          id: nextInstanceId('cf'),
+          tipo: 'dobles_mitades',
+          consigna: `Calcula rápido (${cfg.timeLimitSec} s):`,
+          expresionFlash: expr,
+          opciones,
+          correctaIndex,
+          explicacion: exp,
+        },
+        Math.round(cfg.timeLimitSec * 1000),
+        'estimacion',
+        exp,
+        { kind: 'flash_patron', resumen: exp, pista: cfg.hint },
+        level
+      );
+    }
+    return null;
+  };
+
   return {
     generateSession(options: ChallengeGeneratorOptions) {
       const level = options.scaffoldingLevel ?? 2;
       const used = new Set<string>();
       const out: GeneratedChallenge<FlashChallengePayload>[] = [];
-      for (let i = 0; i < options.count; i += 1) {
+      const total = mision.customFlashConfig
+        ? Math.max(2, Math.min(20, mision.customFlashConfig.totalQuestions || options.count))
+        : options.count;
+      for (let i = 0; i < total; i += 1) {
+        if (mision.customFlashConfig) {
+          const customCh = buildCustomFlashChallenge(i + (options.seedOffset || 0), used, level);
+          if (customCh) {
+            used.add(customCh.signature);
+            out.push(customCh);
+            continue;
+          }
+        }
+        if (i === 0 && mision.overlayPatch) {
+          const patched = buildOverlayChallenge(level);
+          if (patched) {
+            used.add(patched.signature);
+            out.push(patched);
+            continue;
+          }
+        }
         const ch = makeOneForLevel(i + (options.seedOffset || 0), used, level);
         used.add(ch.signature);
         out.push(ch);

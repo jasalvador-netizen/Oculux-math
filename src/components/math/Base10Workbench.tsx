@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { formatNumberLocale, getMathGlossary, useTranslation } from '../../i18n';
 import { gameAudio } from '../../utils/gameAudioAndEffects';
+import { CustomWorkbenchPromptBar } from './CustomWorkbenchPromptBar';
 
 type BlockKind = 'um' | 'c' | 'd' | 'u';
 type WorkbenchMode = 'suma' | 'resta' | 'cuanto_falta';
@@ -34,6 +35,10 @@ interface RestaBlock {
 interface Base10WorkbenchProps {
   resetKey?: string | number;
   iconOnlyActions?: boolean;
+  guidedPrompt?: string;
+  guidedTarget?: number | string;
+  guidedUnit?: string;
+  guidedHint?: string;
 }
 
 const EMPTY_COUNTS: PlaceCounts = { um: 0, c: 0, d: 0, u: 0 };
@@ -117,6 +122,10 @@ function ungroupStepInCounts(
 export const Base10Workbench: React.FC<Base10WorkbenchProps> = ({
   resetKey,
   iconOnlyActions = false,
+  guidedPrompt,
+  guidedTarget,
+  guidedUnit,
+  guidedHint,
 }) => {
   const { locale, t, pick } = useTranslation();
   const glossary = getMathGlossary(locale);
@@ -613,6 +622,13 @@ export const Base10Workbench: React.FC<Base10WorkbenchProps> = ({
 
   return (
     <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+      <CustomWorkbenchPromptBar
+        tool="Base10Workbench"
+        guidedPrompt={guidedPrompt}
+        guidedTarget={guidedTarget}
+        guidedUnit={guidedUnit}
+        guidedHint={guidedHint}
+      />
       {/* Cabecera con selector: Suma | Resta Tachar | Resta Cuánto falta */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">

@@ -17,11 +17,16 @@ import {
 } from 'lucide-react';
 import { formatNumberLocale, useTranslation } from '../../i18n';
 import { gameAudio } from '../../utils/gameAudioAndEffects';
+import { CustomWorkbenchPromptBar } from './CustomWorkbenchPromptBar';
 
 export interface GeometrySpaceWorkbenchProps {
   resetKey?: string | number;
   iconOnlyActions?: boolean;
   initialTab?: 'plano' | 'espacio';
+  guidedPrompt?: string;
+  guidedTarget?: number | string;
+  guidedUnit?: string;
+  guidedHint?: string;
 }
 
 type PlanTool = 'rect' | 'tri' | 'line' | 'paint' | 'erase';
@@ -103,6 +108,10 @@ export const GeometrySpaceWorkbench: React.FC<GeometrySpaceWorkbenchProps> = ({
   resetKey,
   iconOnlyActions = false,
   initialTab = 'plano',
+  guidedPrompt,
+  guidedTarget,
+  guidedUnit,
+  guidedHint,
 }) => {
   const { locale, pick } = useTranslation();
 
@@ -470,6 +479,13 @@ export const GeometrySpaceWorkbench: React.FC<GeometrySpaceWorkbenchProps> = ({
 
   return (
     <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+      <CustomWorkbenchPromptBar
+        tool="GeometrySpaceWorkbench"
+        guidedPrompt={guidedPrompt}
+        guidedTarget={guidedTarget}
+        guidedUnit={guidedUnit}
+        guidedHint={guidedHint}
+      />
       {/* Cabecera */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">

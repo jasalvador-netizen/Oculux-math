@@ -82,6 +82,7 @@
     "roles": {
       "alumno": "Modo Xogador",
       "profesor": "Docente / Titor",
+      "translator": "Tradutor",
       "coordinador_etapa": "Coordinador de Etapa",
       "responsable_institucion": "Resp. Institución",
       "super_admin": "Super Admin"

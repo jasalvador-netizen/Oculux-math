@@ -2506,11 +2506,51 @@ function generateByTopic(
 export function createMaestroChallengeGenerator(
   mision: MaestroNumeroMision
 ): ChallengeGenerator<MaestroChallengePayload> {
+  const buildOverlayChallenge = (
+    level: ScaffoldingLevel = 2,
+    tag = '0'
+  ): GeneratedChallenge<MaestroChallengePayload> | null => {
+    const patch = mision.overlayPatch;
+    if (!patch || (!patch.prompt && !patch.options)) return null;
+    const baseReto = mision.retos[0];
+    if (!baseReto) return null;
+    const opts =
+      patch.options && patch.options.length >= 2 ? [...patch.options] : [...baseReto.opciones];
+    const cIdx =
+      typeof patch.correctIndex === 'number' &&
+      patch.correctIndex >= 0 &&
+      patch.correctIndex < opts.length
+        ? patch.correctIndex
+        : baseReto.correctaIndex;
+    const reto: MaestroReto = {
+      ...baseReto,
+      enunciado: patch.prompt || baseReto.enunciado,
+      opciones: opts,
+      correctaIndex: cIdx,
+      explicacion: patch.explanation || baseReto.explicacion,
+    };
+    return buildMaestroChallenge(
+      'maestro_teacher_overlay',
+      `maestro_overlay_${mision.id}_${tag}`,
+      reto,
+      {
+        kind: 'flash_patron',
+        resumen: reto.explicacion,
+        pista: patch.hint || undefined,
+      },
+      level
+    );
+  };
+
   const makeUnique = (
     saltStart: number,
     used: Set<string>,
     level: ScaffoldingLevel = 2
   ): GeneratedChallenge<MaestroChallengePayload> => {
+    if (mision.overlayPatch?.isCustomNew) {
+      const custom = buildOverlayChallenge(level, `custom_${nextInstanceId('co')}`);
+      if (custom) return custom;
+    }
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const ch = generateByTopic(mision, saltStart + attempt, level);
       if (!used.has(ch.signature)) {
@@ -2531,6 +2571,14 @@ export function createMaestroChallengeGenerator(
       const used = new Set<string>();
       const out: GeneratedChallenge<MaestroChallengePayload>[] = [];
       for (let i = 0; i < options.count; i += 1) {
+        if (i === 0 && mision.overlayPatch) {
+          const patched = buildOverlayChallenge(level, 'slot0');
+          if (patched) {
+            used.add(patched.signature);
+            out.push(patched);
+            continue;
+          }
+        }
         const ch = makeUnique(i + (options.seedOffset || 0), used, level);
         used.add(ch.signature);
         out.push(ch);
