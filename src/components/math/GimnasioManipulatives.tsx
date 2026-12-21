@@ -3,6 +3,7 @@ import { ArrowLeftRight, Check, Layers, Minus, Plus, RotateCcw } from 'lucide-re
 import type { GimnasioManipulativeSpec } from '../../engine/generators/gimnasioGenerators';
 import { formatCleanEsDecimal, formatEsNumber } from '../../engine/generators/sharedRandom';
 import type { ManipulativeSyncSnapshot, Tabla100Config } from '../../utils/gimnasioAlgorithms';
+import { buildIntegerColLabels, computeSubBorrowDetail } from '../../utils/gimnasioAlgorithms';
 import { useTranslation } from '../../i18n';
 import { Tabla100SvgWidget } from './Tabla100SvgWidget';
 
@@ -24,6 +25,7 @@ interface ManipulativeProps {
   onTabla100Sync?: (syncedValue: number) => void;
   onBase10CarrySync?: (targetCol: 'D' | 'C', carryValue: number) => void;
   onBase10ResetCarries?: () => void;
+  onBase10BorrowBreak?: (fromCol: 'C' | 'D', toCol: 'D' | 'U') => void;
   decimalShifted?: boolean;
   onToggleDecimalShift?: () => void;
   silentMode?: boolean;
@@ -46,6 +48,7 @@ export const GimnasioManipulativeWidget: React.FC<ManipulativeProps> = ({
   onTabla100Sync,
   onBase10CarrySync,
   onBase10ResetCarries,
+  onBase10BorrowBreak,
   decimalShifted = false,
   onToggleDecimalShift,
   silentMode = false,
@@ -155,6 +158,7 @@ export const GimnasioManipulativeWidget: React.FC<ManipulativeProps> = ({
           onSnapshotChange={onSnapshotChange}
           onCarrySync={onBase10CarrySync}
           onResetCarries={onBase10ResetCarries}
+          onBorrowBreak={onBase10BorrowBreak}
           silentMode={silentMode}
         />
       );
@@ -183,6 +187,7 @@ export const GimnasioManipulativeWidget: React.FC<ManipulativeProps> = ({
             onSnapshotChange={onSnapshotChange}
             onCarrySync={onBase10CarrySync}
             onResetCarries={onBase10ResetCarries}
+            onBorrowBreak={onBase10BorrowBreak}
             silentMode={silentMode}
           />
         );
@@ -809,6 +814,7 @@ const Base10Widget: React.FC<{
   onSnapshotChange?: (snapshot: ManipulativeSyncSnapshot) => void;
   onCarrySync?: (targetCol: 'D' | 'C', carryValue: number) => void;
   onResetCarries?: () => void;
+  onBorrowBreak?: (fromCol: 'C' | 'D', toCol: 'D' | 'U') => void;
   silentMode?: boolean;
 }> = ({
   spec,
@@ -819,16 +825,18 @@ const Base10Widget: React.FC<{
   onSnapshotChange,
   onCarrySync,
   onResetCarries,
+  onBorrowBreak,
   silentMode = false,
 }) => {
   const { pick } = useTranslation();
+  const isLargeBase10 = spec.mode !== 'repeated_add' && Math.max(spec.a, spec.b) >= 1000;
 
   const buildInitialItems = () => {
     const cItems: Base10BlockItem[] = [];
     const dItems: Base10BlockItem[] = [];
     const uItems: Base10BlockItem[] = [];
 
-    if (spec.mode !== 'add') {
+    if (spec.mode !== 'add' && !isLargeBase10) {
       const aC = Math.floor(spec.a / 100);
       const aD = Math.floor((spec.a % 100) / 10);
       const aU = spec.a % 10;
@@ -858,16 +866,20 @@ const Base10Widget: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 
-  const exp1: CduCounts = {
-    c: Math.floor(spec.a / 100),
-    d: Math.floor((spec.a % 100) / 10),
-    u: spec.a % 10,
-  };
-  const exp2: CduCounts = {
-    c: Math.floor(spec.b / 100),
-    d: Math.floor((spec.b % 100) / 10),
-    u: spec.b % 10,
-  };
+  const exp1: CduCounts = isLargeBase10
+    ? { c: 0, d: 0, u: 0 }
+    : {
+        c: Math.floor(spec.a / 100),
+        d: Math.floor((spec.a % 100) / 10),
+        u: spec.a % 10,
+      };
+  const exp2: CduCounts = isLargeBase10
+    ? { c: 0, d: 0, u: 0 }
+    : {
+        c: Math.floor(spec.b / 100),
+        d: Math.floor((spec.b % 100) / 10),
+        u: spec.b % 10,
+      };
   const sum1Ok = sum1.c === exp1.c && sum1.d === exp1.d && sum1.u === exp1.u;
   const sum2Ok = sum2.c === exp2.c && sum2.d === exp2.d && sum2.u === exp2.u;
   const bothSummandsReady = sum1Ok && sum2Ok;
@@ -877,6 +889,10 @@ const Base10Widget: React.FC<{
   // Emit snapshot to parent for validation
   useEffect(() => {
     if (!onSnapshotChange) return;
+    if (isLargeBase10) {
+      onSnapshotChange({ kind: 'other' });
+      return;
+    }
     if (spec.mode === 'repeated_add') {
       onSnapshotChange({
         kind: 'repeated_add',
@@ -920,6 +936,7 @@ const Base10Widget: React.FC<{
     addPhase,
     blocks,
     groupCounts,
+    isLargeBase10,
     onSnapshotChange,
     spec.mode,
     sum1,
@@ -928,6 +945,18 @@ const Base10Widget: React.FC<{
     sum2Ok,
     untouchedAdd,
   ]);
+
+  if (isLargeBase10) {
+    return (
+      <LargePlaceValueBorrowWidget
+        spec={spec}
+        isDarkStage={isDarkStage}
+        resetKey={resetKey}
+        locked={locked}
+        silentMode={silentMode}
+      />
+    );
+  }
 
   // MODO GRUPOS IGUALES (2º EP Escalón 8: suma repetida, sin ×)
   if (spec.mode === 'repeated_add') {
@@ -1573,6 +1602,7 @@ const Base10Widget: React.FC<{
       }));
       return { ...prev, dItems: nextD, uItems: [...prev.uItems, ...extraU] };
     });
+    onBorrowBreak?.('D', 'U');
   };
 
   const handleOpenCD = () => {
@@ -1588,6 +1618,7 @@ const Base10Widget: React.FC<{
       }));
       return { ...prev, cItems: nextC, dItems: [...prev.dItems, ...extraD] };
     });
+    onBorrowBreak?.('C', 'D');
   };
 
   const uncrossedU = blocks.uItems.filter((b) => !b.crossed).length;
@@ -1665,7 +1696,10 @@ const Base10Widget: React.FC<{
             <button
               type="button"
               disabled={locked}
-              onClick={handleOpenCD}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                handleOpenCD();
+              }}
               className={`w-full min-h-[46px] px-1.5 py-1.5 rounded-xl border-2 border-emerald-800 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex flex-col items-center justify-center gap-1 text-center cursor-pointer transition-colors ${
                 needsBorrowCD && !silentMode ? 'oculux-regroup-pulse shadow-md' : ''
               }`}
@@ -1725,7 +1759,10 @@ const Base10Widget: React.FC<{
             <button
               type="button"
               disabled={locked}
-              onClick={handleOpenDU}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                handleOpenDU();
+              }}
               className={`w-full min-h-[46px] px-1.5 py-1.5 rounded-xl border-2 border-sky-700 bg-sky-500 hover:bg-sky-400 text-white shadow-sm flex flex-col items-center justify-center gap-1 text-center cursor-pointer transition-colors ${
                 needsBorrowDU && !silentMode ? 'oculux-regroup-pulse shadow-md' : ''
               }`}
@@ -1786,6 +1823,211 @@ const Base10Widget: React.FC<{
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  );
+};
+
+const LargePlaceValueBorrowWidget: React.FC<{
+  spec: Extract<GimnasioManipulativeSpec, { kind: 'base_10' }>;
+  isDarkStage: boolean;
+  resetKey: string;
+  locked: boolean;
+  silentMode?: boolean;
+}> = ({ spec, isDarkStage, resetKey, locked, silentMode = false }) => {
+  const { pick } = useTranslation();
+  const isSub = spec.mode === 'sub';
+  const ans = isSub ? Math.max(0, spec.a - spec.b) : spec.a + spec.b;
+  const totalCols = Math.min(
+    6,
+    Math.max(4, String(Math.floor(spec.a)).length, String(Math.floor(spec.b)).length, String(Math.floor(ans)).length)
+  );
+  const colLabels = buildIntegerColLabels(totalCols);
+
+  const aDigitsStr = String(Math.floor(spec.a)).padStart(totalCols, '0').slice(-totalCols).split('');
+  const bDigitsStr = String(Math.floor(spec.b)).padStart(totalCols, '0').slice(-totalCols).split('');
+  const origTop = aDigitsStr.map(Number);
+  const bottomDigits = bDigitsStr.map(Number);
+
+  const [availTop, setAvailTop] = useState<number[]>(origTop);
+  const [lentFlags, setLentFlags] = useState<boolean[]>(() => Array(totalCols).fill(false));
+  const [receivedFlags, setReceivedFlags] = useState<boolean[]>(() => Array(totalCols).fill(false));
+
+  useEffect(() => {
+    const freshTop = String(Math.floor(spec.a)).padStart(totalCols, '0').slice(-totalCols).split('').map(Number);
+    setAvailTop(freshTop);
+    setLentFlags(Array(totalCols).fill(false));
+    setReceivedFlags(Array(totalCols).fill(false));
+  }, [resetKey, spec.a, totalCols]);
+
+  const handleLendOne = (colIdx: number) => {
+    if (locked || !isSub || colIdx < 0 || colIdx >= totalCols - 1) return;
+    if (availTop[colIdx] < 1) return;
+    setAvailTop((prev) => prev.map((v, i) => (i === colIdx ? v - 1 : i === colIdx + 1 ? v + 10 : v)));
+    setLentFlags((prev) => prev.map((f, i) => (i === colIdx ? true : f)));
+    setReceivedFlags((prev) => prev.map((f, i) => (i === colIdx + 1 ? true : f)));
+  };
+
+  const handleShowFullBorrowChain = () => {
+    if (locked || !isSub) return;
+    const { chain } = computeSubBorrowDetail(aDigitsStr, bDigitsStr, colLabels);
+    setAvailTop(chain.map((st, idx) => st?.effectiveTop ?? origTop[idx]));
+    setLentFlags(chain.map((st) => Boolean(st?.lentToRight)));
+    setReceivedFlags(chain.map((st) => Boolean(st?.borrowedFromLeft)));
+  };
+
+  const handleReset = () => {
+    if (locked) return;
+    setAvailTop(origTop);
+    setLentFlags(Array(totalCols).fill(false));
+    setReceivedFlags(Array(totalCols).fill(false));
+  };
+
+  const gridColsCls =
+    totalCols >= 6
+      ? 'grid-cols-3 sm:grid-cols-6'
+      : totalCols === 5
+      ? 'grid-cols-3 sm:grid-cols-5'
+      : 'grid-cols-2 sm:grid-cols-4';
+
+  const headerTone = (lbl: string) => {
+    if (lbl === 'CM') return 'text-fuchsia-700 dark:text-fuchsia-300';
+    if (lbl === 'DM') return 'text-violet-700 dark:text-violet-300';
+    if (lbl === 'UM') return 'text-purple-700 dark:text-purple-300';
+    if (lbl === 'C') return 'text-emerald-700 dark:text-emerald-300';
+    if (lbl === 'D') return 'text-sky-700 dark:text-sky-300';
+    return 'text-amber-700 dark:text-amber-300';
+  };
+
+  const anyNeedsBorrow = isSub && availTop.some((v, i) => v < bottomDigits[i]);
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[11px] font-bold flex-1 min-w-0" style={{ color: 'var(--stage-muted)' }}>
+          {isSub
+            ? pick({
+                es: 'Tabla posicional de préstamos (toca «Prestar 1 →» cuando la cifra de arriba sea menor):',
+                eu: 'Maileguen posizio-taula (sakatu «Eman 1 →» goiko zifra txikiagoa denean):',
+                ca: 'Taula posicional de préstecs (toca «Prestar 1 →» quan la xifra de dalt sigui menor):',
+                gl: 'Táboa posicional de préstamos (toca «Prestar 1 →» cando a cifra de arriba sexa menor):',
+              })
+            : pick({
+                es: 'Descomposición posicional para operar con llevadas:',
+                eu: 'Posizio-deskonposaketa bururakoekin kalkulatzeko:',
+                ca: 'Descomposició posicional per operar portant-ne:',
+                gl: 'Descomposición posicional para operar con levadas:',
+              })}
+        </div>
+
+        {isSub && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {!silentMode && anyNeedsBorrow && (
+              <button
+                type="button"
+                disabled={locked}
+                onClick={handleShowFullBorrowChain}
+                className="px-2 py-1 rounded-lg border text-[11px] font-bold cursor-pointer hover:opacity-85"
+                style={{ borderColor: 'var(--stage-border-subtle)', color: 'var(--stage-muted)' }}
+              >
+                {pick({
+                  es: 'Ver cadena',
+                  eu: 'Ikusi katea',
+                  ca: 'Veure cadena',
+                  gl: 'Ver cadea',
+                })}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={locked}
+              onClick={handleReset}
+              aria-label="Reiniciar préstamos"
+              className="p-1.5 rounded-lg border text-xs cursor-pointer"
+              style={{ borderColor: 'var(--stage-border-subtle)' }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className={`grid ${gridColsCls} gap-1.5`}>
+        {colLabels.map((lbl, i) => {
+          const orig = origTop[i];
+          const cur = availTop[i];
+          const subVal = bottomDigits[i];
+          const needsBorrow = isSub && cur < subVal;
+          const modified = lentFlags[i] || receivedFlags[i];
+          const canLend = isSub && i < totalCols - 1 && cur >= 1;
+          const rightNeedsHelp = isSub && i < totalCols - 1 && availTop[i + 1] < bottomDigits[i + 1];
+
+          return (
+            <div
+              key={`${lbl}_${i}`}
+              className={`rounded-xl border p-2 flex flex-col justify-between gap-1.5 transition-all ${
+                needsBorrow
+                  ? isDarkStage
+                    ? 'bg-rose-950/35 border-rose-500/60'
+                    : 'bg-rose-50/90 border-rose-300'
+                  : modified
+                  ? isDarkStage
+                    ? 'bg-amber-950/25 border-amber-500/50'
+                    : 'bg-amber-50/80 border-amber-300'
+                  : isDarkStage
+                  ? 'bg-slate-900 border-slate-700'
+                  : 'bg-slate-50/90 border-slate-200'
+              }`}
+            >
+              <div className="flex items-center justify-between text-[11px] font-black font-mono">
+                <span className={headerTone(lbl)}>{lbl}</span>
+                {modified && (
+                  <span className="text-[10px] opacity-65 line-through tabular-nums">{orig}</span>
+                )}
+              </div>
+
+              <div className="text-center font-mono tabular-nums space-y-0.5">
+                <div className="text-lg font-black leading-none">
+                  {cur}
+                  {receivedFlags[i] && lentFlags[i] && orig === 0 && (
+                    <span className="block text-[9px] font-bold text-amber-600 dark:text-amber-300 mt-0.5">
+                      0→10→9
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs font-bold opacity-75">
+                  {isSub ? `− ${subVal}` : `+ ${subVal}`}
+                </div>
+              </div>
+
+              {canLend && (
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={() => handleLendOne(i)}
+                  className={`w-full py-1 px-1 rounded-lg border text-[10px] font-black leading-tight cursor-pointer transition-colors ${
+                    rightNeedsHelp && !silentMode
+                      ? 'bg-amber-400 hover:bg-amber-300 border-amber-600 text-slate-950 oculux-regroup-pulse'
+                      : isDarkStage
+                      ? 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-200'
+                      : 'bg-white hover:bg-slate-100 border-slate-300 text-slate-800'
+                  }`}
+                >
+                  {pick({
+                    es: 'Prestar 1 →',
+                    eu: 'Eman 1 →',
+                    ca: 'Prestar 1 →',
+                    gl: 'Prestar 1 →',
+                  })}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="text-[11px] font-mono font-bold text-center opacity-75 tabular-nums">
+        {formatEsNumber(spec.a)} {isSub ? '−' : '+'} {formatEsNumber(spec.b)}
       </div>
     </div>
   );

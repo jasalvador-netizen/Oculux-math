@@ -891,10 +891,10 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
           {(phase === 'answering' || phase === 'feedback') && currentEntry && session && (
             <div
               key={currentEntry.challenge.instanceId}
-              className="oculux-challenge-enter flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 items-stretch"
+              className="oculux-challenge-enter flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 items-stretch overflow-hidden"
             >
               {/* ZONA IZQUIERDA: Pregunta + Estímulo (en feedback) + Pista inline */}
-              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-5 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
+              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2 max-h-[38dvh] md:max-h-none shrink-0 md:shrink min-h-0 overflow-y-auto">
                 <div className="shrink-0">
                   <span
                     className="text-[11px] font-black uppercase tracking-wider block"
@@ -945,7 +945,7 @@ export const TachistoscopeGameView: React.FC<TachistoscopeGameViewProps> = ({
               </div>
 
               {/* ZONA DERECHA: Opciones táctiles + Feedback compacto */}
-              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-5 flex flex-col justify-center gap-3 min-h-0">
+              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-4 flex-1 md:flex-initial flex flex-col justify-center gap-2.5 min-h-0 overflow-y-auto md:overflow-visible">
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 flex-1 min-h-0 content-center">
                   {shuffledCurrentItem.options.map((opt, idx) => {
                     const isCorrect = idx === shuffledCurrentItem.correctIndex;

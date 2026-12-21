@@ -993,9 +993,9 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
           onToggleVisualHint={handleToggleVisualHint}
         >
           {session && !session.completed && currentEntry ? (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 flex-1 min-h-0">
+            <div className="flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 flex-1 min-h-0 overflow-hidden">
               {/* ZONA IZQUIERDA: Declaración del caso + Apoyo visual + Mesa de herramientas */}
-              <div className="md:col-span-6 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto max-h-[44dvh] md:max-h-full">
+              <div className="md:col-span-6 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2 min-h-0 overflow-y-auto max-h-[36dvh] md:max-h-full shrink-0 md:shrink">
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -1044,7 +1044,7 @@ export const DetectiveMainView: React.FC<DetectiveMainViewProps> = ({
               </div>
 
               {/* ZONA DERECHA: Dictamen POSIBLE / IMPOSIBLE + Justificación + Feedback */}
-              <div className="md:col-span-6 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0">
+              <div className="md:col-span-6 oculux-stage-card p-3 sm:p-4 flex-1 md:flex-initial flex flex-col justify-between gap-2 min-h-0 overflow-hidden">
                 {!submitted ? (
                   <>
                     <div className="space-y-2 shrink-0">

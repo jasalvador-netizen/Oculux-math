@@ -120,6 +120,8 @@ interface ChallengeArenaShellProps {
   hasVisualHint?: boolean;
   isVisualHintOpen?: boolean;
   onToggleVisualHint?: () => void;
+  visualHintLabel?: string;
+  flushMain?: boolean;
   children: React.ReactNode;
 }
 
@@ -134,6 +136,8 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
   hasVisualHint = false,
   isVisualHintOpen = false,
   onToggleVisualHint,
+  visualHintLabel,
+  flushMain = false,
   children,
 }) => {
   const { locale, pick } = useTranslation();
@@ -162,8 +166,8 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
       data-stage-light={activeCycle === 3 && studioLight ? 'true' : undefined}
       className="oculux-stage-root h-[100dvh] max-h-[100dvh] w-full overflow-hidden flex flex-col"
     >
-      {/* CABECERA HUD ULTRACOMPACTA (48px–54px) DE UNA SOLA LÍNEA */}
-      <header className="oculux-stage-hud h-12 sm:h-[54px] px-2 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-20">
+      {/* CABECERA HUD COMPACTA EN UNA SOLA FILA */}
+      <header className="oculux-stage-hud min-h-[44px] py-1.5 px-3 flex items-center justify-between gap-2 shrink-0 z-20">
         {/* Izquierda: Volver + Modo (Navegante/Explorador...) */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
           <button
@@ -173,7 +177,7 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
               onBack();
             }}
             aria-label={backLabel}
-            className={`min-h-[34px] px-2 sm:px-3 rounded-xl border border-b-2 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-transform active:translate-y-0.5 shrink-0 ${
+            className={`min-h-[32px] h-8 px-2 sm:px-2.5 rounded-xl border border-b-2 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-transform active:translate-y-0.5 shrink-0 ${
               activeCycle === 3 && !studioLight
                 ? 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-100'
                 : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-800 shadow-xs'
@@ -249,7 +253,7 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
         )}
 
         {/* Derecha: Racha 🔥 X + controles opcionales + ? Pista visual */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {session && (
             <span
               className="inline-flex items-center gap-0.5 sm:gap-1 font-mono tabular-nums font-black text-xs sm:text-sm whitespace-nowrap"
@@ -287,13 +291,13 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
                     })
               }
               aria-label={studioLight ? 'Modo oscuro' : 'Modo claro'}
-              className={`min-h-[34px] w-[34px] rounded-xl border flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
+              className={`min-h-[32px] h-8 w-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
                 studioLight
                   ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700'
                   : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-sky-300'
               }`}
             >
-              {studioLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              {studioLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
             </button>
           )}
 
@@ -301,16 +305,16 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
             type="button"
             onClick={() => gameAudio.toggle()}
             aria-label={soundEnabled ? 'Silenciar sonido' : 'Activar sonido'}
-            className={`hidden sm:flex min-h-[34px] w-[34px] rounded-xl border items-center justify-center cursor-pointer transition-colors shrink-0 ${
+            className={`flex min-h-[32px] h-8 w-8 rounded-xl border items-center justify-center cursor-pointer transition-colors shrink-0 ${
               activeCycle === 3 && !studioLight
                 ? 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-200'
                 : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'
             }`}
           >
             {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-emerald-500" />
+              <Volume2 className="w-3.5 h-3.5 text-emerald-500" />
             ) : (
-              <VolumeX className="w-4 h-4 opacity-50" />
+              <VolumeX className="w-3.5 h-3.5 opacity-50" />
             )}
           </button>
 
@@ -322,7 +326,7 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
                 onToggleVisualHint();
               }}
               aria-pressed={isVisualHintOpen}
-              className={`min-h-[34px] px-2 sm:px-3 rounded-xl border border-b-2 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-all active:translate-y-0.5 shrink-0 whitespace-nowrap ${
+              className={`min-h-[32px] h-8 px-2 sm:px-2.5 rounded-xl border border-b-2 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-all active:translate-y-0.5 shrink-0 whitespace-nowrap ${
                 isVisualHintOpen
                   ? cycleAccentBtn
                   : activeCycle === 3 && !studioLight
@@ -332,12 +336,13 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
             >
               <HelpCircle className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">
-                {pick({
-                  es: 'Pista visual',
-                  eu: 'Laguntza bisuala',
-                  ca: 'Pista visual',
-                  gl: 'Pista visual',
-                })}
+                {visualHintLabel ||
+                  pick({
+                    es: 'Pista visual',
+                    eu: 'Laguntza bisuala',
+                    ca: 'Pista visual',
+                    gl: 'Pista visual',
+                  })}
               </span>
             </button>
           )}
@@ -345,7 +350,13 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
       </header>
 
       {/* CUERPO PRINCIPAL SIN SCROLL VERTICAL */}
-      <main className="flex-1 min-h-0 overflow-hidden w-full max-w-[1440px] mx-auto p-2 sm:p-3 lg:p-3.5 flex flex-col">
+      <main
+        className={
+          flushMain
+            ? 'flex-1 min-h-0 overflow-hidden w-full flex flex-col'
+            : 'flex-1 min-h-0 overflow-hidden w-full max-w-[1440px] mx-auto p-1.5 sm:p-3 lg:p-3.5 flex flex-col'
+        }
+      >
         {children}
       </main>
     </div>

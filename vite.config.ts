@@ -26,6 +26,8 @@ export default defineConfig(() => {
         'firebase/app',
         'firebase/auth',
         'firebase/firestore',
+        'jsqr',
+        'qrcode-generator',
       ],
     },
     build: {

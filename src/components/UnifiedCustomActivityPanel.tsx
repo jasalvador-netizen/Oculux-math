@@ -1321,6 +1321,39 @@ export const UnifiedCustomActivityPanel: React.FC<UnifiedCustomActivityPanelProp
                       </select>
                     </div>
                   </div>
+                  {(gimOp === 'resta' || gimOp === 'suma') && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-bold opacity-75 mr-1">Tramos rápidos:</span>
+                      {[
+                        { label: 'Hasta C (999)', min: 100, max: 999 },
+                        { label: 'Hasta UM (9.999)', min: 1000, max: 9999 },
+                        { label: 'Hasta DM (99.999)', min: 10000, max: 99999 },
+                        { label: 'Hasta CM (999.999)', min: 100000, max: 999999 },
+                      ].map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => {
+                            setGimAMin(preset.min);
+                            setGimAMax(preset.max);
+                            setGimBMin(preset.min);
+                            setGimBMax(preset.max);
+                            setGimDivDec(0);
+                            setGimDsrDec(0);
+                            setGimSamples([]);
+                            gameAudio.playPop();
+                          }}
+                          className="px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer hover:opacity-85"
+                          style={{
+                            backgroundColor: 'var(--bg-card)',
+                            borderColor: 'var(--border-card)',
+                          }}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div>
                       <label className="block text-[11px] font-bold mb-1">Op. A mín</label>

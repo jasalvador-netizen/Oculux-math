@@ -887,10 +887,10 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
         return (
           <div
             key={currentEntry.challenge.instanceId}
-            className="oculux-challenge-enter flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 items-stretch"
+            className="oculux-challenge-enter flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 items-stretch overflow-hidden"
           >
             {/* ZONA IZQUIERDA: Planteamiento + Elemento gráfico/manipulativo + Pista inline */}
-            <div className="md:col-span-5 oculux-stage-card p-3 sm:p-5 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
+            <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2 max-h-[42dvh] md:max-h-none shrink-0 md:shrink min-h-0 overflow-y-auto">
               <div className="shrink-0 space-y-2">
                 <div>
                   <span
@@ -1163,7 +1163,7 @@ export const ElevaModuleView: React.FC<ElevaModuleViewProps> = ({
             </div>
 
             {/* ZONA DERECHA: Acción y Respuesta centradas verticalmente */}
-            <div className="md:col-span-7 oculux-stage-card p-3 sm:p-5 flex flex-col justify-center gap-2.5 sm:gap-3 min-h-0">
+            <div className="md:col-span-7 oculux-stage-card p-3 sm:p-4 flex-1 md:flex-initial flex flex-col justify-center gap-2 sm:gap-3 min-h-0 overflow-y-auto md:overflow-visible">
               <div className="flex-1 min-h-0 flex flex-col justify-center gap-2.5">
                 {/* 1. SHUT THE BOX */}
                 {payload.kind === 'shut_the_box_round' && payload.shutBox && activeShutBoxDice && (

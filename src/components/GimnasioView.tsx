@@ -3,11 +3,9 @@ import {
   AlertCircle,
   CheckCircle2,
   Dumbbell,
-  Eye,
-  EyeOff,
   Flame,
+  GraduationCap,
   Lock,
-  RotateCcw,
   Sparkles,
   Trophy,
 } from 'lucide-react';
@@ -16,6 +14,9 @@ import {
   getGimnasioSteps,
   normalizeCursoPrimaria,
   resolveCicloForCurso,
+  SUBTRACTION_TIER_RANGES,
+  type LocalizedGimnasioStep,
+  type SubtractionDigitTier,
 } from '../data/math';
 import {
   generateGimnasioSession,
@@ -46,13 +47,17 @@ import {
   useCustomActivities,
 } from '../utils/curriculumOverlayHelper';
 import { useMissionAccess } from '../utils/missionAccessHelper';
+import { isTeacherOrAdminRole } from '../utils/gameStateGuard';
+import { isSuperAdminEmail } from '../config/superAdmins';
 import { gameAudio, lanzarConfeti } from '../utils/gameAudioAndEffects';
 import { useTranslation } from '../i18n';
 import type { Usuario } from '../types/assessment';
-import { ChallengeArenaShell, useStageTheme } from './math/ChallengeArenaShell';
+import { useStageTheme } from './math/ChallengeArenaShell';
+import { ExerciseLayout } from './math/ExerciseLayout';
 import {
   ActionButton,
   InGameHelpBubble,
+  MissionCard,
   MissionTopicIcon,
   ModuleHeader,
 } from './math/MissionCardChrome';
@@ -88,7 +93,10 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
 }) => {
   const { locale, pick } = useTranslation();
   const cursoNorm = normalizeCursoPrimaria(cursoActual || currentUser?.curso);
-  const isDocente = currentUser?.rol !== 'alumno';
+  const isDocente =
+    isTeacherOrAdminRole(currentUser?.rol) ||
+    isSuperAdminEmail(currentUser?.email) ||
+    Boolean(currentUser?.rol && currentUser.rol !== 'alumno' && currentUser.rol !== 'translator');
   const { activeCycle, isDarkStage } = useStageTheme(cursoNorm);
   const { approvedProposals: gimnasioProposals } =
     useApprovedCurriculumProposals('gimnasio');
@@ -127,7 +135,9 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     })
   );
 
-  const [phase, setPhase] = useState<'session' | 'summary'>('session');
+  const [phase, setPhase] = useState<'menu' | 'session' | 'summary'>(() =>
+    isDocente ? 'menu' : 'session'
+  );
   const [challenges, setChallenges] = useState<GimnasioChallenge[]>([]);
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [answered, setAnswered] = useState<boolean>(false);
@@ -137,6 +147,9 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
   const [cells, setCells] = useState<Record<string, string>>({});
   const [activeCellId, setActiveCellId] = useState<string | null>(null);
   const [errorCells, setErrorCells] = useState<Record<string, boolean>>({});
+  const [correctCells, setCorrectCells] = useState<Record<string, boolean>>({});
+  const [fractionInlineHint, setFractionInlineHint] = useState<string | null>(null);
+  const [unlockedBorrowCols, setUnlockedBorrowCols] = useState<Record<string, boolean>>({});
   const [errorSubAreas, setErrorSubAreas] = useState<Record<string, boolean>>({});
   const [errorBlocks, setErrorBlocks] = useState<
     Record<'C' | 'D' | 'U' | 'trays' | 'tabla_100' | 'tabla_decimal', boolean>
@@ -158,11 +171,17 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
   const manipSnapshotRef = useRef<ManipulativeSyncSnapshot | null>(null);
 
   // Retirada progresiva del apoyo visual en 3 fases: concreto -> pictorico -> abstracto
+  const [activeCustomMission, setActiveCustomMission] = useState<LocalizedGimnasioStep | null>(null);
+  const [subZeroChain, setSubZeroChain] = useState<boolean>(true);
   const [andamiaje, setAndamiaje] = useState<GimnasioAndamiajePhase>('concreto');
   const [concretoStreak, setConcretoStreak] = useState<number>(0);
   const [pictoricoStreak, setPictoricoStreak] = useState<number>(0);
   const [pendingNextAndamiaje, setPendingNextAndamiaje] = useState<GimnasioAndamiajePhase | null>(null);
   const [manualVisualOpen, setManualVisualOpen] = useState<boolean>(false);
+  const [mobileVisualOpen, setMobileVisualOpen] = useState<boolean>(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
+  );
   const [usedVisualHelpThisChallenge, setUsedVisualHelpThisChallenge] = useState<boolean>(false);
   const [consecutiveErrors, setConsecutiveErrors] = useState<number>(0);
   const [autoScaffoldNotice, setAutoScaffoldNotice] = useState<
@@ -180,10 +199,20 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
 
   const sessionStartRef = useRef<number>(Date.now());
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setIsDesktopViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   useConsoleFullscreen(phase === 'session');
 
   const currentChallenge = challenges[currentIdx] || null;
   const activeVisual = andamiaje !== 'abstracto' || manualVisualOpen;
+  const isVisualVisibleOnScreen = isDesktopViewport ? activeVisual : mobileVisualOpen;
 
   const algorithmModel = useMemo(
     () => (currentChallenge ? buildAlgorithmModel(currentChallenge) : null),
@@ -201,6 +230,9 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     setCells({});
     setActiveCellId(m ? getInitialActiveCellId(m) : null);
     setErrorCells({});
+    setCorrectCells({});
+    setFractionInlineHint(null);
+    setUnlockedBorrowCols({});
     setErrorSubAreas({});
     setErrorBlocks({
       C: false,
@@ -214,11 +246,12 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     setDecimalShifted(false);
     setValidationBanner(null);
     setHadErrorThisChallenge(false);
+    setMobileVisualOpen(false);
     manipSnapshotRef.current = null;
   }, []);
 
   const startNewSession = useCallback(
-    (overrideStep?: number) => {
+    (overrideStep?: number, overrideMission?: LocalizedGimnasioStep | null) => {
       const latest = getGimnasioProgress({
         alumnoId: currentUser?.id,
         alumnoNombre: currentUser?.nombre,
@@ -226,13 +259,19 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       });
       const maxStep = Math.max(8, stepsMeta.length);
       const targetStep = Math.max(1, Math.min(maxStep, overrideStep ?? latest.currentStep));
-      const targetStepMeta = stepsMeta.find((s) => s.escalon === targetStep) || null;
+      const targetStepMeta =
+        overrideMission !== undefined
+          ? overrideMission
+          : stepsMeta.find((s) => s.escalon === targetStep) || null;
       const stepStats = latest.steps[targetStep];
       const isFreshStep = !stepStats || (stepStats.attempts === 0 && stepStats.sessionsCount === 0);
-      const initPhase: GimnasioAndamiajePhase = isFreshStep
+      const initPhase: GimnasioAndamiajePhase = overrideMission
+        ? 'concreto'
+        : isFreshStep
         ? 'concreto'
         : stepStats.andamiaje || 'concreto';
 
+      setActiveCustomMission(overrideMission ?? null);
       const generated = generateGimnasioSession(cursoNorm, targetStep, locale, targetStepMeta);
       setGState(latest);
       setChallenges(generated);
@@ -244,6 +283,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       setPictoricoStreak(isFreshStep ? 0 : stepStats.pictoricoStreak || 0);
       setPendingNextAndamiaje(null);
       setManualVisualOpen(false);
+      setMobileVisualOpen(false);
       setUsedVisualHelpThisChallenge(false);
       setConsecutiveErrors(isFreshStep ? 0 : stepStats.consecutiveErrors || 0);
       setAutoScaffoldNotice(null);
@@ -255,13 +295,61 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     [currentUser?.id, currentUser?.nombre, cursoNorm, locale, resetChallengeWorkspace, stepsMeta]
   );
 
+  const handleStartSubtractionTier = useCallback(
+    (tier: SubtractionDigitTier) => {
+      gameAudio.playPop();
+      const meta = SUBTRACTION_TIER_RANGES[tier];
+      const mission: LocalizedGimnasioStep = {
+        id: `gim_sub_${tier}_${subZeroChain ? 'z' : 'mix'}`,
+        curso: cursoNorm,
+        escalon: 9,
+        ciclo: resolveCicloForCurso(cursoNorm),
+        manipulativo: 'base_10',
+        topicIcon: 'blocks',
+        competenciaLomloe: `CE.MAT.2 · Restas hasta ${tier}`,
+        titulo: `Restas en columna · ${meta.label}`,
+        subtitulo: subZeroChain
+          ? 'Restas con llevadas y préstamos en cadena con ceros intermedios.'
+          : 'Restas con llevadas en columna.',
+        pistaCpa:
+          'Alinea a la derecha hasta U. Si la cifra superior es menor o 0, pide prestado a la columna de la izquierda (0 → 10 → 9).',
+        isCustomMission: true,
+        customParams: {
+          operation: 'resta',
+          dividendRange: [meta.min, meta.max],
+          divisorRange: [meta.subMin, meta.subMax],
+          dividendDecimals: 0,
+          divisorDecimals: 0,
+          roundTo: 0,
+          subtractionTier: tier,
+          withCarries: true,
+          includeIntermediateZeros: subZeroChain,
+        },
+      };
+      startNewSession(gState.currentStep, mission);
+    },
+    [cursoNorm, gState.currentStep, startNewSession, subZeroChain]
+  );
+
   useEffect(() => {
+    if (!isDocente) return;
+    const latest = getGimnasioProgress({
+      alumnoId: currentUser?.id,
+      alumnoNombre: currentUser?.nombre,
+      curso: cursoNorm,
+    });
+    setGState(latest);
+    setPhase('menu');
+  }, [isDocente, currentUser?.id, currentUser?.nombre, cursoNorm]);
+
+  useEffect(() => {
+    if (isDocente) return;
     startNewSession();
-  }, [startNewSession]);
+  }, [isDocente, startNewSession]);
 
   const orderedCellIds = useMemo(
-    () => (algorithmModel ? getOrderedCellIds(algorithmModel, activeVisual) : []),
-    [algorithmModel, activeVisual]
+    () => (algorithmModel ? getOrderedCellIds(algorithmModel, isVisualVisibleOnScreen) : []),
+    [algorithmModel, isVisualVisibleOnScreen]
   );
 
   const subAreaValues = useMemo(() => {
@@ -295,6 +383,48 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         setErrorSubAreas((prev) => ({ ...prev, [key]: false }));
       } else {
         setErrorCells((prev) => ({ ...prev, [targetId]: false }));
+        setCorrectCells((prev) => {
+          if (!prev[targetId]) return prev;
+          const next = { ...prev };
+          delete next[targetId];
+          return next;
+        });
+      }
+
+      if (algorithmModel.kind === 'fraction_input' && targetId.startsWith('frac_')) {
+        let expectedLen = 1;
+        if (targetId === 'frac_raw_n' && algorithmModel.rawNum !== undefined) {
+          expectedLen = Math.max(1, String(algorithmModel.rawNum).length);
+        } else if (targetId === 'frac_raw_d' && algorithmModel.rawDen !== undefined) {
+          expectedLen = Math.max(1, String(algorithmModel.rawDen).length);
+        } else if (targetId === 'frac_n') {
+          expectedLen = Math.max(1, String(algorithmModel.expectedNum).length);
+        } else if (targetId === 'frac_d') {
+          expectedLen = Math.max(1, String(algorithmModel.expectedDen).length);
+        }
+
+        const cur = cells[targetId] || '';
+        const nextVal = cur.length >= expectedLen ? digit : cur + digit;
+        setCells((prev) => ({ ...prev, [targetId]: nextVal }));
+        if (nextVal.length >= expectedLen) {
+          const pos = orderedCellIds.indexOf(targetId);
+          if (pos >= 0 && pos + 1 < orderedCellIds.length) {
+            setActiveCellId(orderedCellIds[pos + 1]);
+          }
+        }
+        return;
+      }
+
+      if (targetId.startsWith('carry_')) {
+        const cur = cells[targetId] || '';
+        let nextVal = digit;
+        if (cur === '1') {
+          nextVal = `1${digit}`;
+        } else if (cur.length === 1 && cur !== '0' && Number(`${cur}${digit}`) <= 19) {
+          nextVal = `${cur}${digit}`;
+        }
+        setCells((prev) => ({ ...prev, [targetId]: nextVal }));
+        return;
       }
 
       if (isSingleDigitCell(targetId)) {
@@ -312,7 +442,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         });
       }
     },
-    [activeCellId, algorithmModel, answered, orderedCellIds]
+    [activeCellId, algorithmModel, answered, cells, orderedCellIds]
   );
 
   const handleBackspace = useCallback(() => {
@@ -324,6 +454,27 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       setErrorSubAreas((prev) => ({ ...prev, [key]: false }));
     } else {
       setErrorCells((prev) => ({ ...prev, [targetId]: false }));
+      setCorrectCells((prev) => {
+        if (!prev[targetId]) return prev;
+        const next = { ...prev };
+        delete next[targetId];
+        return next;
+      });
+    }
+
+    if (algorithmModel.kind === 'fraction_input' && targetId.startsWith('frac_')) {
+      const curVal = cells[targetId] || '';
+      if (curVal !== '') {
+        setCells((prev) => ({ ...prev, [targetId]: curVal.slice(0, -1) }));
+      } else {
+        const pos = orderedCellIds.indexOf(targetId);
+        if (pos > 0) {
+          const prevId = orderedCellIds[pos - 1];
+          setActiveCellId(prevId);
+          setCells((prev) => ({ ...prev, [prevId]: (prev[prevId] || '').slice(0, -1) }));
+        }
+      }
+      return;
     }
 
     if (isSingleDigitCell(targetId)) {
@@ -392,6 +543,9 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     setDecimalShifted((prev) => !prev);
     setCells({});
     setErrorCells({});
+    setCorrectCells({});
+    setFractionInlineHint(null);
+    setUnlockedBorrowCols({});
     setErrorBlocks((prev) => ({ ...prev, tabla_decimal: false }));
     setValidationBanner((prev) => (prev?.tone === 'success' ? prev : null));
     if (algorithmModel) {
@@ -445,9 +599,38 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       });
       return next;
     });
+    setUnlockedBorrowCols({});
     setErrorBlocks((prev) => ({ ...prev, C: false, D: false, U: false, trays: false }));
     setValidationBanner((prev) => (prev?.tone === 'success' ? prev : null));
   }, [algorithmModel, answered]);
+
+  const handleBase10BorrowBreak = useCallback(
+    (fromCol: 'C' | 'D', toCol: 'D' | 'U') => {
+      if (answered || !algorithmModel || algorithmModel.kind !== 'vertical_add_sub') return;
+      const fromIdx = algorithmModel.colLabels.indexOf(fromCol);
+      const toIdx = algorithmModel.colLabels.indexOf(toCol);
+      gameAudio.playPop();
+      setUnlockedBorrowCols((prev) => ({
+        ...prev,
+        [fromCol]: true,
+        [toCol]: true,
+      }));
+      setErrorCells((prev) => {
+        const next = { ...prev };
+        if (fromIdx >= 0) delete next[`carry_${fromIdx}`];
+        if (toIdx >= 0) delete next[`carry_${toIdx}`];
+        return next;
+      });
+      setErrorBlocks((prev) => ({ ...prev, C: false, D: false, U: false, trays: false }));
+      setValidationBanner((prev) => (prev?.tone === 'success' ? prev : null));
+      if (toIdx >= 0 && !(cells[`carry_${toIdx}`] || '').trim()) {
+        setActiveCellId(`carry_${toIdx}`);
+      } else if (fromIdx >= 0) {
+        setActiveCellId(`carry_${fromIdx}`);
+      }
+    },
+    [algorithmModel, answered, cells]
+  );
 
   const handleCheckSubmit = useCallback(() => {
     if (answered || !currentChallenge || !algorithmModel) return;
@@ -464,7 +647,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       currentChallenge,
       algorithmModel,
       { cells },
-      activeVisual,
+      isVisualVisibleOnScreen,
       effectiveSnapshot,
       locale
     );
@@ -472,6 +655,8 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     if (res.isValid) {
       setAnswered(true);
       setErrorCells({});
+      setCorrectCells(res.correctCells || {});
+      setFractionInlineHint(null);
       setErrorSubAreas({});
       setErrorBlocks({
         C: false,
@@ -483,7 +668,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       });
       setValidationBanner({
         tone: 'success',
-        message: currentChallenge.explanation,
+        message: res.feedbackMessage || currentChallenge.explanation,
       });
       gameAudio.playSuccess();
 
@@ -567,16 +752,24 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
 
     // Error parcial o manipulativo pendiente: resaltamos SOLO la columna/casilla errónea sin borrar trabajo
     setErrorCells(res.errorCells);
+    setCorrectCells(res.correctCells || {});
+    setFractionInlineHint(res.inlineBlock2Hint ?? null);
     setErrorSubAreas(res.errorSubAreas);
     setErrorBlocks(res.errorBlocks);
 
     // Enfocar la primera casilla errónea para facilitar corrección inmediata
     const firstErrCell = Object.keys(res.errorCells).find((k) => res.errorCells[k]);
     const firstErrSub = Object.keys(res.errorSubAreas).find((k) => res.errorSubAreas[k]);
-    if (firstErrSub && activeVisual) {
+    if (firstErrSub && isVisualVisibleOnScreen) {
       setActiveCellId(`subarea_${firstErrSub}`);
     } else if (firstErrCell) {
       setActiveCellId(firstErrCell);
+    } else if (
+      algorithmModel.kind === 'fraction_input' &&
+      algorithmModel.needsTwoStepSimplification &&
+      res.feedbackTone === 'info'
+    ) {
+      setActiveCellId((cells['frac_n'] || '').trim() === '' ? 'frac_n' : 'frac_d');
     }
 
     if (res.manipulativePendingOnly) {
@@ -595,18 +788,33 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       return;
     }
 
-    gameAudio.playError();
-    setValidationBanner({
-      tone: 'error',
-      message:
-        res.feedbackMessage ||
-        pick({
-          es: 'Revisa las casillas marcadas en rojo.',
-          eu: 'Berrikusi gorriz markatutako laukiak.',
-          ca: 'Revisa les caselles marcades en vermell.',
-          gl: 'Revisa as casas marcadas en vermello.',
-        }),
-    });
+    if (res.feedbackTone === 'info') {
+      const block2Empty =
+        (cells['frac_n'] || '').trim() === '' && (cells['frac_d'] || '').trim() === '';
+      if (block2Empty) {
+        gameAudio.playPop();
+      } else {
+        gameAudio.playError();
+      }
+      setValidationBanner({
+        tone: 'info',
+        message: res.feedbackMessage || '',
+      });
+      if (block2Empty) return;
+    } else {
+      gameAudio.playError();
+      setValidationBanner({
+        tone: 'error',
+        message:
+          res.feedbackMessage ||
+          pick({
+            es: 'Revisa las casillas marcadas en rojo.',
+            eu: 'Berrikusi gorriz markatutako laukiak.',
+            ca: 'Revisa les caselles marcades en vermell.',
+            gl: 'Revisa as casas marcadas en vermello.',
+          }),
+      });
+    }
 
     if (!hadErrorThisChallenge) {
       setHadErrorThisChallenge(true);
@@ -642,7 +850,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       }
     }
   }, [
-    activeVisual,
+    isVisualVisibleOnScreen,
     algorithmModel,
     andamiaje,
     answered,
@@ -675,6 +883,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       setCurrentIdx((i) => i + 1);
       setAnswered(false);
       setManualVisualOpen(false);
+      setMobileVisualOpen(false);
       setUsedVisualHelpThisChallenge(false);
       if (pendingNextAndamiaje) {
         setAndamiaje(pendingNextAndamiaje);
@@ -783,10 +992,23 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     stepsMeta,
   ]);
 
-  const handleOpenManualVisual = () => {
-    gameAudio.playPop();
-    setManualVisualOpen(true);
-    setUsedVisualHelpThisChallenge(true);
+  const handleToggleVisualHelp = () => {
+    if (isDesktopViewport) {
+      if (manualVisualOpen) {
+        setManualVisualOpen(false);
+      } else {
+        setManualVisualOpen(true);
+        setUsedVisualHelpThisChallenge(true);
+      }
+      return;
+    }
+    setMobileVisualOpen((prev) => {
+      const next = !prev;
+      if (next && andamiaje === 'abstracto') {
+        setUsedVisualHelpThisChallenge(true);
+      }
+      return next;
+    });
   };
 
   const handleJumpStep = (stepNum: number) => {
@@ -804,12 +1026,13 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       isDocente: isDocente || Boolean(targetMeta?.isCustomMission),
     });
     setGState(updated);
-    startNewSession(stepNum);
+    startNewSession(stepNum, null);
   };
 
   const allowComma = Boolean(algorithmModel?.kind === 'direct_numeric' && algorithmModel.allowComma);
 
-  const currentStepMeta = stepsMeta.find((s) => s.escalon === gState.currentStep) || stepsMeta[0];
+  const menuCurrentStepMeta = stepsMeta.find((s) => s.escalon === gState.currentStep) || stepsMeta[0];
+  const currentStepMeta = activeCustomMission || menuCurrentStepMeta;
   const progressPct = Math.round((gState.unlockedStep / 8) * 100);
 
   const annualProgressRightSlot = (
@@ -833,6 +1056,187 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       </div>
     </div>
   );
+
+  // =========================================================================
+  // FASE MENÚ / SELECTOR DIRECTO (MODO PROFE / SUPERADMIN)
+  // =========================================================================
+  if (phase === 'menu') {
+    const completedCount = Object.values(gState.steps).filter((s) => s?.completed).length;
+
+    return (
+      <div className="max-w-6xl mx-auto w-full space-y-4 py-2">
+        <ModuleHeader
+          title={pick({
+            es: 'Misión 0 · Gimnasio',
+            eu: '0. Misioa · Gimnasioa',
+            ca: 'Missió 0 · Gimnàs',
+            gl: 'Misión 0 · Ximnasio',
+          })}
+          icon={<Dumbbell className="w-5 h-5" />}
+          accent="yellow"
+          completedCount={completedCount}
+          totalCount={stepsMeta.length}
+          isDarkStage={isDarkStage}
+          rightSlot={
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="oculux-stage-subcard rounded-xl px-3 py-1.5 flex items-center gap-1.5 text-xs font-black text-sky-600 dark:text-sky-300">
+                <GraduationCap className="w-4 h-4 shrink-0" />
+                <span>
+                  {pick({
+                    es: 'Modo Profe · Acceso libre',
+                    eu: 'Irakasle modua · Sarbide librea',
+                    ca: 'Mode Profe · Accés lliure',
+                    gl: 'Modo Profe · Acceso libre',
+                  })}
+                </span>
+              </div>
+              {annualProgressRightSlot}
+            </div>
+          }
+        />
+
+        <div className="oculux-stage-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-300">
+              {pick({
+                es: `Selector de escalones · ${cursoNorm}`,
+                eu: `Mailen hautatzailea · ${cursoNorm}`,
+                ca: `Selector d’esglaons · ${cursoNorm}`,
+                gl: `Selector de chanzos · ${cursoNorm}`,
+              })}
+            </div>
+            <p className="text-xs sm:text-sm font-medium" style={{ color: 'var(--stage-muted)' }}>
+              {pick({
+                es: 'Elige cualquier nivel o misión para abrirlo directamente. Puedes volver a este menú en cualquier momento.',
+                eu: 'Aukeratu edozein maila edo misio zuzenean irekitzeko. Edozein unetan itzul zaitezke menu honetara.',
+                ca: 'Tria qualsevol nivell o missió per obrir-lo directament. Pots tornar a aquest menú en qualsevol moment.',
+                gl: 'Elixe calquera nivel ou misión para abrilo directamente. Podes volver a este menú en calquera momento.',
+              })}
+            </p>
+          </div>
+
+          <ActionButton
+            activeCycle={activeCycle}
+            accent="yellow"
+            size="md"
+            label={pick({
+              es: `Abrir N${menuCurrentStepMeta?.escalon ?? gState.currentStep}`,
+              eu: `Ireki N${menuCurrentStepMeta?.escalon ?? gState.currentStep}`,
+              ca: `Obrir N${menuCurrentStepMeta?.escalon ?? gState.currentStep}`,
+              gl: `Abrir N${menuCurrentStepMeta?.escalon ?? gState.currentStep}`,
+            })}
+            onClick={() => handleJumpStep(menuCurrentStepMeta?.escalon ?? gState.currentStep)}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {stepsMeta.map((st) => {
+            const stStats = gState.steps[st.escalon];
+            const access = getMissionAvailability('gimnasio', st.id);
+            const completed = Boolean(stStats?.completed);
+            const inProgress = Boolean(!completed && stStats && stStats.sessionsCount > 0);
+
+            return (
+              <MissionCard
+                key={st.id}
+                badge={`N${st.escalon}`}
+                title={st.titulo}
+                subtitle={st.subtitulo}
+                customBadge={st.isCustomMission ? CUSTOM_ACTIVITY_BADGE_LABEL : undefined}
+                availabilityStatus={access.status}
+                accessLockLabel={access.lockLabel}
+                teacherPreview={isDocente}
+                topicIcon={
+                  <MissionTopicIcon topic={st.topicIcon} isDarkStage={isDarkStage} size="sm" />
+                }
+                stars={completed ? 3 : inProgress ? 1 : 0}
+                status={completed ? 'dominada' : inProgress ? 'en_progreso' : 'sin_empezar'}
+                unlocked
+                activeCycle={activeCycle}
+                isDarkStage={isDarkStage}
+                accent="yellow"
+                actionLabel={pick({
+                  es: 'Entrar',
+                  eu: 'Sartu',
+                  ca: 'Entrar',
+                  gl: 'Entrar',
+                })}
+                onClick={() => handleJumpStep(st.escalon)}
+              />
+            );
+          })}
+        </div>
+
+        <div className="oculux-stage-card p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-300">
+                {pick({
+                  es: 'Práctica por rango · Restas en columna hasta CM (6 cifras)',
+                  eu: 'Tarteka praktikatu · Kenketak zutabean CM arte (6 zifra)',
+                  ca: 'Pràctica per rang · Restes en columna fins a CM (6 xifres)',
+                  gl: 'Práctica por rango · Restas en columna ata CM (6 cifras)',
+                })}
+              </div>
+              <p className="text-xs" style={{ color: 'var(--stage-muted)' }}>
+                {pick({
+                  es: 'Genera restas con llevadas y préstamos en cadena respetando siempre minuendo ≥ sustraendo.',
+                  eu: 'Sortu kenketak bururakoekin eta kate-maileguekin (minuendo ≥ sustraendo).',
+                  ca: 'Genera restes portant-ne i préstecs en cadena respectant sempre minuend ≥ subtrahend.',
+                  gl: 'Xera restas con levadas e préstamos en cadea respectando sempre minuendo ≥ sustraendo.',
+                })}
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={subZeroChain}
+                onChange={(e) => setSubZeroChain(e.target.checked)}
+                className="w-4 h-4 accent-amber-500 cursor-pointer"
+              />
+              <span>
+                {pick({
+                  es: 'Ceros intermedios (0 → 9 / 10)',
+                  eu: 'Tarteko zeroak (0 → 9 / 10)',
+                  ca: 'Zeros intermedis (0 → 9 / 10)',
+                  gl: 'Ceros intermedios (0 → 9 / 10)',
+                })}
+              </span>
+            </label>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {(['UM', 'DM', 'CM'] as SubtractionDigitTier[]).map((tier) => {
+              const info = SUBTRACTION_TIER_RANGES[tier];
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => handleStartSubtractionTier(tier)}
+                  className="oculux-stage-option text-left p-3 rounded-xl border cursor-pointer transition-all hover:border-amber-400"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black font-mono text-amber-600 dark:text-amber-300">
+                      {info.label}
+                    </span>
+                    <span className="text-[10px] font-mono font-bold opacity-70">
+                      {info.min.toLocaleString('es-ES')} – {info.max.toLocaleString('es-ES')}
+                    </span>
+                  </div>
+                  <div className="text-[11px] mt-1 font-semibold" style={{ color: 'var(--stage-muted)' }}>
+                    {tier === 'UM'
+                      ? 'UM | C | D | U'
+                      : tier === 'DM'
+                      ? 'DM | UM | C | D | U'
+                      : 'CM | DM | UM | C | D | U'}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // =========================================================================
   // FASE RESUMEN + ESCALERA DE 8 ESCALONES
@@ -972,7 +1376,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button
               type="button"
-              onClick={onExitToHub}
+              onClick={isDocente ? () => setPhase('menu') : onExitToHub}
               className="min-h-[44px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-extrabold oculux-stage-option cursor-pointer"
             >
               {pick({ es: 'Volver al menú', eu: 'Itzuli menura', ca: 'Torna al menú', gl: 'Volver ao menú' })}
@@ -988,7 +1392,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
                 ca: activeCycle === 3 ? 'Següent micro-sessió (5 reptes)' : 'Una altra micro-sessió!',
                 gl: activeCycle === 3 ? 'Seguinte micro-sesión (5 retos)' : 'Outra micro-sesión!',
               })}
-              onClick={() => startNewSession(gState.currentStep)}
+              onClick={() => startNewSession(gState.currentStep, activeCustomMission)}
             />
           </div>
         </div>
@@ -1194,19 +1598,133 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
   // =========================================================================
   // ARENA ACTIVA: MANIPULATIVO SINCRONIZADO + ALGORITMO + TECLADO PROPIO
   // =========================================================================
+  const challengeCounterLabel = pick({
+    es: `Reto ${currentIdx + 1} de ${challenges.length}`,
+    eu: `${currentIdx + 1}. erronka / ${challenges.length}`,
+    ca: `Repte ${currentIdx + 1} de ${challenges.length}`,
+    gl: `Reto ${currentIdx + 1} de ${challenges.length}`,
+  });
+
+  const competencyLabel = currentChallenge
+    ? currentChallenge.isSpiralReview
+      ? pick({
+          es: `Repaso en espiral · Escalón ${currentChallenge.escalon}`,
+          eu: `Errepaso kiribila · ${currentChallenge.escalon}. maila`,
+          ca: `Repàs en espiral · Esglaó ${currentChallenge.escalon}`,
+          gl: `Repaso en espiral · Chanzo ${currentChallenge.escalon}`,
+        })
+      : currentChallenge.competenciaLomloe
+    : undefined;
+
+  const teacherStepControls = isDocente ? (
+    <div className="flex items-center gap-1 flex-wrap">
+      {stepsMeta.map((st) => (
+        <button
+          key={st.id}
+          type="button"
+          onClick={() => handleJumpStep(st.escalon)}
+          title={st.titulo}
+          className={`w-6 h-6 rounded-md text-[11px] font-mono font-black border cursor-pointer ${
+            st.escalon === gState.currentStep
+              ? 'bg-amber-400 border-amber-600 text-slate-950'
+              : st.isCustomMission
+              ? 'bg-sky-500/15 border-sky-400/60 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25'
+              : isDarkStage
+              ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+              : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+          }`}
+        >
+          {st.escalon}
+        </button>
+      ))}
+    </div>
+  ) : undefined;
+
+  const validationBannerNode = validationBanner ? (
+    <div
+      className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold flex items-start gap-1.5 ${
+        validationBanner.tone === 'success'
+          ? isDarkStage
+            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
+            : 'bg-emerald-50 border-emerald-300 text-emerald-900'
+          : validationBanner.tone === 'info'
+          ? isDarkStage
+            ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+            : 'bg-amber-50 border-amber-300 text-amber-950'
+          : isDarkStage
+          ? 'bg-rose-500/15 border-rose-500/40 text-rose-200'
+          : 'bg-rose-50 border-rose-300 text-rose-900'
+      }`}
+    >
+      {validationBanner.tone === 'success' ? (
+        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+      ) : (
+        <AlertCircle
+          className={`w-4 h-4 shrink-0 mt-0.5 ${
+            validationBanner.tone === 'info' ? 'text-amber-500' : 'text-rose-500'
+          }`}
+        />
+      )}
+      <span>{validationBanner.message}</span>
+    </div>
+  ) : undefined;
+
+  const visualPanelNode = currentChallenge ? (
+    <>
+      <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-3">
+        <GimnasioManipulativeWidget
+          spec={currentChallenge.manipulativeSpec}
+          cycle={resolveCicloForCurso(cursoNorm)}
+          isDarkStage={isDarkStage}
+          resetKey={currentChallenge.id}
+          locked={answered}
+          activeCellId={activeCellId}
+          onSelectCell={handleSelectCell}
+          subAreaValues={subAreaValues}
+          errorSubAreas={errorSubAreas}
+          errorBlocks={errorBlocks}
+          onSnapshotChange={handleSnapshotChange}
+          tabla100Config={tabla100Config}
+          activeTab={activeManipTab}
+          onTabChange={handleTabChange}
+          onTabla100Sync={handleTabla100Sync}
+          onBase10CarrySync={handleBase10CarrySync}
+          onBase10ResetCarries={handleBase10ResetCarries}
+          onBase10BorrowBreak={handleBase10BorrowBreak}
+          decimalShifted={decimalShifted}
+          onToggleDecimalShift={handleToggleDecimalShift}
+          silentMode={andamiaje === 'pictorico'}
+        />
+      </div>
+      {andamiaje === 'concreto' && (
+        <InGameHelpBubble
+          tip={currentChallenge.hint}
+          cycle={activeCycle}
+          isDarkStage={isDarkStage}
+          compact
+        />
+      )}
+    </>
+  ) : null;
+
   return (
-    <ChallengeArenaShell
+    <ExerciseLayout
       curso={cursoNorm}
-      backLabel={pick({ es: 'Salir', eu: 'Irten', ca: 'Sortir', gl: 'Saír' })}
-      onBack={onExitToHub}
+      backLabel={
+        isDocente
+          ? pick({ es: 'Menú', eu: 'Menua', ca: 'Menú', gl: 'Menú' })
+          : pick({ es: 'Salir', eu: 'Irten', ca: 'Sortir', gl: 'Saír' })
+      }
+      onBack={isDocente ? () => setPhase('menu') : onExitToHub}
       modeLabel={phaseLabel}
+      isDarkStage={isDarkStage}
       extraHudLeft={
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-mono text-[11px] font-black">
+          <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-mono text-[11px] font-black whitespace-nowrap">
             M0 · N{gState.currentStep}/{stepsMeta.length}
           </span>
           <span
-            className={`md:hidden px-2 py-0.5 rounded-lg border text-[11px] font-extrabold whitespace-nowrap ${phaseBadgeTone}`}
+            className={`hidden sm:inline-flex md:hidden px-2 py-0.5 rounded-lg border text-[11px] font-extrabold whitespace-nowrap ${phaseBadgeTone}`}
           >
             {phaseLabel}
           </span>
@@ -1237,306 +1755,77 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         </div>
       }
       extraHudRight={
-        <div className="flex items-center gap-1.5">
-          {gState.streakDays > 0 && (
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-300 font-mono text-xs font-black tabular-nums">
-              <Flame className="w-3.5 h-3.5 fill-orange-400 text-orange-500" />
-              {gState.streakDays}d
-            </span>
-          )}
-          {andamiaje === 'abstracto' && (
-            <button
-              type="button"
-              onClick={() => {
-                if (manualVisualOpen) {
-                  gameAudio.playPop();
-                  setManualVisualOpen(false);
-                } else {
-                  handleOpenManualVisual();
-                }
-              }}
-              className={`min-h-[34px] px-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                manualVisualOpen
-                  ? 'bg-amber-400/20 border-amber-500/60 text-amber-800 dark:text-amber-300'
-                  : isDarkStage
-                  ? 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-200'
-                  : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'
-              }`}
-            >
-              {manualVisualOpen ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              <span>
-                {manualVisualOpen
-                  ? pick({ es: 'Ocultar ayuda', eu: 'Ezkutatu laguntza', ca: 'Amaga ajuda', gl: 'Ocultar axuda' })
-                  : pick({ es: 'Ver ayuda visual', eu: 'Ikusi laguntza bisuala', ca: 'Veure ajuda visual', gl: 'Ver axuda visual' })}
-              </span>
-            </button>
-          )}
-        </div>
+        gState.streakDays > 0 ? (
+          <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-300 font-mono text-xs font-black tabular-nums">
+            <Flame className="w-3.5 h-3.5 fill-orange-400 text-orange-500" />
+            {gState.streakDays}d
+          </span>
+        ) : undefined
       }
-    >
-      {currentChallenge && algorithmModel && (
-        <div
-          className={`flex-1 min-h-0 flex flex-col gap-2 ${
-            activeVisual ? 'lg:grid lg:grid-cols-12 lg:gap-4 lg:items-stretch' : 'items-center justify-center'
-          }`}
-        >
-          {/* ZONA SCROLLABLE EN MÓVIL / COLUMNAS EN DESKTOP */}
-          <div
-            className={`flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-0.5 ${
-              activeVisual ? 'lg:contents' : 'w-full flex flex-col items-center lg:justify-center'
-            }`}
-          >
-            {/* IZQUIERDA: ENUNCIADO + TALLER MANIPULATIVO (solo cuando activeVisual es true) */}
-            {activeVisual && (
-              <section className="lg:col-span-6 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2 min-h-0 lg:overflow-hidden">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-300 truncate">
-                      {currentChallenge.isSpiralReview
-                        ? pick({
-                            es: `Repaso en espiral · Escalón ${currentChallenge.escalon}`,
-                            eu: `Errepaso kiribila · ${currentChallenge.escalon}. maila`,
-                            ca: `Repàs en espiral · Esglaó ${currentChallenge.escalon}`,
-                            gl: `Repaso en espiral · Chanzo ${currentChallenge.escalon}`,
-                          })
-                        : currentChallenge.competenciaLomloe}
-                    </span>
-
-                    {isDocente && (
-                      <div className="flex items-center gap-1 flex-wrap">
-                        {stepsMeta.map((st) => (
-                          <button
-                            key={st.id}
-                            type="button"
-                            onClick={() => handleJumpStep(st.escalon)}
-                            title={st.titulo}
-                            className={`w-6 h-6 rounded-md text-[11px] font-mono font-black border cursor-pointer ${
-                              st.escalon === gState.currentStep
-                                ? 'bg-amber-400 border-amber-600 text-slate-950'
-                                : st.isCustomMission
-                                ? 'bg-sky-500/15 border-sky-400/60 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25'
-                                : isDarkStage
-                                ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-                                : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                            }`}
-                          >
-                            {st.escalon}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <h2 className="text-base sm:text-lg lg:text-xl font-black leading-snug">
-                    {currentChallenge.prompt}
-                  </h2>
-
-                  {renderNoticeBanner()}
-                </div>
-
-                <div className="lg:flex-1 lg:min-h-0 flex flex-col justify-center gap-2 lg:overflow-y-auto pr-0.5">
-                  <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-3">
-                    <GimnasioManipulativeWidget
-                      spec={currentChallenge.manipulativeSpec}
-                      cycle={resolveCicloForCurso(cursoNorm)}
-                      isDarkStage={isDarkStage}
-                      resetKey={currentChallenge.id}
-                      locked={answered}
-                      activeCellId={activeCellId}
-                      onSelectCell={handleSelectCell}
-                      subAreaValues={subAreaValues}
-                      errorSubAreas={errorSubAreas}
-                      errorBlocks={errorBlocks}
-                      onSnapshotChange={handleSnapshotChange}
-                      tabla100Config={tabla100Config}
-                      activeTab={activeManipTab}
-                      onTabChange={handleTabChange}
-                      onTabla100Sync={handleTabla100Sync}
-                      onBase10CarrySync={handleBase10CarrySync}
-                      onBase10ResetCarries={handleBase10ResetCarries}
-                      decimalShifted={decimalShifted}
-                      onToggleDecimalShift={handleToggleDecimalShift}
-                      silentMode={andamiaje === 'pictorico'}
-                    />
-                  </div>
-                  {andamiaje === 'concreto' && (
-                    <InGameHelpBubble
-                      tip={currentChallenge.hint}
-                      cycle={activeCycle}
-                      isDarkStage={isDarkStage}
-                      compact
-                    />
-                  )}
-                </div>
-              </section>
-            )}
-
-            {/* DERECHA (o CENTRO AMPLIO EN MODO ¡TÚ SOLO! / CUADERNO): ALGORITMO + FEEDBACK + TECLADO */}
-            <section
-              className={`oculux-stage-card flex flex-col gap-4 min-h-0 lg:overflow-visible ${
-                activeVisual
-                  ? 'lg:col-span-6 p-3 sm:p-3.5'
-                  : 'w-full max-w-xl mx-auto p-4 sm:p-6'
-              }`}
-            >
-              <div className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold" style={{ color: 'var(--stage-muted)' }}>
-                  <div className="flex items-center gap-2 min-w-0">
-                    {!activeVisual && (
-                      <span className="font-black uppercase tracking-wider text-amber-600 dark:text-amber-300 truncate">
-                        {currentChallenge.isSpiralReview
-                          ? pick({
-                              es: `Repaso en espiral · Escalón ${currentChallenge.escalon}`,
-                              eu: `Errepaso kiribila · ${currentChallenge.escalon}. maila`,
-                              ca: `Repàs en espiral · Esglaó ${currentChallenge.escalon}`,
-                              gl: `Repaso en espiral · Chanzo ${currentChallenge.escalon}`,
-                            })
-                          : currentChallenge.competenciaLomloe}
-                      </span>
-                    )}
-                    <span>
-                      {pick({
-                        es: `Reto ${currentIdx + 1} de ${challenges.length}`,
-                        eu: `${currentIdx + 1}. erronka / ${challenges.length}`,
-                        ca: `Repte ${currentIdx + 1} de ${challenges.length}`,
-                        gl: `Reto ${currentIdx + 1} de ${challenges.length}`,
-                      })}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {!activeVisual && isDocente && (
-                      <div className="flex items-center gap-1">
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            onClick={() => handleJumpStep(n)}
-                            className={`w-6 h-6 rounded-md text-[11px] font-mono font-black border cursor-pointer ${
-                              n === gState.currentStep
-                                ? 'bg-amber-400 border-amber-600 text-slate-950'
-                                : isDarkStage
-                                ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-                                : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                            }`}
-                          >
-                            {n}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {!answered && (
-                      <button
-                        type="button"
-                        onClick={() => startNewSession(gState.currentStep)}
-                        className="inline-flex items-center gap-1 hover:underline cursor-pointer"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>{pick({ es: 'Reiniciar', eu: 'Berrabiarazi', ca: 'Reinicia', gl: 'Reiniciar' })}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {!activeVisual && (
-                  <div className="space-y-1.5 mb-1 text-center">
-                    <h2 className="text-lg sm:text-xl lg:text-2xl font-black leading-snug">
-                      {currentChallenge.prompt}
-                    </h2>
-                    {renderNoticeBanner()}
-                  </div>
-                )}
-              </div>
-
-              {/* Cuadrícula / Algoritmo interactivo con margen vertical limpio */}
-              <div
-                className={`flex flex-col items-center justify-center ${
-                  activeVisual ? 'py-1' : 'py-3 sm:py-4 mb-2'
-                }`}
-              >
-                <GimnasioAlgorithmBoard
-                  model={algorithmModel}
-                  cells={cells}
-                  errorCells={errorCells}
-                  activeCellId={activeCellId}
-                  onSelectCell={handleSelectCell}
-                  answered={answered}
-                  isDarkStage={isDarkStage}
-                  activeVisual={activeVisual}
-                  decimalShifted={decimalShifted}
-                  andamiajePhase={andamiaje}
-                />
-              </div>
-
-              {/* Banner de diagnóstico por columna o éxito */}
-              {validationBanner && (
-                <div
-                  className={`rounded-xl border px-3 py-2 text-xs font-bold flex items-start gap-2 ${
-                    validationBanner.tone === 'success'
-                      ? isDarkStage
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
-                        : 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                      : validationBanner.tone === 'info'
-                      ? isDarkStage
-                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
-                        : 'bg-amber-50 border-amber-300 text-amber-950'
-                      : isDarkStage
-                      ? 'bg-rose-500/15 border-rose-500/40 text-rose-200'
-                      : 'bg-rose-50 border-rose-300 text-rose-900'
-                  }`}
-                >
-                  {validationBanner.tone === 'success' ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  ) : (
-                    <AlertCircle
-                      className={`w-4 h-4 shrink-0 mt-0.5 ${
-                        validationBanner.tone === 'info' ? 'text-amber-500' : 'text-rose-500'
-                      }`}
-                    />
-                  )}
-                  <span>{validationBanner.message}</span>
-                </div>
-              )}
-
-              {/* Teclado numérico compacto centrado (max-w-sm mx-auto w-full) debajo del algoritmo */}
-              <div
-                className={`pt-2 border-t ${
-                  !activeVisual ? 'max-w-sm mx-auto w-full' : 'w-full'
-                }`}
-                style={{ borderColor: 'var(--stage-border-subtle)' }}
-              >
-                <GimnasioKeypad
-                  onDigit={handleDigit}
-                  onBackspace={handleBackspace}
-                  onSubmit={handleCheckSubmit}
-                  onNext={handleNext}
-                  onNavigate={handleNavigateCell}
-                  answered={answered}
-                  allowComma={allowComma}
-                  isDarkStage={isDarkStage}
-                  isLastChallenge={currentIdx + 1 >= challenges.length}
-                  listenKeyboard
-                />
-              </div>
-            </section>
-          </div>
-
-          {/* TECLADO NUMÉRICO FIJO EN BASE PARA MÓVIL (< lg) */}
-          <div className="lg:hidden shrink-0 oculux-stage-card p-2 w-full max-w-sm mx-auto">
-            <GimnasioKeypad
-              onDigit={handleDigit}
-              onBackspace={handleBackspace}
-              onSubmit={handleCheckSubmit}
-              onNext={handleNext}
-              onNavigate={handleNavigateCell}
-              answered={answered}
-              allowComma={allowComma}
-              isDarkStage={isDarkStage}
-              isLastChallenge={currentIdx + 1 >= challenges.length}
-            />
-          </div>
-        </div>
-      )}
-    </ChallengeArenaShell>
+      competencyLabel={competencyLabel}
+      challengeCounterLabel={challengeCounterLabel}
+      teacherStepControls={teacherStepControls}
+      onResetSession={!answered ? () => startNewSession(gState.currentStep) : undefined}
+      resetLabel={pick({ es: 'Reiniciar', eu: 'Berrabiarazi', ca: 'Reinicia', gl: 'Reiniciar' })}
+      prompt={currentChallenge?.prompt || ''}
+      noticeBanner={renderNoticeBanner()}
+      validationBanner={validationBannerNode}
+      hasVisualHelp={Boolean(currentChallenge) && (!isDesktopViewport || andamiaje === 'abstracto')}
+      showDesktopVisual={activeVisual}
+      isMobileVisualOpen={mobileVisualOpen}
+      onToggleVisualHelp={handleToggleVisualHelp}
+      onCloseMobileVisual={() => setMobileVisualOpen(false)}
+      isVisualButtonActive={isDesktopViewport ? manualVisualOpen : mobileVisualOpen}
+      visualPanel={visualPanelNode}
+      operationSlot={
+        currentChallenge && algorithmModel ? (
+          <GimnasioAlgorithmBoard
+            model={algorithmModel}
+            cells={cells}
+            errorCells={errorCells}
+            correctCells={correctCells}
+            fractionInlineHint={fractionInlineHint}
+            unlockedBorrowCols={unlockedBorrowCols}
+            activeCellId={activeCellId}
+            onSelectCell={handleSelectCell}
+            answered={answered}
+            isDarkStage={isDarkStage}
+            activeVisual={isVisualVisibleOnScreen}
+            decimalShifted={decimalShifted}
+            andamiajePhase={andamiaje}
+          />
+        ) : null
+      }
+      mobileKeypadSlot={
+        <GimnasioKeypad
+          variant="mobile"
+          onDigit={handleDigit}
+          onBackspace={handleBackspace}
+          onSubmit={handleCheckSubmit}
+          onNext={handleNext}
+          onNavigate={handleNavigateCell}
+          answered={answered}
+          allowComma={allowComma}
+          isDarkStage={isDarkStage}
+          isLastChallenge={currentIdx + 1 >= challenges.length}
+        />
+      }
+      desktopKeypadSlot={
+        <GimnasioKeypad
+          variant="desktop"
+          compactDesktop={activeVisual}
+          onDigit={handleDigit}
+          onBackspace={handleBackspace}
+          onSubmit={handleCheckSubmit}
+          onNext={handleNext}
+          onNavigate={handleNavigateCell}
+          answered={answered}
+          allowComma={allowComma}
+          isDarkStage={isDarkStage}
+          isLastChallenge={currentIdx + 1 >= challenges.length}
+          listenKeyboard
+        />
+      }
+    />
   );
 };

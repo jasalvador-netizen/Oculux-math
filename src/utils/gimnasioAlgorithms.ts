@@ -2,7 +2,27 @@ import type { GimnasioChallenge } from '../engine/generators/gimnasioGenerators'
 import { formatCleanEsDecimal, pickL } from '../engine/generators/sharedRandom';
 import type { SupportedLocale } from '../i18n';
 
-export type PlaceColumnLabel = 'UM' | 'C' | 'D' | 'U' | ',' | 'd' | 'c';
+export type PlaceColumnLabel = 'CM' | 'DM' | 'UM' | 'C' | 'D' | 'U' | ',' | 'd' | 'c';
+
+const INT_PLACE_LABELS_RTL: PlaceColumnLabel[] = ['U', 'D', 'C', 'UM', 'DM', 'CM'];
+
+export function buildIntegerColLabels(totalCols: number): PlaceColumnLabel[] {
+  const safeCols = Math.max(1, totalCols);
+  const labels: PlaceColumnLabel[] = [];
+  for (let pos = safeCols - 1; pos >= 0; pos -= 1) {
+    labels.push(INT_PLACE_LABELS_RTL[pos] ?? 'CM');
+  }
+  return labels;
+}
+
+export interface SubBorrowColumnState {
+  origDigit: number;
+  lentToRight: boolean;
+  borrowedFromLeft: boolean;
+  afterLending: number;
+  effectiveTop: number;
+  reducedDigit: number | null;
+}
 
 export interface VerticalAddSubModel {
   kind: 'vertical_add_sub';
@@ -12,6 +32,7 @@ export interface VerticalAddSubModel {
   bottomDigits: string[];
   expectedResult: string[];
   expectedCarries: (number | null)[];
+  subBorrowChain?: (SubBorrowColumnState | null)[];
   isDecimal: boolean;
   scaleFactor: 1 | 10 | 100;
   aNum: number;
@@ -34,6 +55,7 @@ export interface VerticalMultModel {
   partialRows: {
     id: string;
     shiftCols: number;
+    inputBoxCount?: number;
     expectedDigits: string[]; // aligned right-to-left up to colLabels.length
   }[];
   expectedResult: string[];
@@ -100,6 +122,18 @@ export interface FractionInputModel {
   expectedDen: number;
   requireSimplified: boolean;
   allowWholeInteger?: boolean;
+  rawNum?: number;
+  rawDen?: number;
+  gcdFactor?: number;
+  needsTwoStepSimplification?: boolean;
+  operationKind?: 'mult' | 'div' | 'add_sub';
+  formulaOperands?: {
+    n1: number;
+    d1: number;
+    n2: number;
+    d2: number;
+    op: '+' | '-' | '×' | '÷';
+  };
 }
 
 export interface HierarchyModel {
@@ -197,9 +231,12 @@ export interface ValidationOutcome {
   numbersCorrect: boolean;
   manipulativePendingOnly: boolean;
   errorCells: Record<string, boolean>;
+  correctCells?: Record<string, boolean>;
   errorSubAreas: Record<string, boolean>;
   errorBlocks: Record<'C' | 'D' | 'U' | 'trays' | 'tabla_100' | 'tabla_decimal', boolean>;
   feedbackMessage: string | null;
+  feedbackTone?: 'error' | 'info' | 'success';
+  inlineBlock2Hint?: string | null;
 }
 
 export function getTabla100Config(challenge: GimnasioChallenge): Tabla100Config | null {
@@ -343,6 +380,24 @@ function padLeft(arr: string[], targetLen: number, fill = ''): string[] {
   return [...Array(targetLen - arr.length).fill(fill), ...arr];
 }
 
+function gcdInt(a: number, b: number): number {
+  let x = Math.abs(Math.round(a));
+  let y = Math.abs(Math.round(b));
+  while (y !== 0) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return Math.max(1, x);
+}
+
+function lcmInt(a: number, b: number): number {
+  const x = Math.abs(Math.round(a));
+  const y = Math.abs(Math.round(b));
+  if (x === 0 || y === 0) return 1;
+  return (x * y) / gcdInt(x, y);
+}
+
 function numberToAlignedDigits(val: number, colLabels: PlaceColumnLabel[], decimalPlaces: number): string[] {
   const scale = decimalPlaces === 2 ? 100 : decimalPlaces === 1 ? 10 : 1;
   const scaled = Math.round(val * scale);
@@ -380,14 +435,44 @@ function computeAddCarries(top: string[], bottom: string[], colLabels: PlaceColu
   return carries;
 }
 
-function computeSubBorrows(top: string[], bottom: string[], colLabels: PlaceColumnLabel[]): (number | null)[] {
+export function computeSubBorrowDetail(
+  top: string[],
+  bottom: string[],
+  colLabels: PlaceColumnLabel[]
+): { carries: (number | null)[]; chain: (SubBorrowColumnState | null)[] } {
   const borrows: (number | null)[] = Array(colLabels.length).fill(null);
+  const chain: (SubBorrowColumnState | null)[] = Array(colLabels.length).fill(null);
   let borrowOut = 0;
+
   for (let i = colLabels.length - 1; i >= 0; i -= 1) {
     if (colLabels[i] === ',') continue;
-    const d1 = Number(top[i] || '0') - borrowOut;
+    const origDigit = Number(top[i] || '0');
     const d2 = Number(bottom[i] || '0');
-    if (d1 < d2) {
+    const lentToRight = borrowOut === 1;
+    const afterLending = origDigit - borrowOut;
+    const borrowedFromLeft = afterLending < d2;
+    const effectiveTop = afterLending + (borrowedFromLeft ? 10 : 0);
+
+    let reducedDigit: number | null = null;
+    if (lentToRight && borrowedFromLeft) {
+      // Ej. 0 que presta 1 y recibe 10 -> 9; 2 que presta 1 y recibe 10 -> 1 (para 11)
+      reducedDigit = (origDigit - 1 + 10) % 10;
+    } else if (lentToRight) {
+      reducedDigit = Math.max(0, origDigit - 1);
+    } else if (borrowedFromLeft) {
+      reducedDigit = origDigit;
+    }
+
+    chain[i] = {
+      origDigit,
+      lentToRight,
+      borrowedFromLeft,
+      afterLending,
+      effectiveTop,
+      reducedDigit,
+    };
+
+    if (borrowedFromLeft) {
       borrowOut = 1;
       let leftIdx = i - 1;
       while (leftIdx >= 0 && colLabels[leftIdx] === ',') leftIdx -= 1;
@@ -396,7 +481,12 @@ function computeSubBorrows(top: string[], bottom: string[], colLabels: PlaceColu
       borrowOut = 0;
     }
   }
-  return borrows;
+
+  return { carries: borrows, chain };
+}
+
+function computeSubBorrows(top: string[], bottom: string[], colLabels: PlaceColumnLabel[]): (number | null)[] {
+  return computeSubBorrowDetail(top, bottom, colLabels).carries;
 }
 
 export function buildSpanishDivisionTrace(dividend: number, divisor: number): SpanishDivisionModel {
@@ -480,15 +570,23 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
   if (spec.kind === 'base_10') {
     if (spec.mode === 'add' || spec.mode === 'sub') {
       const op: '+' | '−' = spec.mode === 'add' ? '+' : '−';
-      const ans = spec.mode === 'add' ? spec.a + spec.b : spec.a - spec.b;
-      const maxVal = Math.max(spec.a, spec.b, ans);
-      const colLabels: PlaceColumnLabel[] =
-        maxVal >= 1000 ? ['UM', 'C', 'D', 'U'] : maxVal >= 100 ? ['C', 'D', 'U'] : ['D', 'U'];
+      const ans = spec.mode === 'add' ? spec.a + spec.b : Math.max(0, spec.a - spec.b);
+      const totalCols = Math.min(
+        6,
+        Math.max(
+          2,
+          String(Math.floor(Math.abs(spec.a))).length,
+          String(Math.floor(Math.abs(spec.b))).length,
+          String(Math.floor(Math.abs(ans))).length
+        )
+      );
+      const colLabels = buildIntegerColLabels(totalCols);
       const topDigits = numberToAlignedDigits(spec.a, colLabels, 0);
       const bottomDigits = numberToAlignedDigits(spec.b, colLabels, 0);
       const expectedResult = numberToAlignedDigits(ans, colLabels, 0);
+      const subDetail = op === '−' ? computeSubBorrowDetail(topDigits, bottomDigits, colLabels) : null;
       const expectedCarries =
-        op === '+' ? computeAddCarries(topDigits, bottomDigits, colLabels) : computeSubBorrows(topDigits, bottomDigits, colLabels);
+        op === '+' ? computeAddCarries(topDigits, bottomDigits, colLabels) : subDetail!.carries;
 
       return {
         kind: 'vertical_add_sub',
@@ -498,6 +596,7 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
         bottomDigits,
         expectedResult,
         expectedCarries,
+        subBorrowChain: subDetail?.chain,
         isDecimal: false,
         scaleFactor: 1,
         aNum: spec.a,
@@ -549,8 +648,9 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
       const topDigits = numberToAlignedDigits(spec.a, colLabels, decPlaces);
       const bottomDigits = numberToAlignedDigits(bVal, colLabels, decPlaces);
       const expectedResult = numberToAlignedDigits(ans, colLabels, decPlaces);
+      const subDetail = op === '−' ? computeSubBorrowDetail(topDigits, bottomDigits, colLabels) : null;
       const expectedCarries =
-        op === '+' ? computeAddCarries(topDigits, bottomDigits, colLabels) : computeSubBorrows(topDigits, bottomDigits, colLabels);
+        op === '+' ? computeAddCarries(topDigits, bottomDigits, colLabels) : subDetail!.carries;
 
       return {
         kind: 'vertical_add_sub',
@@ -560,6 +660,7 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
         bottomDigits,
         expectedResult,
         expectedCarries,
+        subBorrowChain: subDetail?.chain,
         isDecimal: true,
         scaleFactor: scale,
         aNum: spec.a,
@@ -659,9 +760,29 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
   if (spec.kind === 'modelo_area') {
     const ans = spec.a * spec.b;
     const isTwoDigit = spec.b >= 10;
-    const colCount = ans >= 1000 ? 4 : 3;
-    const colLabels: PlaceColumnLabel[] =
-      colCount === 4 ? ['UM', 'C', 'D', 'U'] : ['C', 'D', 'U'];
+
+    const bDigitsRtl = String(spec.b).split('').reverse().map(Number);
+    const partialSpecs = isTwoDigit
+      ? bDigitsRtl.map((digit, rowIndex) => {
+          const prod = spec.a * digit;
+          const prodStr = String(prod);
+          const boxCount =
+            rowIndex === 0 && digit === 0
+              ? Math.max(prodStr.length, String(spec.a).length)
+              : prodStr.length;
+          const shiftedLen = prodStr.length + rowIndex;
+          const totalRowSpan = boxCount + rowIndex;
+          return { digit, rowIndex, prodStr, boxCount, shiftedLen, totalRowSpan };
+        })
+      : [];
+
+    const totalCols = Math.max(
+      String(spec.a).length,
+      String(spec.b).length,
+      String(ans).length,
+      ...partialSpecs.map((ps) => Math.max(ps.shiftedLen, ps.totalRowSpan))
+    );
+    const colLabels = buildIntegerColLabels(totalCols);
 
     const topDigits = numberToAlignedDigits(spec.a, colLabels, 0);
     const bottomDigits = numberToAlignedDigits(spec.b, colLabels, 0);
@@ -705,14 +826,16 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
       };
     }
 
-    // 2-digit multiplier: partial row 0 (units of b), partial row 1 (tens of b shifted 1 left)
-    const bUnits = spec.b % 10;
-    const bTens = Math.floor(spec.b / 10);
-    const p1 = spec.a * bUnits;
-    const p2 = spec.a * bTens;
-    const p1Digits = padLeft(String(p1).split(''), colLabels.length, '');
-    const p2Raw = String(p2).split('');
-    const p2Digits = [...padLeft(p2Raw, colLabels.length - 1, ''), '·'];
+    const partialRows = partialSpecs.map((ps) => {
+      const digitsPart = padLeft(ps.prodStr.split(''), colLabels.length - ps.rowIndex, '');
+      const shiftPart = Array<string>(ps.rowIndex).fill('·');
+      return {
+        id: `p${ps.rowIndex}`,
+        shiftCols: ps.rowIndex,
+        inputBoxCount: ps.boxCount,
+        expectedDigits: [...digitsPart, ...shiftPart],
+      };
+    });
 
     return {
       kind: 'vertical_mult',
@@ -720,10 +843,7 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
       topDigits,
       bottomDigits,
       expectedCarries: Array(colLabels.length).fill(null),
-      partialRows: [
-        { id: 'p0', shiftCols: 0, expectedDigits: p1Digits },
-        { id: 'p1', shiftCols: 1, expectedDigits: p2Digits },
-      ],
+      partialRows,
       expectedResult,
       isTwoDigitMultiplier: true,
       isDecimal: false,
@@ -749,11 +869,71 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
   if (spec.kind === 'tiras_fracciones') {
     const parts = challenge.answerText.split('/');
     if (parts.length === 2) {
+      const expectedNum = Number(parts[0]);
+      const expectedDen = Number(parts[1]);
+      const requireSimplified =
+        spec.mode === 'diff_den' || spec.mode === 'div_frac' || spec.mode === 'equiv';
+
+      if (spec.mode === 'diff_den' && spec.d2 && spec.n2 !== undefined) {
+        const common = lcmInt(spec.d1, spec.d2);
+        const aScaled = spec.n1 * (common / spec.d1);
+        const bScaled = spec.n2 * (common / spec.d2);
+        const rawNum = spec.op === '-' ? aScaled - bScaled : aScaled + bScaled;
+        const rawDen = common;
+        const g = gcdInt(rawNum, rawDen);
+        if (g > 1) {
+          return {
+            kind: 'fraction_input',
+            expectedNum: rawNum / g,
+            expectedDen: rawDen / g,
+            requireSimplified: true,
+            rawNum,
+            rawDen,
+            gcdFactor: g,
+            needsTwoStepSimplification: true,
+            operationKind: 'add_sub',
+            formulaOperands: {
+              n1: spec.n1,
+              d1: spec.d1,
+              n2: spec.n2,
+              d2: spec.d2,
+              op: spec.op === '-' ? '-' : '+',
+            },
+          };
+        }
+      }
+
+      if (spec.mode === 'div_frac' && spec.d2 && spec.n2 !== undefined) {
+        const rawNum = spec.n1 * spec.d2;
+        const rawDen = spec.d1 * spec.n2;
+        const g = gcdInt(rawNum, rawDen);
+        if (g > 1) {
+          return {
+            kind: 'fraction_input',
+            expectedNum: rawNum / g,
+            expectedDen: rawDen / g,
+            requireSimplified: true,
+            rawNum,
+            rawDen,
+            gcdFactor: g,
+            needsTwoStepSimplification: true,
+            operationKind: 'div',
+            formulaOperands: {
+              n1: spec.n1,
+              d1: spec.d1,
+              n2: spec.n2,
+              d2: spec.d2,
+              op: '÷',
+            },
+          };
+        }
+      }
+
       return {
         kind: 'fraction_input',
-        expectedNum: Number(parts[0]),
-        expectedDen: Number(parts[1]),
-        requireSimplified: spec.mode === 'diff_den' || spec.mode === 'div_frac' || spec.mode === 'equiv',
+        expectedNum,
+        expectedDen,
+        requireSimplified,
       };
     }
     return {
@@ -766,6 +946,37 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
   if (spec.kind === 'cuadricula_10x10') {
     if (spec.mode === 'frac_mult' || (spec.mode === 'equiv_pct' && challenge.answerText.includes('/'))) {
       const [n, d] = challenge.answerText.split('/').map(Number);
+      if (
+        spec.mode === 'frac_mult' &&
+        spec.n1 !== undefined &&
+        spec.d1 !== undefined &&
+        spec.n2 !== undefined &&
+        spec.d2 !== undefined
+      ) {
+        const rawNum = spec.n1 * spec.n2;
+        const rawDen = spec.d1 * spec.d2;
+        const g = gcdInt(rawNum, rawDen);
+        if (g > 1) {
+          return {
+            kind: 'fraction_input',
+            expectedNum: rawNum / g,
+            expectedDen: rawDen / g,
+            requireSimplified: true,
+            rawNum,
+            rawDen,
+            gcdFactor: g,
+            needsTwoStepSimplification: true,
+            operationKind: 'mult',
+            formulaOperands: {
+              n1: spec.n1,
+              d1: spec.d1,
+              n2: spec.n2,
+              d2: spec.d2,
+              op: '×',
+            },
+          };
+        }
+      }
       return {
         kind: 'fraction_input',
         expectedNum: n,
@@ -874,7 +1085,11 @@ export function validateAlgorithmAndManipulative(
         anyColError = true;
         if (!reasons.length) {
           const colName =
-            lbl === 'UM'
+            lbl === 'CM'
+              ? 'Centenas de millar (CM)'
+              : lbl === 'DM'
+              ? 'Decenas de millar (DM)'
+              : lbl === 'UM'
               ? 'Millares (UM)'
               : lbl === 'C'
               ? 'Centenas (C)'
@@ -901,15 +1116,30 @@ export function validateAlgorithmAndManipulative(
       // If student typed an incorrect carry, flag it too
       const carryGot = getCell(`carry_${i}`);
       const carryExp = model.expectedCarries[i];
-      if (carryGot !== '' && Number(carryGot) !== (carryExp ?? 0)) {
-        errorCells[`carry_${i}`] = true;
-        anyColError = true;
+      if (carryGot !== '') {
+        const gotNum = Number(carryGot);
+        const subSt = model.op === '−' ? model.subBorrowChain?.[i] : undefined;
+        const matchesCarry = gotNum === (carryExp ?? 0);
+        const matchesReduced =
+          Boolean(subSt?.lentToRight && subSt.reducedDigit !== null && gotNum === subSt.reducedDigit) ||
+          Boolean(subSt?.borrowedFromLeft && gotNum === subSt.effectiveTop) ||
+          Boolean(subSt?.borrowedFromLeft && gotNum === 1);
+        if (!matchesCarry && !matchesReduced) {
+          errorCells[`carry_${i}`] = true;
+          anyColError = true;
+        }
       }
     }
 
-    // Manipulative coherence check when activeVisual and base_10
+    // Manipulative coherence check when activeVisual and base_10 (< 1000 only)
     let manipPendingOnly = false;
-    if (activeVisual && manipSnapshot && (manipSnapshot.kind === 'base10_sub' || manipSnapshot.kind === 'base10_add')) {
+    if (
+      activeVisual &&
+      manipSnapshot &&
+      model.aNum < 1000 &&
+      model.bNum < 1000 &&
+      (manipSnapshot.kind === 'base10_sub' || manipSnapshot.kind === 'base10_add')
+    ) {
       if (manipSnapshot.kind === 'base10_sub') {
         const subC = Math.floor(model.bNum / 100);
         const subD = Math.floor((model.bNum % 100) / 10);
@@ -1150,19 +1380,27 @@ export function validateAlgorithmAndManipulative(
                     es:
                       rIdx === 0
                         ? 'Revisa la primera fila de producto parcial (multiplicación por las unidades).'
-                        : 'Revisa la segunda fila (producto por las decenas, desplazado a la izquierda).',
+                        : rIdx === 1
+                        ? 'Revisa la segunda fila (producto por las decenas, desplazado a la izquierda).'
+                        : `Revisa la fila ${rIdx + 1} de producto parcial (desplazada a la izquierda).`,
                     eu:
                       rIdx === 0
                         ? 'Berrikusi lehen biderkadura partzialaren errenkada.'
-                        : 'Berrikusi bigarren errenkada (hamarrekoena, ezkerrera mugituta).',
+                        : rIdx === 1
+                        ? 'Berrikusi bigarren errenkada (hamarrekoena, ezkerrera mugituta).'
+                        : `Berrikusi ${rIdx + 1}. biderkadura partzialaren errenkada (ezkerrera mugituta).`,
                     ca:
                       rIdx === 0
                         ? 'Revisa la primera fila del producte parcial (unitats).'
-                        : 'Revisa la segona fila (desenes, desplaçada a l’esquerra).',
+                        : rIdx === 1
+                        ? 'Revisa la segona fila (desenes, desplaçada a l’esquerra).'
+                        : `Revisa la fila ${rIdx + 1} del producte parcial (desplaçada a l’esquerra).`,
                     gl:
                       rIdx === 0
                         ? 'Revisa a primeira fila do produto parcial (unidades).'
-                        : 'Revisa a segunda fila (decenas, desprazada á esquerda).',
+                        : rIdx === 1
+                        ? 'Revisa a segunda fila (decenas, desprazada á esquerda).'
+                        : `Revisa a fila ${rIdx + 1} do produto parcial (desprazada á esquerda).`,
                   },
                   locale
                 )
@@ -1402,6 +1640,137 @@ export function validateAlgorithmAndManipulative(
   }
 
   if (model.kind === 'fraction_input') {
+    if (
+      model.needsTwoStepSimplification &&
+      model.rawNum !== undefined &&
+      model.rawDen !== undefined
+    ) {
+      const rawNStr = getCell('frac_raw_n');
+      const rawDStr = getCell('frac_raw_d');
+      const simpNStr = getCell('frac_n');
+      const simpDStr = getCell('frac_d');
+
+      const rawNOk = rawNStr !== '' && Number(rawNStr) === model.rawNum;
+      const rawDOk = rawDStr !== '' && Number(rawDStr) === model.rawDen;
+
+      if (!rawNOk || !rawDOk) {
+        errorCells['frac_raw_n'] = true;
+        errorCells['frac_raw_d'] = true;
+
+        const ops = model.formulaOperands;
+        let reminderMsg: string;
+        if (model.operationKind === 'mult' && ops) {
+          reminderMsg = pickL(
+            {
+              es: `Revisa el primer resultado usando el truco del gráfico: numerador = a×c (${ops.n1}×${ops.n2}), denominador = b×d (${ops.d1}×${ops.d2}).`,
+              eu: `Berrikusi lehen emaitza grafikoaren trikimailuarekin: zenbakitzailea = a×c (${ops.n1}×${ops.n2}), izendatzailea = b×d (${ops.d1}×${ops.d2}).`,
+              ca: `Revisa el primer resultat amb el truc del gràfic: numerador = a×c (${ops.n1}×${ops.n2}), denominador = b×d (${ops.d1}×${ops.d2}).`,
+              gl: `Revisa o primeiro resultado co truco do gráfico: numerador = a×c (${ops.n1}×${ops.n2}), denominador = b×d (${ops.d1}×${ops.d2}).`,
+            },
+            locale
+          );
+        } else if (model.operationKind === 'div' && ops) {
+          reminderMsg = pickL(
+            {
+              es: `Revisa el primer resultado: multiplica en cruz o por la inversa (numerador = ${ops.n1}×${ops.d2}, denominador = ${ops.d1}×${ops.n2}).`,
+              eu: `Berrikusi lehen emaitza: biderkatu gurutzean (zenbakitzailea = ${ops.n1}×${ops.d2}, izendatzailea = ${ops.d1}×${ops.n2}).`,
+              ca: `Revisa el primer resultat: multiplica en creu o per la inversa (numerador = ${ops.n1}×${ops.d2}, denominador = ${ops.d1}×${ops.n2}).`,
+              gl: `Revisa o primeiro resultado: multiplica en cruz ou pola inversa (numerador = ${ops.n1}×${ops.d2}, denominador = ${ops.d1}×${ops.n2}).`,
+            },
+            locale
+          );
+        } else {
+          reminderMsg = pickL(
+            {
+              es: `Revisa el primer resultado: pasa ambas fracciones a denominador común (${model.rawDen}) y ${ops?.op === '-' ? 'resta' : 'suma'} los numeradores.`,
+              eu: `Berrikusi lehen emaitza: jarri izendatzaile komuna (${model.rawDen}) eta ${ops?.op === '-' ? 'kendu' : 'batu'} zenbakitzaileak.`,
+              ca: `Revisa el primer resultat: passa a denominador comú (${model.rawDen}) i ${ops?.op === '-' ? 'resta' : 'suma'} els numeradors.`,
+              gl: `Revisa o primeiro resultado: pasa a denominador común (${model.rawDen}) e ${ops?.op === '-' ? 'resta' : 'suma'} os numeradores.`,
+            },
+            locale
+          );
+        }
+
+        return {
+          isValid: false,
+          numbersCorrect: false,
+          manipulativePendingOnly: false,
+          errorCells,
+          correctCells: {},
+          errorSubAreas,
+          errorBlocks,
+          feedbackMessage: reminderMsg,
+          feedbackTone: 'error',
+          inlineBlock2Hint: null,
+        };
+      }
+
+      const correctCells: Record<string, boolean> = {
+        frac_raw_n: true,
+        frac_raw_d: true,
+      };
+
+      const simpNOk = simpNStr !== '' && Number(simpNStr) === model.expectedNum;
+      const simpDOk = simpDStr !== '' && Number(simpDStr) === model.expectedDen;
+
+      if (simpNOk && simpDOk) {
+        correctCells['frac_n'] = true;
+        correctCells['frac_d'] = true;
+        return {
+          isValid: true,
+          numbersCorrect: true,
+          manipulativePendingOnly: false,
+          errorCells: {},
+          correctCells,
+          errorSubAreas,
+          errorBlocks,
+          feedbackMessage: pickL(
+            {
+              es: '¡Excelente! Resultado y simplificación correctos.',
+              eu: 'Bikain! Emaitza eta sinplifikazioa zuzen daude.',
+              ca: 'Excel·lent! Resultat i simplificació correctes.',
+              gl: 'Excelente! Resultado e simplificación correctos.',
+            },
+            locale
+          ),
+          feedbackTone: 'success',
+          inlineBlock2Hint: null,
+        };
+      }
+
+      const block2HasAnyInput = simpNStr !== '' || simpDStr !== '';
+      if (block2HasAnyInput) {
+        if (!simpNOk) errorCells['frac_n'] = true;
+        else correctCells['frac_n'] = true;
+        if (!simpDOk) errorCells['frac_d'] = true;
+        else correctCells['frac_d'] = true;
+      }
+
+      const div = model.gcdFactor || gcdInt(model.rawNum, model.rawDen);
+      const hintMsg = pickL(
+        {
+          es: `¡Bien! ${model.rawNum}/${model.rawDen} es correcto. Ahora simplifícala dividiendo arriba y abajo entre ${div}.`,
+          eu: `Ondo! ${model.rawNum}/${model.rawDen} zuzena da. Orain sinplifikatu goian eta behean ${div}(e)z zatituz.`,
+          ca: `Bé! ${model.rawNum}/${model.rawDen} és correcte. Ara simplifica-la dividint dalt i baix entre ${div}.`,
+          gl: `Ben! ${model.rawNum}/${model.rawDen} é correcto. Agora simplifícaa dividindo arriba e abaixo entre ${div}.`,
+        },
+        locale
+      );
+
+      return {
+        isValid: false,
+        numbersCorrect: false,
+        manipulativePendingOnly: false,
+        errorCells,
+        correctCells,
+        errorSubAreas,
+        errorBlocks,
+        feedbackMessage: hintMsg,
+        feedbackTone: 'info',
+        inlineBlock2Hint: hintMsg,
+      };
+    }
+
     const nStr = getCell('frac_n');
     const dStr = getCell('frac_d');
     const nVal = Number(nStr);

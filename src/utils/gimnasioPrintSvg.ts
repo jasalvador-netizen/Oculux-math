@@ -73,6 +73,33 @@ export function buildGimnasioPrintSvg(spec: GimnasioManipulativeSpec): string {
         }
         return `<svg viewBox="0 0 ${totalW} 40" width="${totalW}" height="40" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
       }
+      if (spec.a >= 1000 || spec.b >= 1000) {
+        const aStr = String(Math.floor(spec.a));
+        const bStr = String(Math.floor(spec.b));
+        const totalCols = Math.min(6, Math.max(4, aStr.length, bStr.length));
+        const allCols = [
+          { lbl: 'CM', fill: '#fdf4ff', stroke: '#a21caf', text: '#86198f' },
+          { lbl: 'DM', fill: '#f5f3ff', stroke: '#6d28d9', text: '#5b21b6' },
+          { lbl: 'UM', fill: '#faf5ff', stroke: '#7e22ce', text: '#6b21a8' },
+          { lbl: 'C', fill: '#ecfdf5', stroke: '#059669', text: '#065f46' },
+          { lbl: 'D', fill: '#eff6ff', stroke: '#0284c7', text: '#075985' },
+          { lbl: 'U', fill: '#fffbeb', stroke: '#d97706', text: '#92400e' },
+        ];
+        const cols = allCols.slice(allCols.length - totalCols);
+        const digits = aStr.padStart(totalCols, '0').slice(-totalCols).split('');
+        const boxW = totalCols >= 6 ? 34 : 40;
+        const gap = 4;
+        const svgW = 8 + totalCols * boxW + (totalCols - 1) * gap;
+        const boxes = cols
+          .map((col, idx) => {
+            const x = 4 + idx * (boxW + gap);
+            return `<rect x="${x}" y="4" width="${boxW}" height="38" rx="4" class="svg-illus-paper" fill="${col.fill}" stroke="${col.stroke}" stroke-width="1.2"/>
+              <text x="${x + boxW / 2}" y="17" text-anchor="middle" font-size="8" font-weight="800" fill="${col.text}">${col.lbl}</text>
+              <text x="${x + boxW / 2}" y="34" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">${digits[idx]}</text>`;
+          })
+          .join('');
+        return `<svg viewBox="0 0 ${svgW} 46" width="${svgW}" height="46" xmlns="http://www.w3.org/2000/svg">${boxes}</svg>`;
+      }
       const c = Math.floor(spec.a / 100);
       const d = Math.floor((spec.a % 100) / 10);
       const u = spec.a % 10;

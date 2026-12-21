@@ -23,6 +23,18 @@ export interface LocalizedText {
 
 export type GimnasioOperationType = 'suma' | 'resta' | 'multiplicacion' | 'division';
 
+export type SubtractionDigitTier = 'C' | 'UM' | 'DM' | 'CM';
+
+export const SUBTRACTION_TIER_RANGES: Record<
+  SubtractionDigitTier,
+  { label: string; digits: number; min: number; max: number; subMin: number; subMax: number }
+> = {
+  C: { label: 'Hasta C (3 cifras)', digits: 3, min: 100, max: 999, subMin: 100, subMax: 999 },
+  UM: { label: 'Hasta UM (4 cifras)', digits: 4, min: 1000, max: 9999, subMin: 1000, subMax: 9999 },
+  DM: { label: 'Hasta DM (5 cifras)', digits: 5, min: 10000, max: 99999, subMin: 10000, subMax: 99999 },
+  CM: { label: 'Hasta CM (6 cifras)', digits: 6, min: 100000, max: 999999, subMin: 100000, subMax: 999999 },
+};
+
 export interface GimnasioCustomMissionParams {
   operation: GimnasioOperationType;
   dividendRange: [number, number];
@@ -30,6 +42,9 @@ export interface GimnasioCustomMissionParams {
   dividendDecimals: 0 | 1 | 2;
   divisorDecimals: 0 | 1 | 2;
   roundTo: 0 | 1 | 2;
+  subtractionTier?: SubtractionDigitTier;
+  withCarries?: boolean;
+  includeIntermediateZeros?: boolean;
 }
 
 export const CUSTOM_GIMNASIO_STORAGE_KEY = 'oculux_custom_gimnasio_missions_v1';

@@ -2,10 +2,12 @@ import {
   getGimnasioStep,
   resolveCicloForCurso,
   resolveManipulativeForOperation,
+  SUBTRACTION_TIER_RANGES,
   type CursoPrimaria,
   type GimnasioCustomMissionParams,
   type GimnasioManipulativeKind,
   type LocalizedGimnasioStep,
+  type SubtractionDigitTier,
 } from '../../data/math';
 import { getActiveLocale, type SupportedLocale } from '../../i18n';
 import {
@@ -2320,6 +2322,179 @@ export function generateParameterizedDivisionChallenge(
   };
 }
 
+function countSubBorrows(a: number, b: number): number {
+  const sA = String(Math.max(0, Math.floor(a)));
+  const sB = String(Math.max(0, Math.floor(b)));
+  const len = Math.max(sA.length, sB.length);
+  const dA = sA.padStart(len, '0');
+  const dB = sB.padStart(len, '0');
+  let borrow = 0;
+  let count = 0;
+  for (let i = len - 1; i >= 0; i -= 1) {
+    const top = Number(dA[i]) - borrow;
+    const bot = Number(dB[i]);
+    if (top < bot) {
+      count += 1;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+  }
+  return count;
+}
+
+function hasChainedBorrowAcrossZero(a: number, b: number): boolean {
+  const sA = String(Math.max(0, Math.floor(a)));
+  const sB = String(Math.max(0, Math.floor(b)));
+  const len = Math.max(sA.length, sB.length);
+  const dA = sA.padStart(len, '0');
+  const dB = sB.padStart(len, '0');
+  let borrow = 0;
+  for (let i = len - 1; i >= 0; i -= 1) {
+    const orig = Number(dA[i]);
+    const lent = borrow === 1;
+    const top = orig - borrow;
+    const bot = Number(dB[i]);
+    const needsBorrow = top < bot;
+    if (orig === 0 && lent && needsBorrow) {
+      return true;
+    }
+    borrow = needsBorrow ? 1 : 0;
+  }
+  return false;
+}
+
+export interface SubtractionPairOptions {
+  minA?: number;
+  maxA?: number;
+  minB?: number;
+  maxB?: number;
+  tier?: SubtractionDigitTier;
+  requireCarries?: boolean;
+  preferIntermediateZeros?: boolean;
+}
+
+/**
+ * Genera un par (minuendo, sustraendo) entero garantizando minuendo >= sustraendo,
+ * soporte de rangos hasta CM (6 cifras), llevadas y préstamos en cadena con ceros intermedios.
+ */
+export function generateIntegerSubtractionPair(
+  opts: SubtractionPairOptions = {}
+): { a: number; b: number } {
+  const tierMeta = opts.tier ? SUBTRACTION_TIER_RANGES[opts.tier] : null;
+  const loA = Math.max(1, Math.round(opts.minA ?? tierMeta?.min ?? 10));
+  const hiA = Math.max(loA, Math.round(opts.maxA ?? tierMeta?.max ?? 999));
+  const loB = Math.max(1, Math.round(opts.minB ?? tierMeta?.subMin ?? 1));
+  const hiB = Math.max(loB, Math.round(opts.maxB ?? tierMeta?.subMax ?? hiA));
+  const requireCarries = opts.requireCarries ?? true;
+  const wantZeroChain =
+    hiA >= 1000 &&
+    requireCarries &&
+    (opts.preferIntermediateZeros ?? randInt(0, 99) < 45);
+
+  const effLoA = Math.max(loA, Math.min(hiA, loB + 1));
+
+  if (wantZeroChain) {
+    const digits = Math.min(6, Math.max(4, String(hiA).length));
+    for (let attempt = 0; attempt < 45; attempt += 1) {
+      const arrA = Array.from({ length: digits }, () => randInt(1, 7));
+      arrA[0] = randInt(2, 9);
+      // Colocar 1..3 ceros intermedios y una cifra derecha pequeña para activar cadena 0 -> 9
+      const zeroCount = digits >= 6 ? randInt(2, 3) : digits === 5 ? randInt(1, 2) : randInt(1, 2);
+      const startZeroIdx = randInt(1, Math.max(1, digits - 1 - zeroCount));
+      for (let z = 0; z < zeroCount && startZeroIdx + z < digits - 1; z += 1) {
+        arrA[startZeroIdx + z] = 0;
+      }
+      arrA[digits - 1] = randInt(0, 5);
+      const candA = Number(arrA.join(''));
+      if (candA < effLoA || candA > hiA) continue;
+
+      const maxPossibleB = Math.min(hiB, candA - 1);
+      if (maxPossibleB < loB) continue;
+
+      const arrB = Array.from({ length: digits }, (_, idx) => {
+        if (idx === 0) return randInt(1, Math.max(1, arrA[0] - 1));
+        if (arrA[idx] === 0) return randInt(1, 9);
+        if (idx === digits - 1) return randInt(Math.min(9, arrA[idx] + 1), 9);
+        return randInt(Math.min(9, arrA[idx] + 1), 9);
+      });
+      let candB = Number(arrB.join(''));
+      if (candB < loB || candB > maxPossibleB) {
+        candB = randInt(loB, maxPossibleB);
+      }
+      if (candA >= candB && hasChainedBorrowAcrossZero(candA, candB)) {
+        return { a: candA, b: candB };
+      }
+    }
+  }
+
+  let fallbackA = randInt(effLoA, hiA);
+  let fallbackB = randInt(Math.min(loB, fallbackA), Math.min(hiB, fallbackA));
+  if (fallbackA < fallbackB) {
+    const tmp = fallbackA;
+    fallbackA = fallbackB;
+    fallbackB = tmp;
+  }
+
+  if (!requireCarries) {
+    return { a: fallbackA, b: fallbackB };
+  }
+
+  const minBorrows = hiA >= 10000 ? 2 : 1;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const candA = randInt(effLoA, hiA);
+    const maxPossibleB = Math.min(hiB, candA);
+    if (maxPossibleB < loB) continue;
+    const candB = randInt(loB, maxPossibleB);
+    const borrows = countSubBorrows(candA, candB);
+    if (borrows >= minBorrows && candA - candB > 0) {
+      return { a: candA, b: candB };
+    }
+    if (borrows >= 1 && countSubBorrows(fallbackA, fallbackB) === 0) {
+      fallbackA = candA;
+      fallbackB = candB;
+    }
+  }
+
+  return { a: fallbackA, b: fallbackB };
+}
+
+/**
+ * Genera un reto completo de resta en columna para un tramo de cifras (C, UM, DM, CM).
+ */
+export function generateSubtractionRangeChallenge(opts: {
+  tier: SubtractionDigitTier;
+  curso?: CursoPrimaria;
+  escalon?: number;
+  locale?: SupportedLocale;
+  withCarries?: boolean;
+  preferIntermediateZeros?: boolean;
+}): GimnasioChallenge {
+  const meta = SUBTRACTION_TIER_RANGES[opts.tier];
+  const curso = opts.curso || (opts.tier === 'C' ? '3º Primaria' : '4º Primaria');
+  const locale = opts.locale || getActiveLocale();
+  return generateCustomGimnasioChallenge(
+    {
+      operation: 'resta',
+      dividendRange: [meta.min, meta.max],
+      divisorRange: [meta.subMin, meta.subMax],
+      dividendDecimals: 0,
+      divisorDecimals: 0,
+      roundTo: 0,
+      subtractionTier: opts.tier,
+      withCarries: opts.withCarries ?? true,
+      includeIntermediateZeros: opts.preferIntermediateZeros,
+    },
+    {
+      curso,
+      escalon: opts.escalon ?? 9,
+      stepTitle: `Restas en columna · ${meta.label}`,
+      competenciaLomloe: `CE.MAT.2 · Restas hasta ${opts.tier}`,
+      locale,
+    }
+  );
+}
+
 /**
  * Genera un reto parametrizado para cualquiera de las 4 operaciones básicas
  * (suma, resta, multiplicación o división) con soporte opcional de decimales.
@@ -2364,12 +2539,28 @@ export function generateCustomGimnasioChallenge(
   const isDec = maxDec > 0;
   const manip = resolveManipulativeForOperation(params.operation, dividendDecimals, divisorDecimals);
 
-  let a = randomDecimalInRange(minA, maxA, dividendDecimals);
-  let b = randomDecimalInRange(minB, maxB, divisorDecimals);
-  if (params.operation === 'resta' && a < b) {
-    const tmp = a;
-    a = b;
-    b = tmp;
+  let a = 0;
+  let b = 0;
+  if (params.operation === 'resta' && !isDec) {
+    const pair = generateIntegerSubtractionPair({
+      minA,
+      maxA,
+      minB,
+      maxB,
+      tier: params.subtractionTier,
+      requireCarries: params.withCarries ?? true,
+      preferIntermediateZeros: params.includeIntermediateZeros,
+    });
+    a = pair.a;
+    b = pair.b;
+  } else {
+    a = randomDecimalInRange(minA, maxA, dividendDecimals);
+    b = randomDecimalInRange(minB, maxB, divisorDecimals);
+    if (params.operation === 'resta' && a < b) {
+      const tmp = a;
+      a = b;
+      b = tmp;
+    }
   }
 
   const opSymbol = params.operation === 'suma' ? '+' : params.operation === 'resta' ? '−' : '×';
@@ -2395,14 +2586,15 @@ export function generateCustomGimnasioChallenge(
     locale
   );
 
-  const stepDelta = isDec ? 0.5 : 2;
+  const stepDelta = isDec ? 0.5 : ans >= 10000 ? 1000 : ans >= 1000 ? 100 : 2;
+  const smallDelta = isDec ? 0.1 : ans >= 1000 ? 10 : 1;
   const { opciones, correctaIndex } = buildUniqueStringOptions(
     ansStr,
     [
       trimDecimalZero(roundToDecimals(ans + stepDelta, ansDec), ansDec),
       trimDecimalZero(Math.max(0, roundToDecimals(ans - stepDelta, ansDec)), ansDec),
-      trimDecimalZero(roundToDecimals(ans + (isDec ? 1 : 10), ansDec), ansDec),
-      trimDecimalZero(Math.max(0, roundToDecimals(ans - (isDec ? 0.1 : 1), ansDec)), ansDec),
+      trimDecimalZero(roundToDecimals(ans + (isDec ? 1 : ans >= 1000 ? 100 : 10), ansDec), ansDec),
+      trimDecimalZero(Math.max(0, roundToDecimals(ans - smallDelta, ansDec)), ansDec),
     ],
     4,
     id
@@ -2445,6 +2637,8 @@ export function generateCustomGimnasioChallenge(
       meta.hint ||
       (isDec
         ? 'Alinea las cifras según la coma decimal antes de operar.'
+        : a >= 1000 && params.operation === 'resta'
+        ? 'Empieza por las unidades (U). Si la cifra de arriba es menor o es 0, encadena el préstamo desde la columna de la izquierda (0 → 10 → 9).'
         : 'Opera con orden columna a columna y revisa las llevadas.'),
     explanation: `${aStr} ${opSymbol} ${bStr} = ${ansStr}`,
     options: opciones,

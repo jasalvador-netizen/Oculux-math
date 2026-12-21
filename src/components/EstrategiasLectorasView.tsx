@@ -972,9 +972,9 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
           onToggleVisualHint={handleToggleVisualHint}
         >
           {session && !session.completed && currentEntry ? (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-4 flex-1 min-h-0">
+            <div className="flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 flex-1 min-h-0 overflow-hidden">
               {/* ZONA IZQUIERDA: Planteamiento + Herramientas + Apoyo visual */}
-              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
+              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2 min-h-0 max-h-[36dvh] md:max-h-none shrink-0 md:shrink overflow-y-auto">
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2.5">
                     <IdealThemeIllustration iconKey={activeProblem.themeIcon} size="sm" />
@@ -1096,7 +1096,7 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
               </div>
 
               {/* ZONA DERECHA: Pasos IDEAL interactivos + Comprobación / Feedback */}
-              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-h-0">
+              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-4 flex-1 md:flex-initial flex flex-col justify-between gap-2 min-h-0 overflow-hidden">
                 {/* Selector de pasos compacto */}
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                   {idealStepsList.map((st) => {

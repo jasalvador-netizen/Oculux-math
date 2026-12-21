@@ -13,6 +13,9 @@ interface GimnasioAlgorithmBoardProps {
   model: AlgorithmModel;
   cells: Record<string, string>;
   errorCells: Record<string, boolean>;
+  correctCells?: Record<string, boolean>;
+  fractionInlineHint?: string | null;
+  unlockedBorrowCols?: Record<string, boolean>;
   activeCellId: string | null;
   onSelectCell: (cellId: string) => void;
   answered: boolean;
@@ -22,10 +25,34 @@ interface GimnasioAlgorithmBoardProps {
   andamiajePhase?: 'concreto' | 'pictorico' | 'abstracto';
 }
 
-const SINGLE_DIGIT_PREFIXES = ['res_', 'carry_', 'p0_', 'p1_', 'div_q_', 'div_s_', 'pv_'];
+const SINGLE_DIGIT_PREFIXES = ['res_', 'div_q_', 'div_s_', 'pv_'];
 
 export function isSingleDigitCell(cellId: string): boolean {
-  return SINGLE_DIGIT_PREFIXES.some((p) => cellId.startsWith(p));
+  return SINGLE_DIGIT_PREFIXES.some((p) => cellId.startsWith(p)) || /^p\d+_/.test(cellId);
+}
+
+function getPartialRowInputRange(
+  pr: VerticalMultModel['partialRows'][number],
+  colCount: number
+): { startCol: number; endCol: number } {
+  const endCol = Math.max(-1, colCount - 1 - pr.shiftCols);
+  if (typeof pr.inputBoxCount === 'number' && pr.inputBoxCount > 0) {
+    return {
+      startCol: Math.max(0, endCol - pr.inputBoxCount + 1),
+      endCol,
+    };
+  }
+  const firstNonEmpty = pr.expectedDigits.findIndex((d) => d !== '' && d !== '·');
+  return {
+    startCol: firstNonEmpty >= 0 ? firstNonEmpty : Math.max(0, endCol),
+    endCol,
+  };
+}
+
+function getMultResultStartCol(model: VerticalMultModel): number {
+  if (model.isDecimal) return 0;
+  const firstNonEmpty = model.expectedResult.findIndex((d) => d !== '');
+  return firstNonEmpty >= 0 ? firstNonEmpty : Math.max(0, model.colLabels.length - 1);
 }
 
 export function getInitialActiveCellId(model: AlgorithmModel): string {
@@ -40,7 +67,9 @@ export function getInitialActiveCellId(model: AlgorithmModel): string {
       return 'rep_0';
     case 'vertical_mult': {
       if (model.isTwoDigitMultiplier && model.partialRows.length > 0) {
-        return `p0_${model.colLabels.length - 1}`;
+        const firstRow = model.partialRows[0];
+        const { endCol } = getPartialRowInputRange(firstRow, model.colLabels.length);
+        if (endCol >= 0) return `${firstRow.id}_${endCol}`;
       }
       for (let i = model.colLabels.length - 1; i >= 0; i -= 1) {
         if (model.colLabels[i] !== ',') return `res_${i}`;
@@ -54,7 +83,7 @@ export function getInitialActiveCellId(model: AlgorithmModel): string {
     case 'place_value':
       return 'pv_0';
     case 'fraction_input':
-      return 'frac_n';
+      return model.needsTwoStepSimplification ? 'frac_raw_n' : 'frac_n';
     case 'hierarchy':
       return 'jer_1';
     case 'direct_numeric':
@@ -85,12 +114,14 @@ export function getOrderedCellIds(model: AlgorithmModel, activeVisual: boolean):
     }
     if (model.isTwoDigitMultiplier) {
       model.partialRows.forEach((pr) => {
-        for (let i = model.colLabels.length - 1; i >= 0; i -= 1) {
+        const { startCol, endCol } = getPartialRowInputRange(pr, model.colLabels.length);
+        for (let i = endCol; i >= startCol; i -= 1) {
           if (pr.expectedDigits[i] !== '·') ids.push(`${pr.id}_${i}`);
         }
       });
     }
-    for (let i = model.colLabels.length - 1; i >= 0; i -= 1) {
+    const resStartCol = getMultResultStartCol(model);
+    for (let i = model.colLabels.length - 1; i >= resStartCol; i -= 1) {
       if (model.colLabels[i] !== ',') ids.push(`res_${i}`);
     }
     return ids;
@@ -115,13 +146,21 @@ export function getOrderedCellIds(model: AlgorithmModel, activeVisual: boolean):
     return ids;
   }
 
-  if (model.kind === 'fraction_input') return ['frac_n', 'frac_d'];
+  if (model.kind === 'fraction_input') {
+    return model.needsTwoStepSimplification
+      ? ['frac_raw_n', 'frac_raw_d', 'frac_n', 'frac_d']
+      : ['frac_n', 'frac_d'];
+  }
   if (model.kind === 'hierarchy') return ['jer_1', 'jer_2'];
   return ['direct'];
 }
 
 function columnHeaderColor(lbl: PlaceColumnLabel, isDarkStage: boolean): string {
   switch (lbl) {
+    case 'CM':
+      return isDarkStage ? 'bg-fuchsia-500/20 text-fuchsia-300' : 'bg-fuchsia-100 text-fuchsia-800';
+    case 'DM':
+      return isDarkStage ? 'bg-violet-500/20 text-violet-300' : 'bg-violet-100 text-violet-800';
     case 'UM':
       return isDarkStage ? 'bg-purple-500/20 text-purple-300' : 'bg-purple-100 text-purple-800';
     case 'C':
@@ -142,6 +181,9 @@ export const GimnasioAlgorithmBoard: React.FC<GimnasioAlgorithmBoardProps> = ({
   model,
   cells,
   errorCells,
+  correctCells = {},
+  fractionInlineHint = null,
+  unlockedBorrowCols = {},
   activeCellId,
   onSelectCell,
   answered,
@@ -152,21 +194,47 @@ export const GimnasioAlgorithmBoard: React.FC<GimnasioAlgorithmBoardProps> = ({
 }) => {
   const { pick } = useTranslation();
 
-  const cellClass = (cellId: string, size: 'sm' | 'md' | 'lg' = 'md', highlightCue = false) => {
+  const cellClass = (
+    cellId: string,
+    size: 'sm' | 'sm-xs' | 'carry' | 'carry-compact' | 'md' | 'md-compact' | 'md-xs' | 'lg' = 'md',
+    highlightCue = false
+  ) => {
     const isActive = !answered && activeCellId === cellId;
     const isErr = Boolean(errorCells[cellId]);
+    const isCorrect = Boolean(correctCells[cellId]);
     const sizeCls =
-      size === 'sm'
+      size === 'sm-xs'
+        ? 'w-6 h-6 sm:w-7 sm:h-7 text-[10px] sm:text-xs rounded-md sm:rounded-lg'
+        : size === 'sm'
         ? 'w-7 h-7 text-xs rounded-lg'
+        : size === 'carry-compact'
+        ? 'min-w-[2rem] sm:min-w-[2.35rem] h-7 sm:h-8 px-0.5 sm:px-1 text-xs sm:text-sm rounded-md sm:rounded-lg'
+        : size === 'carry'
+        ? 'min-w-[2.5rem] h-8 px-1 text-sm sm:text-base rounded-lg'
+        : size === 'md-xs'
+        ? 'w-8 h-9 md:w-9 md:h-10 text-base md:text-lg rounded-lg md:rounded-xl'
+        : size === 'md-compact'
+        ? 'w-9 h-10 md:w-10 md:h-10 text-lg rounded-xl'
         : size === 'lg'
-        ? 'min-w-[84px] min-h-[46px] px-3 text-xl rounded-xl'
-        : 'w-9 h-10 sm:w-10 sm:h-10 text-base sm:text-lg rounded-xl';
+        ? 'min-w-[80px] min-h-[44px] px-3 text-xl rounded-xl'
+        : 'w-11 h-11 text-xl rounded-xl';
 
     if (isErr) {
       return `${sizeCls} border-2 font-mono font-black tabular-nums flex items-center justify-center transition-all cursor-pointer ${
         isDarkStage
           ? 'bg-rose-500/25 border-rose-400 text-rose-100 ring-2 ring-rose-500/30'
           : 'bg-rose-50 border-rose-500 text-rose-900 ring-2 ring-rose-400/40'
+      }`;
+    }
+    if (isCorrect) {
+      return `${sizeCls} border-2 font-mono font-black tabular-nums flex items-center justify-center transition-all cursor-pointer ${
+        isDarkStage
+          ? `bg-emerald-500/25 border-emerald-400 text-emerald-100 ${
+              isActive ? 'ring-2 ring-amber-400/70' : 'ring-2 ring-emerald-500/30'
+            }`
+          : `bg-emerald-50 border-emerald-500 text-emerald-900 ${
+              isActive ? 'ring-2 ring-amber-400/70' : 'ring-2 ring-emerald-400/35'
+            }`
       }`;
     }
     if (isActive) {
@@ -199,6 +267,7 @@ export const GimnasioAlgorithmBoard: React.FC<GimnasioAlgorithmBoardProps> = ({
         answered={answered}
         isDarkStage={isDarkStage}
         andamiajePhase={andamiajePhase}
+        unlockedBorrowCols={unlockedBorrowCols}
         cellClass={cellClass}
       />
     );
@@ -341,6 +410,106 @@ export const GimnasioAlgorithmBoard: React.FC<GimnasioAlgorithmBoardProps> = ({
   }
 
   if (model.kind === 'fraction_input') {
+    if (model.needsTwoStepSimplification) {
+      return (
+        <div className="flex flex-col items-center gap-2.5 py-1 w-full">
+          <div className="text-xs font-black uppercase tracking-wider text-center" style={{ color: 'var(--stage-muted)' }}>
+            {pick({
+              es: 'Escribe el resultado y simplifícalo',
+              eu: 'Idatzi emaitza eta sinplifikatu',
+              ca: 'Escriu el resultat i simplifica’l',
+              gl: 'Escribe o resultado e simplifícao',
+            })}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
+            {/* Bloque 1: Resultado directo */}
+            <div className="flex flex-col items-center gap-1.5">
+              <span
+                className="text-[11px] font-black uppercase tracking-wider"
+                style={{ color: 'var(--stage-muted)' }}
+              >
+                {pick({
+                  es: 'Resultado',
+                  eu: 'Emaitza',
+                  ca: 'Resultat',
+                  gl: 'Resultado',
+                })}
+              </span>
+              <button
+                type="button"
+                disabled={answered}
+                onClick={() => onSelectCell('frac_raw_n')}
+                aria-label="Numerador del resultado directo"
+                className={`${cellClass('frac_raw_n', 'lg')} !min-w-[68px] sm:!min-w-[78px]`}
+              >
+                {cells['frac_raw_n'] || <span className="opacity-35">n</span>}
+              </button>
+              <div className={`w-20 sm:w-22 h-1 rounded-full ${isDarkStage ? 'bg-slate-400' : 'bg-slate-800'}`} />
+              <button
+                type="button"
+                disabled={answered}
+                onClick={() => onSelectCell('frac_raw_d')}
+                aria-label="Denominador del resultado directo"
+                className={`${cellClass('frac_raw_d', 'lg')} !min-w-[68px] sm:!min-w-[78px]`}
+              >
+                {cells['frac_raw_d'] || <span className="opacity-35">d</span>}
+              </button>
+            </div>
+
+            <span className="mt-5 text-2xl sm:text-3xl font-black font-mono select-none" style={{ color: 'var(--stage-muted)' }}>
+              =
+            </span>
+
+            {/* Bloque 2: Fracción simplificada */}
+            <div className="flex flex-col items-center gap-1.5">
+              <span
+                className="text-[11px] font-black uppercase tracking-wider"
+                style={{ color: 'var(--stage-muted)' }}
+              >
+                {pick({
+                  es: 'Simplificada',
+                  eu: 'Sinplifikatua',
+                  ca: 'Simplificada',
+                  gl: 'Simplificada',
+                })}
+              </span>
+              <button
+                type="button"
+                disabled={answered}
+                onClick={() => onSelectCell('frac_n')}
+                aria-label="Numerador simplificado"
+                className={`${cellClass('frac_n', 'lg')} !min-w-[68px] sm:!min-w-[78px]`}
+              >
+                {cells['frac_n'] || <span className="opacity-35">n</span>}
+              </button>
+              <div className={`w-20 sm:w-22 h-1 rounded-full ${isDarkStage ? 'bg-slate-400' : 'bg-slate-800'}`} />
+              <button
+                type="button"
+                disabled={answered}
+                onClick={() => onSelectCell('frac_d')}
+                aria-label="Denominador simplificado"
+                className={`${cellClass('frac_d', 'lg')} !min-w-[68px] sm:!min-w-[78px]`}
+              >
+                {cells['frac_d'] || <span className="opacity-35">d</span>}
+              </button>
+            </div>
+
+            {fractionInlineHint && (
+              <div
+                className={`mt-3 sm:mt-5 max-w-[230px] rounded-xl border px-3 py-2 text-xs font-bold leading-snug text-left ${
+                  isDarkStage
+                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+                    : 'bg-amber-50 border-amber-300 text-amber-950'
+                }`}
+              >
+                {fractionInlineHint}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex flex-col items-center gap-2 py-1">
         <div className="text-xs font-black uppercase tracking-wider" style={{ color: 'var(--stage-muted)' }}>
@@ -440,14 +609,36 @@ const VerticalAddSubGrid: React.FC<{
   answered: boolean;
   isDarkStage: boolean;
   andamiajePhase: 'concreto' | 'pictorico' | 'abstracto';
-  cellClass: (cellId: string, size?: 'sm' | 'md' | 'lg', highlightCue?: boolean) => string;
-}> = ({ model, cells, onSelectCell, answered, isDarkStage, andamiajePhase, cellClass }) => {
+  unlockedBorrowCols: Record<string, boolean>;
+  cellClass: (
+    cellId: string,
+    size?: 'sm' | 'sm-xs' | 'carry' | 'carry-compact' | 'md' | 'md-compact' | 'md-xs' | 'lg',
+    highlightCue?: boolean
+  ) => string;
+}> = ({ model, cells, onSelectCell, answered, isDarkStage, andamiajePhase, unlockedBorrowCols, cellClass }) => {
   const { pick } = useTranslation();
   const cols = model.colLabels.length;
+  const isUltraCompact = cols >= 6;
+  const isCompact = cols >= 5;
+  const carrySize: 'carry' | 'carry-compact' = isCompact ? 'carry-compact' : 'carry';
+  const resSize: 'md' | 'md-compact' | 'md-xs' = isUltraCompact
+    ? 'md-xs'
+    : isCompact
+    ? 'md-compact'
+    : 'md';
+  const operatorColWidth = isUltraCompact ? '18px' : isCompact ? '20px' : '28px';
+  const digitTextCls = isUltraCompact
+    ? 'text-base sm:text-2xl'
+    : isCompact
+    ? 'text-lg sm:text-2xl'
+    : 'text-xl sm:text-2xl';
+  const headerCls = isCompact
+    ? 'py-0.5 px-0.5 sm:px-1 text-[10px] sm:text-[11px] whitespace-nowrap'
+    : 'py-0.5 px-1 text-[11px]';
 
   return (
-    <div className="flex flex-col items-center gap-1.5 select-none">
-      <div className="text-[11px] font-bold" style={{ color: 'var(--stage-muted)' }}>
+    <div className="w-full max-w-full flex flex-col items-center gap-1.5 select-none">
+      <div className="text-[11px] font-bold text-center" style={{ color: 'var(--stage-muted)' }}>
         {pick({
           es: 'Toca la casilla de llevada o resultado y escribe cifra a cifra',
           eu: 'Ukitu bururako edo emaitzaren laukia eta idatzi zifraz zifra',
@@ -457,15 +648,21 @@ const VerticalAddSubGrid: React.FC<{
       </div>
 
       <div
-        className="grid gap-1 items-center"
-        style={{ gridTemplateColumns: `28px repeat(${cols}, minmax(0, auto))` }}
+        className={`grid items-center justify-center max-w-full ${
+          isCompact ? 'gap-0.5 sm:gap-1' : 'gap-1'
+        }`}
+        style={{
+          gridTemplateColumns: isCompact
+            ? `${operatorColWidth} repeat(${cols}, minmax(0, 1fr))`
+            : `28px repeat(${cols}, minmax(0, auto))`,
+        }}
       >
         {/* Cabeceras posicionales */}
         <div />
         {model.colLabels.map((lbl, i) => (
           <div
             key={`hdr_${i}`}
-            className={`text-center py-0.5 px-1 rounded text-[11px] font-black font-mono ${columnHeaderColor(
+            className={`text-center rounded font-black font-mono ${headerCls} ${columnHeaderColor(
               lbl,
               isDarkStage
             )}`}
@@ -475,13 +672,27 @@ const VerticalAddSubGrid: React.FC<{
         ))}
 
         {/* Fila de llevadas / canjes */}
-        <div className="text-[10px] font-black opacity-50 text-right pr-1">
+        <div className="text-[10px] font-black opacity-50 text-right pr-0.5 sm:pr-1">
           {model.op === '+' ? '↑' : '⇄'}
         </div>
-        {model.colLabels.map((lbl, i) =>
-          lbl === ',' ? (
-            <div key={`c_${i}`} />
-          ) : (
+        {model.colLabels.map((lbl, i) => {
+          if (lbl === ',') return <div key={`c_${i}`} />;
+          const subSt = model.op === '−' ? model.subBorrowChain?.[i] : null;
+          const typedCarry = cells[`carry_${i}`] || '';
+          const autoResolvedVal =
+            answered && model.op === '−' && !typedCarry
+              ? subSt?.borrowedFromLeft
+                ? subSt.effectiveTop
+                : subSt?.lentToRight && subSt.reducedDigit !== null
+                ? subSt.reducedDigit
+                : null
+              : null;
+          const needsBorrowCue =
+            model.op === '−'
+              ? Boolean(subSt?.lentToRight || subSt?.borrowedFromLeft)
+              : model.expectedCarries[i] !== null;
+          const isUnlockedCue = Boolean(unlockedBorrowCols[lbl]);
+          return (
             <div key={`c_${i}`} className="flex justify-center">
               <button
                 type="button"
@@ -490,38 +701,50 @@ const VerticalAddSubGrid: React.FC<{
                 aria-label={`Llevada ${lbl}`}
                 className={cellClass(
                   `carry_${i}`,
-                  'sm',
-                  andamiajePhase === 'concreto' &&
-                    !answered &&
-                    model.expectedCarries[i] !== null &&
-                    !(cells[`carry_${i}`] || '')
+                  carrySize,
+                  !answered &&
+                    !typedCarry &&
+                    (isUnlockedCue || (andamiajePhase === 'concreto' && needsBorrowCue))
                 )}
               >
-                {cells[`carry_${i}`] || ''}
+                {typedCarry || (autoResolvedVal !== null ? <span className="opacity-55">{autoResolvedVal}</span> : '')}
               </button>
             </div>
-          )
-        )}
+          );
+        })}
 
         {/* Operando A */}
         <div />
-        {model.topDigits.map((d, i) => (
-          <div
-            key={`t_${i}`}
-            className={`text-center font-mono font-black text-xl sm:text-2xl tabular-nums py-0.5 ${
-              model.colLabels[i] === ',' ? 'text-rose-500 px-0.5' : ''
-            }`}
-          >
-            {d || ''}
-          </div>
-        ))}
+        {model.topDigits.map((d, i) => {
+          const subSt = model.op === '−' ? model.subBorrowChain?.[i] : null;
+          const hasBorrowNote = Boolean((cells[`carry_${i}`] || '').trim());
+          const isCrossed =
+            model.op === '−' &&
+            d !== '' &&
+            Boolean(subSt?.lentToRight || subSt?.borrowedFromLeft) &&
+            (answered || hasBorrowNote);
+          return (
+            <div
+              key={`t_${i}`}
+              className={`relative text-center font-mono font-black tabular-nums py-0.5 ${digitTextCls} ${
+                model.colLabels[i] === ',' ? 'text-rose-500 px-0.5' : ''
+              }`}
+            >
+              <span className={isCrossed ? 'line-through decoration-rose-500 decoration-2 opacity-55' : ''}>
+                {d || ''}
+              </span>
+            </div>
+          );
+        })}
 
         {/* Operando B */}
-        <div className="text-center font-black text-xl sm:text-2xl text-amber-500">{model.op}</div>
+        <div className={`text-center font-black text-amber-500 ${isCompact ? 'text-base sm:text-2xl' : 'text-xl sm:text-2xl'}`}>
+          {model.op}
+        </div>
         {model.bottomDigits.map((d, i) => (
           <div
             key={`b_${i}`}
-            className={`text-center font-mono font-black text-xl sm:text-2xl tabular-nums py-0.5 ${
+            className={`text-center font-mono font-black tabular-nums py-0.5 ${digitTextCls} ${
               model.colLabels[i] === ',' ? 'text-rose-500 px-0.5' : ''
             }`}
           >
@@ -533,7 +756,7 @@ const VerticalAddSubGrid: React.FC<{
         <div className={`col-span-full h-0.5 my-0.5 rounded-full ${isDarkStage ? 'bg-slate-500' : 'bg-slate-800'}`} />
 
         {/* Fila de resultado editable */}
-        <div className="text-right font-black text-sm opacity-50 pr-1">=</div>
+        <div className="text-right font-black text-sm opacity-50 pr-0.5 sm:pr-1">=</div>
         {model.colLabels.map((lbl, i) =>
           lbl === ',' ? (
             <div key={`r_${i}`} className="text-center text-2xl font-black text-rose-500 px-0.5">
@@ -546,7 +769,7 @@ const VerticalAddSubGrid: React.FC<{
                 disabled={answered}
                 onClick={() => onSelectCell(`res_${i}`)}
                 aria-label={`Resultado ${lbl}`}
-                className={cellClass(`res_${i}`, 'md')}
+                className={cellClass(`res_${i}`, resSize)}
               >
                 {cells[`res_${i}`] || ''}
               </button>
@@ -568,22 +791,50 @@ const VerticalMultGrid: React.FC<{
   answered: boolean;
   isDarkStage: boolean;
   andamiajePhase: 'concreto' | 'pictorico' | 'abstracto';
-  cellClass: (cellId: string, size?: 'sm' | 'md' | 'lg', highlightCue?: boolean) => string;
+  cellClass: (
+    cellId: string,
+    size?: 'sm' | 'sm-xs' | 'md' | 'md-compact' | 'md-xs' | 'lg',
+    highlightCue?: boolean
+  ) => string;
 }> = ({ model, cells, onSelectCell, answered, isDarkStage, andamiajePhase, cellClass }) => {
   const cols = model.colLabels.length;
+  const isUltraCompact = cols >= 6;
+  const isCompact = cols >= 5;
+  const cellSizeVariant: 'md' | 'md-compact' | 'md-xs' = isUltraCompact
+    ? 'md-xs'
+    : isCompact
+    ? 'md-compact'
+    : 'md';
+  const shiftBoxSizeCls = isUltraCompact
+    ? 'w-8 h-9 md:w-9 md:h-10 rounded-lg md:rounded-xl text-sm md:text-base'
+    : isCompact
+    ? 'w-9 h-10 md:w-10 md:h-10 rounded-xl text-base'
+    : 'w-11 h-11 rounded-xl text-base';
+  const operatorColWidth = isUltraCompact ? '18px' : isCompact ? '20px' : '24px';
+  const factorTextCls = isUltraCompact
+    ? 'text-base md:text-xl'
+    : isCompact
+    ? 'text-lg md:text-2xl'
+    : 'text-xl md:text-2xl';
+  const headerCls = isCompact
+    ? 'py-0.5 px-0.5 sm:px-1 text-[10px] sm:text-[11px] whitespace-nowrap'
+    : 'py-0.5 px-1 text-[11px]';
+  const resStartCol = getMultResultStartCol(model);
 
   return (
-    <div className="flex flex-col items-center gap-1 select-none">
+    <div className="w-full max-w-full flex flex-col items-center gap-1 select-none">
       <div
-        className="grid gap-1 items-center"
-        style={{ gridTemplateColumns: `24px repeat(${cols}, minmax(0, auto))` }}
+        className={`grid items-center justify-center max-w-full ${
+          isCompact ? 'gap-0.5 sm:gap-1' : 'gap-1'
+        }`}
+        style={{ gridTemplateColumns: `${operatorColWidth} repeat(${cols}, minmax(0, auto))` }}
       >
         {/* Cabeceras posicionales */}
         <div />
         {model.colLabels.map((lbl, i) => (
           <div
             key={`mhdr_${i}`}
-            className={`text-center py-0.5 px-1 rounded text-[11px] font-black font-mono ${columnHeaderColor(
+            className={`text-center rounded font-black font-mono ${headerCls} ${columnHeaderColor(
               lbl,
               isDarkStage
             )}`}
@@ -595,7 +846,7 @@ const VerticalMultGrid: React.FC<{
         {/* Llevadas solo en 1 cifra */}
         {!model.isTwoDigitMultiplier && (
           <>
-            <div className="text-[10px] font-black opacity-50 text-right pr-1">↑</div>
+            <div className="text-[10px] font-black opacity-50 text-right pr-0.5 sm:pr-1">↑</div>
             {model.colLabels.map((lbl, i) =>
               lbl === ',' ? (
                 <div key={`mc_${i}`} />
@@ -628,7 +879,7 @@ const VerticalMultGrid: React.FC<{
         {model.topDigits.map((d, i) => (
           <div
             key={`mt_${i}`}
-            className={`text-center font-mono font-black text-xl sm:text-2xl tabular-nums ${
+            className={`text-center font-mono font-black tabular-nums ${factorTextCls} ${
               model.colLabels[i] === ',' ? 'text-rose-500' : ''
             }`}
           >
@@ -637,64 +888,75 @@ const VerticalMultGrid: React.FC<{
         ))}
 
         {/* Factor B */}
-        <div className="text-center font-black text-lg sm:text-xl text-amber-500">×</div>
+        <div className={`text-center font-black text-amber-500 ${isCompact ? 'text-base sm:text-xl' : 'text-lg sm:text-xl'}`}>
+          ×
+        </div>
         {model.bottomDigits.map((d, i) => (
-          <div key={`mb_${i}`} className="text-center font-mono font-black text-xl sm:text-2xl tabular-nums">
+          <div key={`mb_${i}`} className={`text-center font-mono font-black tabular-nums ${factorTextCls}`}>
             {d || ''}
           </div>
         ))}
 
         <div className={`col-span-full h-0.5 my-0.5 rounded-full ${isDarkStage ? 'bg-slate-500' : 'bg-slate-800'}`} />
 
-        {/* Filas de productos parciales para 2 cifras */}
+        {/* Filas de productos parciales para 2 o más cifras */}
         {model.isTwoDigitMultiplier &&
-          model.partialRows.map((pr, rIdx) => (
-            <React.Fragment key={pr.id}>
-              <div className="text-center font-black text-xs opacity-60">
-                {rIdx === 1 ? '+' : ''}
-              </div>
-              {model.colLabels.map((lbl, colIdx) => {
-                if (pr.expectedDigits[colIdx] === '·') {
+          model.partialRows.map((pr, rIdx) => {
+            const { startCol, endCol } = getPartialRowInputRange(pr, cols);
+            return (
+              <React.Fragment key={pr.id}>
+                <div className="text-center font-black text-xs opacity-60">
+                  {rIdx === model.partialRows.length - 1 ? '+' : ''}
+                </div>
+                {model.colLabels.map((lbl, colIdx) => {
+                  if (pr.expectedDigits[colIdx] === '·') {
+                    return (
+                      <div key={`${pr.id}_${colIdx}`} className="flex justify-center">
+                        <div
+                          title="Columna desplazada"
+                          className={`${shiftBoxSizeCls} border border-dashed flex items-center justify-center font-mono font-black opacity-45 ${
+                            isDarkStage ? 'border-slate-700 bg-slate-900/50' : 'border-slate-300 bg-slate-100'
+                          }`}
+                        >
+                          ·
+                        </div>
+                      </div>
+                    );
+                  }
+                  if (colIdx < startCol || colIdx > endCol) {
+                    return <div key={`${pr.id}_${colIdx}`} />;
+                  }
                   return (
-                    <div
-                      key={`${pr.id}_${colIdx}`}
-                      title="Columna desplazada (decenas)"
-                      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-dashed flex items-center justify-center font-mono font-black text-base opacity-45 ${
-                        isDarkStage ? 'border-slate-700 bg-slate-900/50' : 'border-slate-300 bg-slate-100'
-                      }`}
-                    >
-                      ·
+                    <div key={`${pr.id}_${colIdx}`} className="flex justify-center">
+                      <button
+                        type="button"
+                        disabled={answered}
+                        onClick={() => onSelectCell(`${pr.id}_${colIdx}`)}
+                        aria-label={`Producto parcial ${rIdx + 1} ${lbl}`}
+                        className={cellClass(`${pr.id}_${colIdx}`, cellSizeVariant)}
+                      >
+                        {cells[`${pr.id}_${colIdx}`] || ''}
+                      </button>
                     </div>
                   );
-                }
-                return (
-                  <div key={`${pr.id}_${colIdx}`} className="flex justify-center">
-                    <button
-                      type="button"
-                      disabled={answered}
-                      onClick={() => onSelectCell(`${pr.id}_${colIdx}`)}
-                      aria-label={`Producto parcial ${rIdx + 1} ${lbl}`}
-                      className={cellClass(`${pr.id}_${colIdx}`, 'md')}
-                    >
-                      {cells[`${pr.id}_${colIdx}`] || ''}
-                    </button>
-                  </div>
-                );
-              })}
-            </React.Fragment>
-          ))}
+                })}
+              </React.Fragment>
+            );
+          })}
 
         {model.isTwoDigitMultiplier && (
           <div className={`col-span-full h-0.5 my-0.5 rounded-full ${isDarkStage ? 'bg-slate-500' : 'bg-slate-800'}`} />
         )}
 
         {/* Resultado final */}
-        <div className="text-right font-black text-sm opacity-50 pr-1">=</div>
+        <div className="text-right font-black text-sm opacity-50 pr-0.5 sm:pr-1">=</div>
         {model.colLabels.map((lbl, i) =>
           lbl === ',' ? (
             <div key={`mr_${i}`} className="text-center text-2xl font-black text-rose-500 px-0.5">
               ,
             </div>
+          ) : i < resStartCol ? (
+            <div key={`mr_${i}`} />
           ) : (
             <div key={`mr_${i}`} className="flex justify-center">
               <button
@@ -702,7 +964,7 @@ const VerticalMultGrid: React.FC<{
                 disabled={answered}
                 onClick={() => onSelectCell(`res_${i}`)}
                 aria-label={`Resultado ${lbl}`}
-                className={cellClass(`res_${i}`, 'md')}
+                className={cellClass(`res_${i}`, cellSizeVariant)}
               >
                 {cells[`res_${i}`] || ''}
               </button>
@@ -742,9 +1004,15 @@ const SpanishDivisionGrid: React.FC<{
     ? model.preShiftDividendText.split('')
     : model.dividendDigits;
   const dCols = displayDividendChars.length;
+  const totalDivWidthCols = dCols + model.quotientDigits.length;
+  const isDenseDiv = totalDivWidthCols >= 7;
+  const divCellPx = isDenseDiv ? 30 : 36;
+  const divBtnSizeCls = isDenseDiv
+    ? '!w-[30px] !h-8 sm:!w-[34px] sm:!h-8 !text-sm sm:!text-base'
+    : '!w-[36px] !h-8 sm:!h-9 !text-sm sm:!text-base';
 
   return (
-    <div className="space-y-1.5 select-none w-full">
+    <div className="space-y-1 select-none w-full">
       {(model.transformedNote || model.preShiftNote) && (
         <div className="flex justify-center">
           <div className="text-center text-xs font-mono font-black px-2.5 py-0.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 tabular-nums">
@@ -790,7 +1058,7 @@ const SpanishDivisionGrid: React.FC<{
       )}
 
       <div
-        className={`flex items-start justify-center gap-2.5 overflow-x-auto overflow-y-visible py-0.5 transition-opacity duration-200 ${
+        className={`flex items-start justify-center gap-2 sm:gap-2.5 overflow-x-auto overflow-y-visible py-0.5 transition-opacity duration-200 ${
           waitingForShift ? 'opacity-45 pointer-events-none' : 'opacity-100'
         }`}
       >
@@ -798,12 +1066,12 @@ const SpanishDivisionGrid: React.FC<{
         <div className="space-y-1">
           <div
             className="grid gap-1"
-            style={{ gridTemplateColumns: `repeat(${dCols}, 36px)` }}
+            style={{ gridTemplateColumns: `repeat(${dCols}, ${divCellPx}px)` }}
           >
             {displayDividendChars.map((digit, i) => (
               <div
                 key={`dd_${i}`}
-                className={`h-8 sm:h-9 flex items-center justify-center font-mono font-black text-lg sm:text-xl tabular-nums ${
+                className={`h-7 sm:h-8 flex items-center justify-center font-mono font-black text-base sm:text-xl tabular-nums ${
                   digit === ',' ? 'text-rose-500' : ''
                 }`}
               >
@@ -817,7 +1085,7 @@ const SpanishDivisionGrid: React.FC<{
               <div
                 key={`st_${st.stepIndex}`}
                 className="grid gap-1 items-center"
-                style={{ gridTemplateColumns: `repeat(${dCols}, 36px)` }}
+                style={{ gridTemplateColumns: `repeat(${dCols}, ${divCellPx}px)` }}
               >
                 {Array.from({ length: dCols }).map((_, c) => {
                   const inRange = c >= st.startCol && c <= st.endCol;
@@ -830,7 +1098,7 @@ const SpanishDivisionGrid: React.FC<{
                       disabled={answered}
                       onClick={() => onSelectCell(cellId)}
                       aria-label={st.isFinalStep ? 'Resto final' : `Resto parcial ${st.stepIndex + 1}`}
-                      className={`${cellClass(cellId, 'md')} !w-[36px] !h-8 sm:!h-9 !text-sm sm:!text-base ${
+                      className={`${cellClass(cellId, 'md')} ${divBtnSizeCls} ${
                         st.isFinalStep ? 'ring-1 ring-amber-400/50' : ''
                       }`}
                     >
@@ -844,12 +1112,12 @@ const SpanishDivisionGrid: React.FC<{
 
         {/* Cajita española: línea vertical + línea horizontal debajo del divisor */}
         <div
-          className={`border-l-2 pl-2.5 flex flex-col gap-1.5 ${
+          className={`border-l-2 pl-2 sm:pl-2.5 flex flex-col gap-1 ${
             isDarkStage ? 'border-slate-400' : 'border-slate-800'
           }`}
         >
           <div
-            className={`border-b-2 pb-1 px-2 text-center font-mono font-black text-lg sm:text-xl tabular-nums min-w-[64px] ${
+            className={`border-b-2 pb-0.5 px-1.5 sm:px-2 text-center font-mono font-black text-base sm:text-xl tabular-nums min-w-[52px] sm:min-w-[64px] ${
               isDarkStage ? 'border-slate-400' : 'border-slate-800'
             }`}
           >
@@ -867,7 +1135,7 @@ const SpanishDivisionGrid: React.FC<{
                 disabled={answered || waitingForShift}
                 onClick={() => onSelectCell(`div_q_${qIdx}`)}
                 aria-label={`Cifra del cociente ${qIdx + 1}`}
-                className={`${cellClass(`div_q_${qIdx}`, 'md')} !w-[36px] !h-9`}
+                className={`${cellClass(`div_q_${qIdx}`, 'md')} ${divBtnSizeCls}`}
               >
                 {waitingForShift ? '' : cells[`div_q_${qIdx}`] || ''}
               </button>

@@ -3097,6 +3097,44 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
                           })}
                         </div>
 
+                        {(gimOperation === 'resta' || gimOperation === 'suma') && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
+                              Tramos rápidos:
+                            </span>
+                            {[
+                              { label: 'Hasta C (999)', min: 100, max: 999 },
+                              { label: 'Hasta UM (9.999)', min: 1000, max: 9999 },
+                              { label: 'Hasta DM (99.999)', min: 10000, max: 99999 },
+                              { label: 'Hasta CM (999.999)', min: 100000, max: 999999 },
+                            ].map((preset) => (
+                              <button
+                                key={preset.label}
+                                type="button"
+                                disabled={!isColaboradorHabilitado}
+                                onClick={() => {
+                                  gameAudio.playPop();
+                                  setGimDivMin(preset.min);
+                                  setGimDivMax(preset.max);
+                                  setGimDsrMin(preset.min);
+                                  setGimDsrMax(preset.max);
+                                  setGimDividendDec(0);
+                                  setGimDivisorDec(0);
+                                  setGimSampleExamples([]);
+                                }}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer hover:opacity-85"
+                                style={{
+                                  backgroundColor: 'var(--bg-card)',
+                                  color: 'var(--text-main)',
+                                  borderColor: 'var(--border-card)',
+                                }}
+                              >
+                                {preset.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
                         {/* Rangos */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                           <label className="block">

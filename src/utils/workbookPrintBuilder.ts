@@ -2757,25 +2757,26 @@ function buildGimnasioWorkbookSections(params: {
       if (b === 0 && spec.mode === 'cdu_zeros') return '';
       const aStr = String(a);
       const bStr = String(b);
-      const maxVal = Math.max(a, b);
-      const useHundreds = maxVal >= 100;
-      const cols = useHundreds ? ['C', 'D', 'U'] : ['D', 'U'];
-      
+      const ansStr = String(isAdd ? a + b : Math.max(0, a - b));
+      const totalCols = Math.min(6, Math.max(2, aStr.length, bStr.length, ansStr.length));
+      const allCols = ['CM', 'DM', 'UM', 'C', 'D', 'U'];
+      const cols = allCols.slice(allCols.length - totalCols);
+      const padDigits = (str: string) => {
+        const padded = str.padStart(totalCols, ' ').slice(-totalCols);
+        return padded.split('').map((ch) => (ch === ' ' ? '' : ch));
+      };
+      const aDigits = padDigits(aStr);
+      const bDigits = padDigits(bStr);
+
       return `<div class="gimnasio-vertical-box">
         <div class="gv-title">Cálculo vertical (coloca y opera):</div>
         <div class="gv-grid gv-grid-${cols.length}">
-          <div class="gv-row gv-headers">${cols.map(c => `<span>${c}</span>`).join('')}</div>
-          <div class="gv-row gv-carries"><span></span><span></span>${cols.length === 3 ? '<span></span>' : ''}</div>
-          <div class="gv-row gv-op1">
-            ${cols.length === 3 ? `<span>${aStr.length >= 3 ? aStr[0] : ''}</span>` : ''}
-            <span>${aStr.length >= 2 ? aStr[aStr.length - 2] : ''}</span>
-            <span>${aStr[aStr.length - 1] || ''}</span>
-          </div>
+          <div class="gv-row gv-headers">${cols.map((c) => `<span>${c}</span>`).join('')}</div>
+          <div class="gv-row gv-carries">${cols.map(() => '<span></span>').join('')}</div>
+          <div class="gv-row gv-op1">${aDigits.map((d) => `<span>${d}</span>`).join('')}</div>
           <div class="gv-row gv-op2">
             <span class="gv-op-sign">${op}</span>
-            ${cols.length === 3 ? `<span>${bStr.length >= 3 ? bStr[0] : ''}</span>` : ''}
-            <span>${bStr.length >= 2 ? bStr[bStr.length - 2] : ''}</span>
-            <span>${bStr[bStr.length - 1] || ''}</span>
+            ${bDigits.map((d) => `<span>${d}</span>`).join('')}
           </div>
           <div class="gv-divider"></div>
           <div class="gv-row gv-result">

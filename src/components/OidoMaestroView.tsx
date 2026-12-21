@@ -495,10 +495,10 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
           {session && !session.completed && currentEntry ? (
             <div
               key={currentEntry.challenge.instanceId}
-              className="oculux-challenge-enter flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-3 sm:gap-4 md:items-stretch overflow-y-auto md:overflow-hidden pb-3 md:pb-0"
+              className="oculux-challenge-enter flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 md:items-stretch overflow-hidden"
             >
               {/* ZONA IZQUIERDA: Reproductor + Bloc de Notas Digital + Pista inline */}
-              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col gap-3 shrink-0 md:shrink md:min-h-0 md:overflow-y-auto">
+              <div className="md:col-span-5 oculux-stage-card p-3 sm:p-4 flex flex-col gap-2.5 max-h-[42dvh] md:max-h-none shrink-0 md:shrink min-h-0 overflow-y-auto">
                 <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-3.5 space-y-2 shrink-0">
                   <div className="flex items-center justify-between gap-2">
                     <div
@@ -679,7 +679,7 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
               </div>
 
               {/* ZONA DERECHA: Enunciado + Opciones + Feedback compacto */}
-              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-5 flex flex-col justify-between gap-2.5 shrink-0 md:shrink md:min-h-0">
+              <div className="md:col-span-7 oculux-stage-card p-3 sm:p-4 flex-1 md:flex-initial flex flex-col justify-between gap-2 min-h-0 overflow-y-auto md:overflow-visible">
                 <div className="shrink-0">
                   <span
                     className="text-[11px] font-black uppercase tracking-wider block"
