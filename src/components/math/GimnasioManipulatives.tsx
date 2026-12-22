@@ -829,7 +829,9 @@ const Base10Widget: React.FC<{
   silentMode = false,
 }) => {
   const { pick } = useTranslation();
-  const isLargeBase10 = spec.mode !== 'repeated_add' && Math.max(spec.a, spec.b) >= 1000;
+  const isLargeBase10 =
+    spec.mode !== 'repeated_add' &&
+    (spec.c !== undefined || Math.max(spec.a, spec.b) >= 1000);
 
   const buildInitialItems = () => {
     const cItems: Base10BlockItem[] = [];
@@ -1837,16 +1839,26 @@ const LargePlaceValueBorrowWidget: React.FC<{
 }> = ({ spec, isDarkStage, resetKey, locked, silentMode = false }) => {
   const { pick } = useTranslation();
   const isSub = spec.mode === 'sub';
-  const ans = isSub ? Math.max(0, spec.a - spec.b) : spec.a + spec.b;
+  const hasThird = !isSub && typeof spec.c === 'number';
+  const cVal = hasThird ? spec.c! : 0;
+  const ans = isSub ? Math.max(0, spec.a - spec.b) : spec.a + spec.b + cVal;
   const totalCols = Math.min(
     6,
-    Math.max(4, String(Math.floor(spec.a)).length, String(Math.floor(spec.b)).length, String(Math.floor(ans)).length)
+    Math.max(
+      hasThird ? 3 : 4,
+      String(Math.floor(spec.a)).length,
+      String(Math.floor(spec.b)).length,
+      hasThird ? String(Math.floor(cVal)).length : 0,
+      String(Math.floor(ans)).length
+    )
   );
   const colLabels = buildIntegerColLabels(totalCols);
 
   const aDigitsStr = String(Math.floor(spec.a)).padStart(totalCols, '0').slice(-totalCols).split('');
+  const cDigitsStr = hasThird ? String(Math.floor(cVal)).padStart(totalCols, '0').slice(-totalCols).split('') : [];
   const bDigitsStr = String(Math.floor(spec.b)).padStart(totalCols, '0').slice(-totalCols).split('');
   const origTop = aDigitsStr.map(Number);
+  const middleDigits = hasThird ? cDigitsStr.map(Number) : [];
   const bottomDigits = bDigitsStr.map(Number);
 
   const [availTop, setAvailTop] = useState<number[]>(origTop);
@@ -1995,6 +2007,11 @@ const LargePlaceValueBorrowWidget: React.FC<{
                     </span>
                   )}
                 </div>
+                {hasThird && (
+                  <div className="text-xs font-bold opacity-75">
+                    + {middleDigits[i]}
+                  </div>
+                )}
                 <div className="text-xs font-bold opacity-75">
                   {isSub ? `− ${subVal}` : `+ ${subVal}`}
                 </div>
@@ -2027,7 +2044,7 @@ const LargePlaceValueBorrowWidget: React.FC<{
       </div>
 
       <div className="text-[11px] font-mono font-bold text-center opacity-75 tabular-nums">
-        {formatEsNumber(spec.a)} {isSub ? '−' : '+'} {formatEsNumber(spec.b)}
+        {formatEsNumber(spec.a)} {isSub ? '−' : '+'} {hasThird ? `${formatEsNumber(cVal)} + ` : ''}{formatEsNumber(spec.b)}
       </div>
     </div>
   );
@@ -3052,11 +3069,12 @@ const JerarquiaWidget: React.FC<{
   resetKey: string;
 }> = ({ spec, isDarkStage, resetKey }) => {
   const { pick } = useTranslation();
-  const [stepIndex, setStepIndex] = useState<0 | 1 | 2>(0);
+  const noParens = spec.hasParens === false;
+  const [stepIndex, setStepIndex] = useState<0 | 1 | 2>(noParens ? 1 : 0);
 
   useEffect(() => {
-    setStepIndex(0);
-  }, [resetKey]);
+    setStepIndex(noParens ? 1 : 0);
+  }, [resetKey, noParens]);
 
   return (
     <div className="space-y-2 text-center">
@@ -3065,22 +3083,27 @@ const JerarquiaWidget: React.FC<{
           pick({ es: '1.º Paréntesis ( )', eu: '1. Parentesiak ( )', ca: '1r Parèntesis ( )', gl: '1.º Parénteses ( )' }),
           pick({ es: '2.º × y ÷', eu: '2. × eta ÷', ca: '2n × i ÷', gl: '2.º × e ÷' }),
           pick({ es: '3.º + y −', eu: '3. + eta −', ca: '3r + i −', gl: '3.º + e −' }),
-        ].map((label, idx) => (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => setStepIndex(idx as 0 | 1 | 2)}
-            className={`px-2.5 py-1 rounded-lg border text-xs font-black transition-all cursor-pointer ${
-              stepIndex === idx
-                ? 'bg-amber-400 text-slate-950 border-amber-600'
-                : isDarkStage
-                ? 'bg-slate-900 border-slate-700 text-slate-300'
-                : 'bg-slate-100 border-slate-300 text-slate-700'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        ].map((label, idx) => {
+          const isDimmed = noParens && idx === 0;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setStepIndex(idx as 0 | 1 | 2)}
+              className={`px-2.5 py-1 rounded-lg border text-xs font-black transition-all cursor-pointer ${
+                isDimmed ? 'opacity-45 line-through' : ''
+              } ${
+                stepIndex === idx
+                  ? 'bg-amber-400 text-slate-950 border-amber-600'
+                  : isDarkStage
+                  ? 'bg-slate-900 border-slate-700 text-slate-300'
+                  : 'bg-slate-100 border-slate-300 text-slate-700'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
       <div
         className={`rounded-xl border px-3 py-2 text-sm font-mono font-black ${
@@ -3089,13 +3112,31 @@ const JerarquiaWidget: React.FC<{
       >
         {stepIndex === 0 && (
           <span>
-            {pick({ es: 'Empieza aquí:', eu: 'Hasi hemen:', ca: 'Comença aquí:', gl: 'Comeza aquí:' })}{' '}
-            <span className="text-amber-500 underline">{spec.firstStepLabel}</span>
+            {noParens
+              ? pick({
+                  es: 'No hay paréntesis: pasa directamente a × y ÷.',
+                  eu: 'Ez dago parentesirik: joan zuzenean × eta ÷ eragiketetara.',
+                  ca: 'No hi ha parèntesis: passa directament a × i ÷.',
+                  gl: 'Non hai parénteses: pasa directamente a × e ÷.',
+                })
+              : (
+                <>
+                  {pick({ es: 'Empieza aquí:', eu: 'Hasi hemen:', ca: 'Comença aquí:', gl: 'Comeza aquí:' })}{' '}
+                  <span className="text-amber-500 underline">{spec.firstStepLabel}</span>
+                </>
+              )}
           </span>
         )}
         {stepIndex === 1 && (
           <span>
-            {pick({ es: 'Luego multiplica o divide', eu: 'Ondoren biderkatu edo zatitu', ca: 'Després multiplica o divideix', gl: 'Despois multiplica ou divide' })}
+            {noParens ? (
+              <>
+                {pick({ es: 'Empieza aquí:', eu: 'Hasi hemen:', ca: 'Comença aquí:', gl: 'Comeza aquí:' })}{' '}
+                <span className="text-amber-500 underline">{spec.firstStepLabel}</span>
+              </>
+            ) : (
+              pick({ es: 'Luego multiplica o divide', eu: 'Ondoren biderkatu edo zatitu', ca: 'Després multiplica o divideix', gl: 'Despois multiplica ou divide' })
+            )}
           </span>
         )}
         {stepIndex === 2 && (

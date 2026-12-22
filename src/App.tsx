@@ -251,14 +251,24 @@ export default function App() {
       return null;
     }
   });
+  const [qrWorkModelIdFromUrl, setQrWorkModelIdFromUrl] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('wm') || null;
+    } catch {
+      return null;
+    }
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
       const url = new URL(window.location.href);
-      if (url.searchParams.has('workbook') || url.searchParams.has('wb_qr')) {
+      if (url.searchParams.has('workbook') || url.searchParams.has('wb_qr') || url.searchParams.has('wm')) {
         url.searchParams.delete('workbook');
         url.searchParams.delete('wb_qr');
+        url.searchParams.delete('wm');
         const nextSearch = url.searchParams.toString();
         const cleanedUrl = `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${url.hash}`;
         window.history.replaceState({}, document.title, cleanedUrl);
@@ -682,7 +692,7 @@ export default function App() {
         list = currentUser.colegioId
           ? availableClassrooms.filter((a) => a.colegioId === currentUser.colegioId)
           : availableClassrooms;
-      } else if (currentUser.rol === 'super_admin') {
+      } else if (currentUser.rol === 'super_admin' || currentUser.rol === 'superadmin') {
         list = currentUser.colegioId
           ? availableClassrooms.filter((a) => a.colegioId === currentUser.colegioId)
           : availableClassrooms;
@@ -1701,8 +1711,12 @@ export default function App() {
         />
         <WorkbookQrAssistantModal
           isOpen={Boolean(qrAssistantTokenFromUrl)}
-          onClose={() => setQrAssistantTokenFromUrl(null)}
+          onClose={() => {
+            setQrAssistantTokenFromUrl(null);
+            setQrWorkModelIdFromUrl(null);
+          }}
           initialToken={qrAssistantTokenFromUrl}
+          initialWorkModelId={qrWorkModelIdFromUrl}
           defaultCurso={cursoActual}
           availableStudents={availableUsers.filter((u) => u.rol === 'alumno')}
           trimestreActual={trimestreActual}
@@ -1884,10 +1898,10 @@ export default function App() {
           <DedicatedConsoleLayout
             currentTab="gimnasio"
             title={pick({
-              es: 'Misión 0 · Gimnasio',
-              eu: '0. Misioa · Gimnasioa',
-              ca: 'Missió 0 · Gimnàs',
-              gl: 'Misión 0 · Ximnasio',
+              es: 'Gimnasio',
+              eu: 'Gimnasioa',
+              ca: 'Gimnàs',
+              gl: 'Ximnasio',
             })}
             subtitle={pick({
               es: 'Entrenamiento diario CPA en 8 escalones',
@@ -2431,8 +2445,12 @@ export default function App() {
 
       <WorkbookQrAssistantModal
         isOpen={Boolean(qrAssistantTokenFromUrl)}
-        onClose={() => setQrAssistantTokenFromUrl(null)}
+        onClose={() => {
+          setQrAssistantTokenFromUrl(null);
+          setQrWorkModelIdFromUrl(null);
+        }}
         initialToken={qrAssistantTokenFromUrl}
+        initialWorkModelId={qrWorkModelIdFromUrl}
         defaultCurso={cursoActual}
         currentUser={currentUser}
         availableStudents={accessibleStudents}

@@ -24,9 +24,11 @@ import type {
 import {
   extractMathOverlayPatch,
   isProposalApproved,
+  normalizeAttachedWorkModel,
   normalizeCursoKey,
   type MathQuestionOverlayPatch,
 } from './curriculumOverlayHelper';
+import type { AttachedWorkModel } from '../data/math/workModels';
 
 export type MathProposalModuleId =
   | 'gimnasio'
@@ -126,6 +128,7 @@ export interface MathActivityCatalogItem {
   proposalModuloKey: CurriculumProposal['modulo'];
   grupoCategoria: string;
   isCustomNew?: boolean;
+  workModel?: AttachedWorkModel | null;
   /** Optional raw reference when editing a Logic Visual challenge */
   logicChallenge?: LogicVisualChallenge;
 }
@@ -141,6 +144,7 @@ export interface ActivityProposalPayload {
   dificultad: MathProposalDifficulty;
   locale: 'es' | 'ca' | 'eu' | 'gl';
   notasPedagogicas: string;
+  workModel?: AttachedWorkModel | null;
   // Aliases for convenience
   enunciado: string;
   pistas: string[];
@@ -218,14 +222,14 @@ function buildGimnasioItems(
     titulo: `Escalón ${step.escalon}: ${step.titulo}`,
     subtitulo: step.subtitulo,
     curso,
-    nivel: `Escalón ${step.escalon} de 8`,
+    nivel: `Escalón ${step.escalon} de ${steps.length}`,
     competenciaLomloe: step.competenciaLomloe,
     enunciadoOriginal: step.subtitulo,
     opcionesOriginales: [],
     correctaIndexOriginal: 0,
     pistasOriginales: [step.pistaCpa].filter(Boolean),
     explicacionOriginal: step.pistaCpa || '',
-    dificultadOriginal: difficultyFromStep(step.escalon, 8),
+    dificultadOriginal: difficultyFromStep(step.escalon, steps.length),
     notasPedagogicasOriginales: `Recurso manipulativo principal: ${step.manipulativo.replace(/_/g, ' ')}. Ciclo ${step.ciclo}.`,
     tipologia: 'gimnasio_escalon',
     proposalModuloKey: 'gimnasio',
@@ -711,6 +715,7 @@ function buildCustomCreatedItems(
       proposalModuloKey: prop.modulo,
       grupoCategoria: prop.grupoCategoria || 'custom',
       isCustomNew: true,
+      workModel: patch.workModel ?? null,
     });
   });
 
@@ -776,6 +781,10 @@ export function getMathCatalogActivities(
         explicacionOriginal: lp.explanation ?? item.explicacionOriginal,
         dificultadOriginal: lp.dificultad || item.dificultadOriginal,
         notasPedagogicasOriginales: lp.notasPedagogicas ?? item.notasPedagogicasOriginales,
+        workModel:
+          lp.workModel !== undefined
+            ? normalizeAttachedWorkModel(lp.workModel)
+            : item.workModel,
       };
     });
   }
@@ -841,6 +850,7 @@ export function extractActivityPayload(
       dificultad: fallback.dificultadOriginal,
       locale: defaultLocale,
       notasPedagogicas: fallback.notasPedagogicasOriginales,
+      workModel: fallback.workModel ?? null,
       enunciado: fallback.enunciadoOriginal,
       pistas: [...fallback.pistasOriginales],
     };
@@ -863,6 +873,8 @@ export function extractActivityPayload(
   const locale = patch?.locale || defaultLocale;
   const notasPedagogicas =
     patch?.notasPedagogicas || proposal.descripcionDetallada || fallback.notasPedagogicasOriginales;
+  const workModel =
+    patch?.workModel !== undefined ? patch.workModel : fallback.workModel ?? null;
 
   return {
     title,
@@ -875,6 +887,7 @@ export function extractActivityPayload(
     dificultad,
     locale,
     notasPedagogicas,
+    workModel,
     enunciado: prompt,
     pistas: hint ? [hint] : [],
   };

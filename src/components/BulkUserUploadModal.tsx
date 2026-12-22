@@ -64,7 +64,7 @@ export const PLANTILLAS_CSV: Record<
   alumno: {
     titulo: 'Alumnos / Estudiantes',
     subtitulo: 'Para maestros, tutores, coordinadores y administradores',
-    rolRequeridoParaSubir: ['profesor', 'coordinador_etapa', 'responsable_institucion', 'super_admin'],
+    rolRequeridoParaSubir: ['profesor', 'coordinador_etapa', 'responsable_institucion', 'super_admin', 'superadmin'],
     nombreArchivo: 'plantilla_alumnos_oculux.csv',
     columnas: ['nombre', 'apellidos', 'email', 'curso', 'grupo', 'observaciones_o_dua'],
     descripcionColumnas: [
@@ -87,7 +87,7 @@ Martina,García Ramos,martina.garcia@alumno.colegio.es,2º Primaria,2ºA,Lectura
   profesor: {
     titulo: 'Profesores y Docentes',
     subtitulo: 'Para coordinadores de etapa, directores y administradores',
-    rolRequeridoParaSubir: ['coordinador_etapa', 'responsable_institucion', 'super_admin'],
+    rolRequeridoParaSubir: ['coordinador_etapa', 'responsable_institucion', 'super_admin', 'superadmin'],
     nombreArchivo: 'plantilla_profesores_oculux.csv',
     columnas: ['nombre', 'apellidos', 'email', 'especialidad', 'aula_asignada', 'colegio_id'],
     descripcionColumnas: [
@@ -107,7 +107,7 @@ Marcos,García Torres,marcos.garcia@colegio.es,Educación Primaria,aula_1,col_1`
   coordinador_etapa: {
     titulo: 'Coordinadores de Etapa',
     subtitulo: 'Para responsables de centro, directores y super administradores',
-    rolRequeridoParaSubir: ['responsable_institucion', 'super_admin'],
+    rolRequeridoParaSubir: ['responsable_institucion', 'super_admin', 'superadmin'],
     nombreArchivo: 'plantilla_coordinadores_oculux.csv',
     columnas: ['nombre', 'apellidos', 'email', 'etapa', 'colegio_id'],
     descripcionColumnas: [
@@ -124,7 +124,7 @@ Javier,Ortega Marín,j.ortega@colegio.es,Educación Infantil y Primaria,col_1`,
   responsable_institucion: {
     titulo: 'Responsables de Centro / Directores',
     subtitulo: 'Para super administradores de la red educativa',
-    rolRequeridoParaSubir: ['super_admin'],
+    rolRequeridoParaSubir: ['super_admin', 'superadmin'],
     nombreArchivo: 'plantilla_responsables_centro_oculux.csv',
     columnas: ['nombre', 'apellidos', 'email', 'cargo', 'colegio_id'],
     descripcionColumnas: [

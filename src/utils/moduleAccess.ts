@@ -29,8 +29,8 @@ export interface ModuloAlumnoMeta {
 export const MODULOS_ALUMNO_CATALOGO: ModuloAlumnoMeta[] = [
   {
     id: 'gimnasio',
-    titulo: 'Misión 0 · Gimnasio',
-    nombreCorto: 'Misión 0',
+    titulo: 'Gimnasio',
+    nombreCorto: 'Gimnasio',
     descripcion: 'Entrenamiento diario CPA en 8 escalones progresivos con manipulativos',
     criterio: 'CE1 · CE2 · CE3',
     icono: '🏋️',

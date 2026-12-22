@@ -1,4 +1,5 @@
 import type { CursoPrimaria } from './types';
+import type { AttachedWorkModel } from './workModels';
 import { getActiveLocale, type SupportedLocale } from '../../i18n';
 import type { MissionTopicKind } from '../../components/math/MissionCardChrome';
 
@@ -49,11 +50,14 @@ export interface GimnasioCustomMissionParams {
 
 export const CUSTOM_GIMNASIO_STORAGE_KEY = 'oculux_custom_gimnasio_missions_v1';
 
+export type GimnasioSpiralTag = 'repaso' | 'nuevo';
+
 export interface GimnasioStepMeta {
   id: string;
   curso: CursoPrimaria;
-  escalon: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  escalon: number;
   ciclo: 1 | 2 | 3;
+  spiralTag?: GimnasioSpiralTag;
   manipulativo: GimnasioManipulativeKind;
   topicIcon: MissionTopicKind;
   titulo: LocalizedText;
@@ -471,20 +475,21 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
     {
       id: 'g3_s1',
       escalon: 1,
+      spiralTag: 'repaso',
       manipulativo: 'base_10',
       topicIcon: 'blocks',
       competenciaLomloe: 'CE.MAT.2 · Canjes hasta 999',
       titulo: {
-        es: 'Suma y resta con canje hasta 999',
-        eu: '999ra arteko batuketa eta kenketa trukaketarekin',
-        ca: 'Suma i resta amb canvi fins a 999',
-        gl: 'Suma e resta con troco ata 999',
+        es: 'Restas y sumas con llevadas hasta 999',
+        eu: '999ra arteko kenketak eta batuketak bururakoekin',
+        ca: 'Restes i sumes portant-ne fins a 999',
+        gl: 'Restas e sumas con levadas ata 999',
       },
       subtitulo: {
-        es: 'Domina los reagrupamientos en centenas, decenas y unidades.',
-        eu: 'Menderatu ehuneko, hamarreko eta unitateetako berrelkartzeak.',
-        ca: 'Domina els reagrupaments en centenes, desenes i unitats.',
-        gl: 'Domina os reagrupamentos en centenas, decenas e unidades.',
+        es: 'Repaso de reagrupamientos y canjes en centenas, decenas y unidades.',
+        eu: 'Ehuneko, hamarreko eta unitateetako berrelkartzeen errepasoa.',
+        ca: 'Repàs de reagrupaments i canvis en centenes, desenes i unitats.',
+        gl: 'Repaso de reagrupamentos e trocos en centenas, decenas e unidades.',
       },
       pistaCpa: {
         es: 'Usa los botones de canje en Base 10 para convertir 10 U↔1 D o 10 D↔1 C antes de calcular.',
@@ -496,6 +501,33 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
     {
       id: 'g3_s2',
       escalon: 2,
+      spiralTag: 'nuevo',
+      manipulativo: 'base_10',
+      topicIcon: 'blocks',
+      competenciaLomloe: 'CE.MAT.2 · Sumas 3 sumandos',
+      titulo: {
+        es: 'Sumas de 3 sumandos con llevadas',
+        eu: '3 batugaiko batuketak bururakoekin',
+        ca: 'Sumes de 3 sumands portant-ne',
+        gl: 'Sumas de 3 sumandos con levadas',
+      },
+      subtitulo: {
+        es: 'Suma tres números en columna (ej. 245 + 138 + 429) anotando llevadas de 1 o 2.',
+        eu: 'Batu hiru zenbaki zutabean (adib. 245 + 138 + 429) 1 edo 2ko bururakoak apuntatuz.',
+        ca: 'Suma tres nombres en columna (ex. 245 + 138 + 429) anotant-ne 1 o 2.',
+        gl: 'Suma tres números en columna (ex. 245 + 138 + 429) anotando levadas de 1 ou 2.',
+      },
+      pistaCpa: {
+        es: 'Suma primero las unidades (U). Si pasan de 19, apunta un 2 encima de la columna de las decenas (D).',
+        eu: 'Batu lehenik unitateak (B). 19 gainditzen baduzu, idatzi 2 bat hamarrekoen gainean.',
+        ca: 'Suma primer les unitats (U). Si passen de 19, anota un 2 damunt de les desenes (D).',
+        gl: 'Suma primeiro as unidades (U). Se pasan de 19, anota un 2 enriba das decenas (D).',
+      },
+    },
+    {
+      id: 'g3_s3',
+      escalon: 3,
+      spiralTag: 'repaso',
       manipulativo: 'tabla_pitagorica',
       topicIcon: 'grid_100',
       competenciaLomloe: 'CE.MAT.2 · Tablas 1–5',
@@ -519,8 +551,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g3_s3',
-      escalon: 3,
+      id: 'g3_s4',
+      escalon: 4,
+      spiralTag: 'nuevo',
       manipulativo: 'tabla_pitagorica',
       topicIcon: 'grid_100',
       competenciaLomloe: 'CE.MAT.2 · Tablas 6–10',
@@ -544,8 +577,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g3_s4',
-      escalon: 4,
+      id: 'g3_s5',
+      escalon: 5,
+      spiralTag: 'nuevo',
       manipulativo: 'tabla_pitagorica',
       topicIcon: 'lightning',
       competenciaLomloe: 'CE.MAT.3 · Conmutativa y ×10/100',
@@ -569,8 +603,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g3_s5',
-      escalon: 5,
+      id: 'g3_s6',
+      escalon: 6,
+      spiralTag: 'nuevo',
       manipulativo: 'modelo_area',
       topicIcon: 'geometry',
       competenciaLomloe: 'CE.MAT.2 · Modelo de Área',
@@ -594,8 +629,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g3_s6',
-      escalon: 6,
+      id: 'g3_s7',
+      escalon: 7,
+      spiralTag: 'nuevo',
       manipulativo: 'modelo_area',
       topicIcon: 'blocks',
       competenciaLomloe: 'CE.MAT.2 · Algoritmo vertical',
@@ -619,8 +655,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g3_s7',
-      escalon: 7,
+      id: 'g3_s8',
+      escalon: 8,
+      spiralTag: 'nuevo',
       manipulativo: 'modelo_area',
       topicIcon: 'geometry',
       competenciaLomloe: 'CE.MAT.2 · Producto 2×2 cifras',
@@ -644,28 +681,29 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g3_s8',
-      escalon: 8,
-      manipulativo: 'tabla_pitagorica',
+      id: 'g3_s9',
+      escalon: 9,
+      spiralTag: 'nuevo',
+      manipulativo: 'division_cdu',
       topicIcon: 'grid_100',
-      competenciaLomloe: 'CE.MAT.2 · División inversa',
+      competenciaLomloe: 'CE.MAT.2 · División 1 cifra',
       titulo: {
-        es: 'División exacta como multiplicación inversa',
-        eu: 'Zatiketa zehatza alderantzizko biderketa gisa',
-        ca: 'Divisió exacta com a multiplicació inversa',
-        gl: 'División exacta como multiplicación inversa',
+        es: 'División por 1 cifra (inversa y cajita exacta)',
+        eu: 'Zifra bateko zatiketa (alderantzizkoa eta kutxa zehatza)',
+        ca: 'Divisió per 1 xifra (inversa i caixeta exacta)',
+        gl: 'División por 1 cifra (inversa e caixiña exacta)',
       },
       subtitulo: {
-        es: 'Busca en la Tabla Pitagórica qué número multiplicado da el dividendo.',
-        eu: 'Bilatu Taula Pitagorikoan zein zenbakik biderkatuz ematen duen zatikizuna.',
-        ca: 'Cerca a la Taula Pitagòrica quin nombre multiplicat dona el dividend.',
-        gl: 'Busca na Táboa Pitagórica que número multiplicado dá o dividendo.',
+        es: 'Iníciate repartiendo con las tablas y resolviendo tus primeras divisiones en cajita.',
+        eu: 'Hasi taulekin banatzen eta kutxa barruko lehen zatiketa zehatzak ebazten.',
+        ca: 'Inicia’t repartint amb les taules i resolent les primeres divisions en caixeta.',
+        gl: 'Iníciate repartindo coas táboas e resolvendo as primeiras divisións en caixiña.',
       },
       pistaCpa: {
-        es: 'Dividir 42 ÷ 6 es preguntarse: ¿6 por qué número da 42? Localiza 42 en la fila del 6.',
-        eu: '42 ÷ 6 zatitzea hau galdetzea da: 6 bider zer da 42? Aurkitu 42a 6aren errenkadan.',
-        ca: 'Dividir 42 ÷ 6 és preguntar-se: 6 per quin nombre dona 42? Localitza el 42 a la fila del 6.',
-        gl: 'Dividir 42 ÷ 6 é preguntarse: 6 por que número dá 42? Localiza o 42 na fila do 6.',
+        es: 'Dividir 42 ÷ 6 es buscar qué número por 6 da 42. En la cajita empieza por la cifra mayor de la izquierda.',
+        eu: '42 ÷ 6 egiteko bilatu 6rekin 42 ematen duen zenbakia. Kutxan hasi ezkerreko zifra handienetik.',
+        ca: 'Dividir 42 ÷ 6 és cercar quin nombre per 6 dona 42. A la caixeta comença per l’esquerra.',
+        gl: 'Dividir 42 ÷ 6 é buscar que número por 6 dá 42. Na caixiña comeza pola esquerda.',
       },
     },
   ],
@@ -673,20 +711,99 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
     {
       id: 'g4_s1',
       escalon: 1,
-      manipulativo: 'modelo_area',
+      spiralTag: 'repaso',
+      manipulativo: 'base_10',
       topicIcon: 'blocks',
-      competenciaLomloe: 'CE.MAT.2 · Multiplicación avanzada',
+      competenciaLomloe: 'CE.MAT.2 · Sumas 3 sumandos hasta DM',
       titulo: {
-        es: 'Multiplicación con llevadas y ceros intermedios',
-        eu: 'Biderketa eramanekin eta tarteko zeroekin',
-        ca: 'Multiplicació portant-ne i amb zeros intermedis',
-        gl: 'Multiplicación con levadas e ceros intermedios',
+        es: 'Sumas de 3 sumandos con llevadas (hasta DM)',
+        eu: '3 batugaiko batuketak bururakoekin (HM arte)',
+        ca: 'Sumes de 3 sumands portant-ne (fins a DM)',
+        gl: 'Sumas de 3 sumandos con levadas (ata DM)',
       },
       subtitulo: {
-        es: 'Multiplica números con ceros en decenas o centenas sin perder la posición.',
-        eu: 'Biderkatu hamarrekoetan edo ehunekoetan zeroak dituzten zenbakiak.',
-        ca: 'Multiplica nombres amb zeros a desenes o centenes sense perdre la posició.',
-        gl: 'Multiplica números con ceros en decenas ou centenas sen perder a posición.',
+        es: 'Repasa y consolida sumas de tres números grandes alineados hasta las Decenas de Millar.',
+        eu: 'Errepasatu eta sendotu hiru zenbaki handien batuketak Hamar Milakoetaraino.',
+        ca: 'Repassa i consolida sumes de tres nombres grans fins a les Desenes de Miler.',
+        gl: 'Repasa e consolida sumas de tres números grandes ata as Decenas de Milleiro.',
+      },
+      pistaCpa: {
+        es: 'Coloca cada cifra en su columna (U, D, C, UM, DM) y anota arriba si te llevas 1 o 2.',
+        eu: 'Kokatu zifra bakoitza bere zutabean eta idatzi goian 1 edo 2 eramaten baduzu.',
+        ca: 'Col·loca cada xifra a la seva columna i anota amunt si en portes 1 o 2.',
+        gl: 'Coloca cada cifra na súa columna e anota arriba se levas 1 ou 2.',
+      },
+    },
+    {
+      id: 'g4_s2',
+      escalon: 2,
+      spiralTag: 'repaso',
+      manipulativo: 'base_10',
+      topicIcon: 'blocks',
+      competenciaLomloe: 'CE.MAT.2 · Restas con llevadas UM/DM',
+      titulo: {
+        es: 'Restas con llevadas hasta UM y DM',
+        eu: 'Kenketak bururakoekin BM eta HM arte',
+        ca: 'Restes portant-ne fins a UM i DM',
+        gl: 'Restas con levadas ata UM e DM',
+      },
+      subtitulo: {
+        es: 'Practica préstamos encadenados y ceros intermedios en números de 4 y 5 cifras.',
+        eu: 'Praktikatu kate-maileguak eta tarteko zeroak 4 eta 5 zifrako zenbakietan.',
+        ca: 'Practica préstecs encadenats i zeros intermedis en nombres de 4 i 5 xifres.',
+        gl: 'Practica préstamos encadeados e ceros intermedios en números de 4 e 5 cifras.',
+      },
+      pistaCpa: {
+        es: 'Si la columna de al lado es 0, encadena el préstamo: el 0 pasa a 10 y al prestar queda en 9.',
+        eu: 'Ondoko zutabea 0 bada, kateatu mailegua: 0a 10 bihurtzen da eta uztean 9 geratzen da.',
+        ca: 'Si la columna del costat és 0, encadena el préstec: el 0 passa a 10 i en deixar queda en 9.',
+        gl: 'Se a columna do lado é 0, encadea o préstamo: o 0 pasa a 10 e ao prestar queda en 9.',
+      },
+    },
+    {
+      id: 'g4_s3',
+      escalon: 3,
+      spiralTag: 'repaso',
+      manipulativo: 'division_cdu',
+      topicIcon: 'sort',
+      competenciaLomloe: 'CE.MAT.2 · División 1 cifra',
+      titulo: {
+        es: 'División por 1 cifra (exacta y con resto)',
+        eu: 'Zifra bateko zatiketa (zehatza eta hondarrarekin)',
+        ca: 'Divisió per 1 xifra (exacta i amb residu)',
+        gl: 'División por 1 cifra (exacta e con resto)',
+      },
+      subtitulo: {
+        es: 'Repaso en espiral de la cajita española: reparte paso a paso cuidando que el resto < divisor.',
+        eu: 'Espiral errepasoa: banatu urratsez urrats hondarra < zatitzailea dela ziurtatuz.',
+        ca: 'Repàs en espiral de la caixeta: reparteix pas a pas vigilant que residu < divisor.',
+        gl: 'Repaso en espiral da caixiña: reparte paso a paso coidando que resto < divisor.',
+      },
+      pistaCpa: {
+        es: 'Si sobra alguna decena al repartir, bájala junto a las unidades. El resto final siempre es menor que el divisor.',
+        eu: 'Hamarreko bat soberan badago, jaitsi unitateekin batera. Hondarra beti da zatitzailea baino txikiagoa.',
+        ca: 'Si sobra alguna desena, baixa-la amb les unitats. El residu final sempre és menor que el divisor.',
+        gl: 'Se sobra algunha decena, báixaa xunto ás unidades. O resto final sempre é menor que o divisor.',
+      },
+    },
+    {
+      id: 'g4_s4',
+      escalon: 4,
+      spiralTag: 'repaso',
+      manipulativo: 'modelo_area',
+      topicIcon: 'blocks',
+      competenciaLomloe: 'CE.MAT.2 · Multiplicación con ceros',
+      titulo: {
+        es: 'Multiplicación por 1 cifra con ceros intermedios',
+        eu: 'Zifra bateko biderketa tarteko zeroekin',
+        ca: 'Multiplicació per 1 xifra amb zeros intermedis',
+        gl: 'Multiplicación por 1 cifra con ceros intermedios',
+      },
+      subtitulo: {
+        es: 'Multiplica números como 304 × 7 cuidando las llevadas sobre la cifra 0.',
+        eu: 'Biderkatu 304 × 7 bezalako zenbakiak 0 zifraren gaineko bururakoak zainduz.',
+        ca: 'Multiplica nombres com 304 × 7 cuidant les que en portes sobre el 0.',
+        gl: 'Multiplica números como 304 × 7 coidando as levadas sobre o 0.',
       },
       pistaCpa: {
         es: 'Cualquier cifra × 0 es 0, pero no olvides sumar lo que te llevabas de la columna anterior.',
@@ -696,58 +813,61 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g4_s2',
-      escalon: 2,
-      manipulativo: 'division_cdu',
+      id: 'g4_s5',
+      escalon: 5,
+      spiralTag: 'nuevo',
+      manipulativo: 'modelo_area',
       topicIcon: 'blocks',
-      competenciaLomloe: 'CE.MAT.2 · Reparto exacto',
+      competenciaLomloe: 'CE.MAT.2 · Multiplicación 2 cifras',
       titulo: {
-        es: 'División exacta por 1 cifra (reparto Base 10)',
-        eu: 'Zifra bateko zatiketa zehatza (Base 10 banaketa)',
-        ca: 'Divisió exacta per 1 xifra (repartiment Base 10)',
-        gl: 'División exacta por 1 cifra (reparto Base 10)',
+        es: 'Multiplicación por 2 cifras (algoritmo vertical)',
+        eu: '2 zifrako biderketa (algoritmo bertikala)',
+        ca: 'Multiplicació per 2 xifres (algorisme vertical)',
+        gl: 'Multiplicación por 2 cifras (algoritmo vertical)',
       },
       subtitulo: {
-        es: 'Reparte en partes iguales empezando por el orden mayor.',
-        eu: 'Banatu zati berdinetan ordena handienetik hasita.',
-        ca: 'Reparteix en parts iguals començant per l’ordre més gran.',
-        gl: 'Reparte en partes iguais comezando pola orde maior.',
+        es: 'Calcula productos como 428 × 36 o 509 × 80 usando filas parciales y punto de desplazamiento.',
+        eu: 'Kalkulatu 428 × 36 edo 509 × 80 bezalako biderketak lerro partzialekin.',
+        ca: 'Calcula productes com 428 × 36 o 509 × 80 amb files parcials i punt de desplaçament.',
+        gl: 'Calcula produtos como 428 × 36 ou 509 × 80 usando filas parciais e punto de desprazamento.',
       },
       pistaCpa: {
-        es: 'Si sobra alguna decena al repartir, canjéala por 10 unidades y súmala a las unidades.',
-        eu: 'Banatzean hamarreko bat soberan badago, trukatu 10 unitaterengatik.',
-        ca: 'Si sobra alguna desena en repartir, canvia-la per 10 unitats i suma-la a les unitats.',
-        gl: 'Se sobra algunha decena ao repartir, trócaa por 10 unidades e súmaa ás unidades.',
+        es: 'Multiplica primero por las unidades; en la segunda fila desplázate un lugar a la izquierda (·) para las decenas.',
+        eu: 'Biderkatu lehenik unitateekin; bigarren lerroan mugitu leku bat ezkerrera (·) hamarrekoetarako.',
+        ca: 'Multiplica primer per les unitats; a la segona fila desplaça’t un lloc a l’esquerra (·) per les desenes.',
+        gl: 'Multiplica primeiro polas unidades; na segunda fila desprázate un lugar á esquerda (·) polas decenas.',
       },
     },
     {
-      id: 'g4_s3',
-      escalon: 3,
+      id: 'g4_s6',
+      escalon: 6,
+      spiralTag: 'nuevo',
       manipulativo: 'division_cdu',
       topicIcon: 'sort',
-      competenciaLomloe: 'CE.MAT.2 · División entera',
+      competenciaLomloe: 'CE.MAT.2 · División 2 cifras (inicio)',
       titulo: {
-        es: 'División por 1 cifra con resto',
-        eu: 'Zifra bateko zatiketa hondarrarekin',
-        ca: 'Divisió per 1 xifra amb resta',
-        gl: 'División por 1 cifra con resto',
+        es: 'División por 2 cifras (inicio)',
+        eu: '2 zifrako zatiketa (hasiera)',
+        ca: 'Divisió per 2 xifres (inici)',
+        gl: 'División por 2 cifras (inicio)',
       },
       subtitulo: {
-        es: 'Halla el cociente y lo que sobra sin repartir (resto < divisor).',
-        eu: 'Aurkitu zatidura eta banatu gabe geratzen dena (hondarra < zatitzailea).',
-        ca: 'Troba el quocient i el que sobra sense repartir (resta < divisor).',
-        gl: 'Atopa o cociente e o que sobra sen repartir (resto < divisor).',
+        es: 'Da el salto a divisores sencillos de 2 cifras (11, 12, 15, 20, 21, 25) con cocientes claros.',
+        eu: 'Egin jauzi 2 zifrako zatitzaile errazetara (11, 12, 15, 20, 21, 25).',
+        ca: 'Fes el salt a divisors senzills de 2 xifres (11, 12, 15, 20, 21, 25).',
+        gl: 'Dá o salto a divisores sinxelos de 2 cifras (11, 12, 15, 20, 21, 25).',
       },
       pistaCpa: {
-        es: 'El resto siempre tiene que ser menor que el divisor; si no, cabe un reparto más.',
-        eu: 'Hondarra beti zatitzailea baino txikiagoa izan behar da.',
-        ca: 'La resta sempre ha de ser més petita que el divisor; si no, hi cap un repartiment més.',
-        gl: 'O resto sempre ten que ser menor que o divisor; se non, cabe un reparto máis.',
+        es: 'Tapa mentalmente la cifra de las unidades para estimar cuántas veces cabe la decena del divisor.',
+        eu: 'Estali buruz unitateen zifra zatitzailearen hamarrekoa zenbat aldiz sartzen den kalkulatzeko.',
+        ca: 'Tapa mentalment les unitats per estimar quantes vegades hi cap la desena del divisor.',
+        gl: 'Tapa mentalmente as unidades para estimar cantas veces cabe a decena do divisor.',
       },
     },
     {
-      id: 'g4_s4',
-      escalon: 4,
+      id: 'g4_s7',
+      escalon: 7,
+      spiralTag: 'nuevo',
       manipulativo: 'division_cdu',
       topicIcon: 'balance',
       competenciaLomloe: 'CE.MAT.3 · Verificación',
@@ -771,8 +891,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g4_s5',
-      escalon: 5,
+      id: 'g4_s8',
+      escalon: 8,
+      spiralTag: 'nuevo',
       manipulativo: 'tiras_fracciones',
       topicIcon: 'fraction',
       competenciaLomloe: 'CE.MAT.1 · Fracciones propias',
@@ -796,8 +917,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g4_s6',
-      escalon: 6,
+      id: 'g4_s9',
+      escalon: 9,
+      spiralTag: 'nuevo',
       manipulativo: 'tiras_fracciones',
       topicIcon: 'fraction',
       competenciaLomloe: 'CE.MAT.2 · Operador fracción',
@@ -821,53 +943,29 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g4_s7',
-      escalon: 7,
+      id: 'g4_s10',
+      escalon: 10,
+      spiralTag: 'nuevo',
       manipulativo: 'tabla_decimal',
       topicIcon: 'number_line',
-      competenciaLomloe: 'CE.MAT.1 · Décimas',
+      competenciaLomloe: 'CE.MAT.1 · Décimas y centésimas',
       titulo: {
-        es: 'Decimales básicos: décimas en recta y monedas',
-        eu: 'Hamartar oinarrizkoak: hamarrenak zuzenean eta txanponetan',
-        ca: 'Decimals bàsics: dècimes en recta i monedes',
-        gl: 'Decimais básicos: décimas en recta e moedas',
+        es: 'Decimales básicos: décimas y centésimas',
+        eu: 'Hamartar oinarrizkoak: hamarrenak eta ehunenak',
+        ca: 'Decimals bàsics: dècimes i centèsimes',
+        gl: 'Decimais básicos: décimas e centésimas',
       },
       subtitulo: {
-        es: 'Relaciona décimas (0,1 = 10 céntimos) en la recta numérica.',
-        eu: 'Erlazionatu hamarrenak (0,1 = 10 zentimo) zuzen zenbakizkoan.',
-        ca: 'Relaciona dècimes (0,1 = 10 cèntims) a la recta numèrica.',
-        gl: 'Relaciona décimas (0,1 = 10 céntimos) na recta numérica.',
+        es: 'Suma décimas y ubica centésimas en la tabla C D U , d c.',
+        eu: 'Batu hamarrenak eta kokatu ehunenak E H B , h e taulan.',
+        ca: 'Suma dècimes i situa centèsimes a la taula C D U , d c.',
+        gl: 'Suma décimas e sitúa centésimas na táboa C D U , d c.',
       },
       pistaCpa: {
-        es: 'Cada unidad se divide en 10 saltos iguales (décimas). 10 décimas forman 1 unidad entera.',
-        eu: 'Unitate bakoitza 10 jauzi berdinetan banatzen da (hamarrenak). 10 hamarren = 1.',
-        ca: 'Cada unitat es divideix en 10 salts iguals (dècimes). 10 dècimes formen 1 unitat.',
-        gl: 'Cada unidade divídese en 10 saltos iguais (décimas). 10 décimas forman 1 unidade.',
-      },
-    },
-    {
-      id: 'g4_s8',
-      escalon: 8,
-      manipulativo: 'tabla_decimal',
-      topicIcon: 'blocks',
-      competenciaLomloe: 'CE.MAT.1 · Centésimas',
-      titulo: {
-        es: 'Centésimas en tabla C D U , d c',
-        eu: 'Ehunenak E H B , h e taulan',
-        ca: 'Centèsimes en taula C D U , d c',
-        gl: 'Centésimas en táboa C D U , d c',
-      },
-      subtitulo: {
-        es: 'Ubica y compara décimas y centésimas en la tabla posicional.',
-        eu: 'Kokatu eta alderatu hamarrenak eta ehunenak posizio-taulan.',
-        ca: 'Situa i compara dècimes i centèsimes a la taula posicional.',
-        gl: 'Sitúa e compara décimas e centésimas na táboa posicional.',
-      },
-      pistaCpa: {
-        es: 'La primera cifra tras la coma son décimas (d) y la segunda centésimas (c). Ej: 0,4 > 0,38.',
+        es: 'La primera cifra tras la coma son décimas (d) y la segunda centésimas (c). 10 décimas = 1 unidad.',
         eu: 'Komaren ondorengo lehen zifra hamarrenak dira (h) eta bigarrena ehunenak (e).',
-        ca: 'La primera xifra rere la coma són dècimes (d) i la segona centèsimes (c). Ex: 0,4 > 0,38.',
-        gl: 'A primeira cifra tras a coma son décimas (d) e a segunda centésimas (c). Ex: 0,4 > 0,38.',
+        ca: 'La primera xifra rere la coma són dècimes (d) i la segona centèsimes (c).',
+        gl: 'A primeira cifra tras a coma son décimas (d) e a segunda centésimas (c).',
       },
     },
   ],
@@ -875,56 +973,111 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
     {
       id: 'g5_s1',
       escalon: 1,
-      manipulativo: 'division_cdu',
-      topicIcon: 'sort',
-      competenciaLomloe: 'CE.MAT.2 · División 2 cifras',
+      spiralTag: 'repaso',
+      manipulativo: 'base_10',
+      topicIcon: 'blocks',
+      competenciaLomloe: 'CE.MAT.2 · Sumas 3 sumandos hasta CM',
       titulo: {
-        es: 'División por 2 cifras (estimación)',
-        eu: '2 zifrako zatiketa (estimazioa)',
-        ca: 'Divisió per 2 xifres (estimació)',
-        gl: 'División por 2 cifras (estimación)',
+        es: 'Sumas de 3 sumandos hasta CM',
+        eu: '3 batugaiko batuketak EHMraino',
+        ca: 'Sumes de 3 sumands fins a CM',
+        gl: 'Sumas de 3 sumandos ata CM',
       },
       subtitulo: {
-        es: 'Redondea el divisor a la decena para tantear el cociente exacto.',
-        eu: 'Biribildu zatitzailea hamarrekora zatidura estimatzeko.',
-        ca: 'Arrodoneix el divisor a la desena per tantejar el quocient exacte.',
-        gl: 'Arredonda o divisor á decena para tantear o cociente exacto.',
+        es: 'Repaso en espiral con tres grandes sumandos y llevadas acumuladas hasta Centenas de Millar.',
+        eu: 'Hiru batugai handiko batuketen errepasoa Ehuneko Milakoetaraino.',
+        ca: 'Repàs en espiral amb tres grans sumands fins a Centenes de Miler.',
+        gl: 'Repaso en espiral con tres grandes sumandos ata Centenas de Milleiro.',
       },
       pistaCpa: {
-        es: 'Tapa mentalmente la última cifra de dividendo y divisor para estimar cuántas veces cabe.',
-        eu: 'Estali buruz azken zifra zenbat aldiz sartzen den estimatzeko.',
-        ca: 'Tapa mentalment l’última xifra de dividend i divisor per estimar quantes vegades hi cap.',
-        gl: 'Tapa mentalmente a última cifra de dividendo e divisor para estimar cantas veces cabe.',
+        es: 'Alinea las unidades (U) a la derecha hasta CM y anota las llevadas (1 o 2) sobre cada columna.',
+        eu: 'Lerrokatu unitateak (B) eskuinean EHMraino eta apuntatu bururakoak zutabe bakoitzean.',
+        ca: 'Alinea les unitats (U) a la dreta fins a CM i anota les que en portes a cada columna.',
+        gl: 'Aliña as unidades (U) á dereita ata CM e anota as levadas en cada columna.',
       },
     },
     {
       id: 'g5_s2',
       escalon: 2,
-      manipulativo: 'division_cdu',
-      topicIcon: 'sort',
-      competenciaLomloe: 'CE.MAT.2 · Ceros en el cociente',
+      spiralTag: 'repaso',
+      manipulativo: 'modelo_area',
+      topicIcon: 'blocks',
+      competenciaLomloe: 'CE.MAT.2 · Multiplicación 2 cifras',
       titulo: {
-        es: 'División por 2 cifras con ceros en el cociente',
-        eu: '2 zifrako zatiketa zatiduran zeroekin',
-        ca: 'Divisió per 2 xifres amb zeros al quocient',
-        gl: 'División por 2 cifras con ceros no cociente',
+        es: 'Multiplicación por 2 cifras (repaso con ceros)',
+        eu: '2 zifrako biderketa (errepasoa zeroekin)',
+        ca: 'Multiplicació per 2 xifres (repàs amb zeros)',
+        gl: 'Multiplicación por 2 cifras (repaso con ceros)',
       },
       subtitulo: {
-        es: 'Coloca 0 en el cociente cuando el resto parcial es menor que el divisor.',
-        eu: 'Jarri 0 zatiduran hondar partziala zatitzailea baino txikiagoa denean.',
-        ca: 'Posa 0 al quocient quan el residu parcial és menor que el divisor.',
-        gl: 'Pon 0 no cociente cando o resto parcial é menor que o divisor.',
+        es: 'Consolida productos de 3 y 4 cifras por 2 cifras (incluidos factores acabados en 0 como 509 × 80).',
+        eu: 'Sendotu 3 eta 4 zifrako bider 2 zifrako biderketak zeroekin.',
+        ca: 'Consolida productes de 3 i 4 xifres per 2 xifres amb zeros intermedis o finals.',
+        gl: 'Consolida produtos de 3 e 4 cifras por 2 cifras con ceros.',
       },
       pistaCpa: {
-        es: 'Al bajar una cifra, si el número formado sigue siendo menor que el divisor: ¡cero al cociente!',
-        eu: 'Zifra jaistean zatitzailea baino txikiagoa bada: zero zatiduran!',
-        ca: 'En baixar una xifra, si el nombre continua sent menor que el divisor: zero al quocient!',
-        gl: 'Ao baixar unha cifra, se o número segue sendo menor que o divisor: cero ao cociente!',
+        es: 'No te saltes la fila del 0 ni olvides correr un lugar a la izquierda (·) al multiplicar por las decenas.',
+        eu: 'Ez saltatu 0aren errenkada eta ez ahaztu ezkerrera leku bat mugitzea (·).',
+        ca: 'No et saltis la fila del 0 ni oblidis desplaçar un lloc (·) en multiplicar per les desenes.',
+        gl: 'Non saltes a fila do 0 nin esquezas desprazar un lugar (·) ao multiplicar polas decenas.',
       },
     },
     {
       id: 'g5_s3',
       escalon: 3,
+      spiralTag: 'repaso',
+      manipulativo: 'division_cdu',
+      topicIcon: 'sort',
+      competenciaLomloe: 'CE.MAT.2 · División 1 y 2 cifras',
+      titulo: {
+        es: 'División por 1 y 2 cifras (estimación y ceros)',
+        eu: '1 eta 2 zifrako zatiketa (estimazioa eta zeroak)',
+        ca: 'Divisió per 1 i 2 xifres (estimació i zeros)',
+        gl: 'División por 1 e 2 cifras (estimación e ceros)',
+      },
+      subtitulo: {
+        es: 'Repaso de 1 cifra y consolidación de 2 cifras incluyendo ceros intermedios en el cociente.',
+        eu: '1 zifrako errepasoa eta 2 zifrako sendotzea zatiduran zeroekin.',
+        ca: 'Repàs d’1 xifra i consolidació de 2 xifres amb zeros al quocient.',
+        gl: 'Repaso de 1 cifra e consolidación de 2 cifras con ceros no cociente.',
+      },
+      pistaCpa: {
+        es: 'Al bajar una cifra, si el número formado es menor que el divisor, escribe 0 en el cociente y baja la siguiente.',
+        eu: 'Zifra jaistean zatitzailea baino txikiagoa bada: jarri 0 zatiduran!',
+        ca: 'En baixar una xifra, si el nombre continua sent menor que el divisor: zero al quocient!',
+        gl: 'Ao baixar unha cifra, se o número segue sendo menor que o divisor: cero ao cociente!',
+      },
+    },
+    {
+      id: 'g5_s4',
+      escalon: 4,
+      spiralTag: 'nuevo',
+      manipulativo: 'modelo_area',
+      topicIcon: 'geometry',
+      competenciaLomloe: 'CE.MAT.2 · Multiplicación 3 cifras hasta CM',
+      titulo: {
+        es: 'Multiplicación por 3 cifras (hasta CM)',
+        eu: '3 zifrako biderketa (EHM arte)',
+        ca: 'Multiplicació per 3 xifres (fins a CM)',
+        gl: 'Multiplicación por 3 cifras (ata CM)',
+      },
+      subtitulo: {
+        es: 'Multiplica con 3 filas parciales y ceros intermedios (ej. 342 × 125, 405 × 208) usando · y ··.',
+        eu: 'Biderkatu 3 lerro partzialekin eta tarteko zeroekin (adib. 342 × 125, 405 × 208) · eta ·· erabiliz.',
+        ca: 'Multiplica amb 3 files parcials i zeros intermedis (ex. 342 × 125, 405 × 208) usant · i ··.',
+        gl: 'Multiplica con 3 filas parciais e ceros intermedios (ex. 342 × 125, 405 × 208) usando · e ··.',
+      },
+      pistaCpa: {
+        es: 'Fila 1: unidades. Fila 2: decenas desplazadas 1 lugar (·). Fila 3: centenas desplazadas 2 lugares (··).',
+        eu: '1. lerroa: unitateak. 2. lerroa: hamarrekoak (·). 3. lerroa: ehunekoak bi leku mugituta (··).',
+        ca: 'Fila 1: unitats. Fila 2: desenes (·). Fila 3: centenes desplaçades 2 llocs (··).',
+        gl: 'Fila 1: unidades. Fila 2: decenas (·). Fila 3: centenas desprazadas 2 lugares (··).',
+      },
+    },
+    {
+      id: 'g5_s5',
+      escalon: 5,
+      spiralTag: 'nuevo',
       manipulativo: 'tabla_decimal',
       topicIcon: 'blocks',
       competenciaLomloe: 'CE.MAT.2 · Adición decimal',
@@ -948,8 +1101,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g5_s4',
-      escalon: 4,
+      id: 'g5_s6',
+      escalon: 6,
+      spiralTag: 'nuevo',
       manipulativo: 'tabla_decimal',
       topicIcon: 'lightning',
       competenciaLomloe: 'CE.MAT.2 · Producto decimal',
@@ -973,8 +1127,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g5_s5',
-      escalon: 5,
+      id: 'g5_s7',
+      escalon: 7,
+      spiralTag: 'nuevo',
       manipulativo: 'tiras_fracciones',
       topicIcon: 'fraction',
       competenciaLomloe: 'CE.MAT.1 · Equivalencia',
@@ -998,8 +1153,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g5_s6',
-      escalon: 6,
+      id: 'g5_s8',
+      escalon: 8,
+      spiralTag: 'nuevo',
       manipulativo: 'tiras_fracciones',
       topicIcon: 'fraction',
       competenciaLomloe: 'CE.MAT.2 · Fracciones homogéneas',
@@ -1023,8 +1179,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g5_s7',
-      escalon: 7,
+      id: 'g5_s9',
+      escalon: 9,
+      spiralTag: 'nuevo',
       manipulativo: 'tiras_fracciones',
       topicIcon: 'fraction',
       competenciaLomloe: 'CE.MAT.2 · Fracciones heterogéneas',
@@ -1048,28 +1205,29 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g5_s8',
-      escalon: 8,
+      id: 'g5_s10',
+      escalon: 10,
+      spiralTag: 'nuevo',
       manipulativo: 'jerarquia',
       topicIcon: 'sort',
-      competenciaLomloe: 'CE.MAT.3 · Jerarquía',
+      competenciaLomloe: 'CE.MAT.3 · Operaciones combinadas I',
       titulo: {
-        es: 'Jerarquía de operaciones con paréntesis',
-        eu: 'Eragiketen hierarkia parentesiekin',
-        ca: 'Jerarquia d’operacions amb parèntesis',
-        gl: 'Xerarquía de operacións con parénteses',
+        es: 'Operaciones combinadas I (jerarquía básica)',
+        eu: 'Eragiketa konbinatuak I (oinarrizko hierarkia)',
+        ca: 'Operacions combinades I (jerarquia bàsica)',
+        gl: 'Operacións combinadas I (xerarquía básica)',
       },
       subtitulo: {
-        es: 'Resuelve siguiendo el orden: 1.º Paréntesis, 2.º × y ÷, 3.º + y −.',
-        eu: 'Ebatzi ordena jarraituz: 1. Parentesiak, 2. × eta ÷, 3. + eta −.',
-        ca: 'Resol seguint l’ordre: 1r Parèntesis, 2n × i ÷, 3r + i −.',
-        gl: 'Resolve seguindo a orde: 1.º Parénteses, 2.º × e ÷, 3.º + e −.',
+        es: 'Aplica +, −, ×, ÷ sin paréntesis y con paréntesis sencillos paso a paso.',
+        eu: 'Aplikatu +, −, ×, ÷ parentesirik gabe eta parentesi sinpleekin urratsez urrats.',
+        ca: 'Aplica +, −, ×, ÷ sense parèntesis i amb parèntesis senzills pas a pas.',
+        gl: 'Aplica +, −, ×, ÷ sen parénteses e con parénteses sinxelos paso a paso.',
       },
       pistaCpa: {
-        es: 'Resuelve paso a paso: primero lo de dentro del paréntesis, luego ×/÷ de izq. a der., y al final +/−.',
-        eu: 'Ebatzi urratsez urrats: lehenik parentesia, gero ×/÷ eta amaieran +/−.',
-        ca: 'Resol pas a pas: primer el parèntesi, després ×/÷ d’esq. a dreta, i al final +/−.',
-        gl: 'Resolve paso a paso: primeiro a paréntese, despois ×/÷ de esq. a der., e ao final +/−.',
+        es: 'Orden sagrado: 1.º Paréntesis → 2.º × y ÷ → 3.º + y −. Puedes resolver línea a línea o escribir el resultado final.',
+        eu: 'Ordena: 1. Parentesiak → 2. × eta ÷ → 3. + eta −. Lerroz lerro edo zuzenean ebatzi dezakezu.',
+        ca: 'Ordre: 1r Parèntesis → 2n × i ÷ → 3r + i −. Pots resoldre línia a línia o el resultat final.',
+        gl: 'Orde: 1.º Parénteses → 2.º × e ÷ → 3.º + e −. Podes resolver liña a liña ou o resultado final.',
       },
     },
   ],
@@ -1077,6 +1235,59 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
     {
       id: 'g6_s1',
       escalon: 1,
+      spiralTag: 'repaso',
+      manipulativo: 'modelo_area',
+      topicIcon: 'blocks',
+      competenciaLomloe: 'CE.MAT.2 · Repaso multiplicación 2–3 cifras',
+      titulo: {
+        es: 'Multiplicación por 2 y 3 cifras (hasta CM)',
+        eu: '2 eta 3 zifrako biderketa (EHM arte)',
+        ca: 'Multiplicació per 2 i 3 xifres (fins a CM)',
+        gl: 'Multiplicación por 2 e 3 cifras (ata CM)',
+      },
+      subtitulo: {
+        es: 'Repaso en espiral de productos completos hasta Centenas de Millar con ceros intermedios.',
+        eu: 'Ehuneko Milakoetarainoko biderketen errepasoa tarteko zeroekin.',
+        ca: 'Repàs en espiral de productes fins a CM amb zeros intermedis.',
+        gl: 'Repaso en espiral de produtos ata CM con ceros intermedios.',
+      },
+      pistaCpa: {
+        es: 'Recuerda desplazar 1 lugar (·) en la 2.ª fila y 2 lugares (··) en la 3.ª antes de sumar todas las filas.',
+        eu: 'Gogoratu 2. lerroan (·) eta 3.ean (··) mugitzea azken batuketa egin aurretik.',
+        ca: 'Recorda desplaçar (·) a la 2a fila i (··) a la 3a abans de sumar les files.',
+        gl: 'Lembra desprazar (·) na 2.ª fila e (··) na 3.ª antes de sumar as filas.',
+      },
+    },
+    {
+      id: 'g6_s2',
+      escalon: 2,
+      spiralTag: 'repaso',
+      manipulativo: 'division_cdu',
+      topicIcon: 'sort',
+      competenciaLomloe: 'CE.MAT.2 · Repaso división 2 cifras',
+      titulo: {
+        es: 'División por 2 cifras (consolidación)',
+        eu: '2 zifrako zatiketa (sendotzea)',
+        ca: 'Divisió per 2 xifres (consolidació)',
+        gl: 'División por 2 cifras (consolidación)',
+      },
+      subtitulo: {
+        es: 'Repaso rápido de divisores de 2 cifras con resto y ceros intermedios en el cociente.',
+        eu: '2 zifrako zatitzaileen errepaso azkarra hondarrarekin eta zatiduran zeroekin.',
+        ca: 'Repàs ràpid de divisors de 2 xifres amb residu i zeros al quocient.',
+        gl: 'Repaso rápido de divisores de 2 cifras con resto e ceros no cociente.',
+      },
+      pistaCpa: {
+        es: 'Estima con la decena del divisor y coloca 0 en el cociente cuando el resto parcial no llegue al divisor.',
+        eu: 'Estimatu hamarrekoarekin eta jarri 0 zatiduran zenbaki berria zatitzailea baino txikiagoa denean.',
+        ca: 'Estima amb la desena i posa 0 al quocient si el nombre parcial és menor que el divisor.',
+        gl: 'Estima coa decena e pon 0 no cociente se o número parcial é menor ca o divisor.',
+      },
+    },
+    {
+      id: 'g6_s3',
+      escalon: 3,
+      spiralTag: 'nuevo',
       manipulativo: 'tabla_decimal',
       topicIcon: 'number_line',
       competenciaLomloe: 'CE.MAT.2 · División decimal ÷ natural',
@@ -1100,8 +1311,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g6_s2',
-      escalon: 2,
+      id: 'g6_s4',
+      escalon: 4,
+      spiralTag: 'nuevo',
       manipulativo: 'tabla_decimal',
       topicIcon: 'lightning',
       competenciaLomloe: 'CE.MAT.2 · División entre decimales',
@@ -1125,8 +1337,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g6_s3',
-      escalon: 3,
+      id: 'g6_s5',
+      escalon: 5,
+      spiralTag: 'nuevo',
       manipulativo: 'cuadricula_10x10',
       topicIcon: 'fraction',
       competenciaLomloe: 'CE.MAT.2 · Producto de fracciones',
@@ -1137,10 +1350,10 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
         gl: 'Multiplicación de fraccións (Modelo de Área)',
       },
       subtitulo: {
-        es: 'Visualiza el cruce vertical y horizontal de dos fracciones sobre la unidad.',
-        eu: 'Ikusi bi zatikien gurutzaketa bertikal eta horizontala unitatean.',
-        ca: 'Visualitza l’encreuament vertical i horitzontal de dues fraccions sobre la unitat.',
-        gl: 'Visualiza o cruzamento vertical e horizontal de dúas fraccións sobre a unidade.',
+        es: 'Visualiza el cruce de dos fracciones y simplifica el resultado directo.',
+        eu: 'Ikusi bi zatikien gurutzaketa eta sinplifikatu emaitza zuzena.',
+        ca: 'Visualitza l’encreuament de dues fraccions i simplifica el resultat directe.',
+        gl: 'Visualiza o cruzamento de dúas fraccións e simplifica o resultado directo.',
       },
       pistaCpa: {
         es: 'La zona donde coinciden ambos colores es el numerador (a×c) y el total de casillas el denominador (b×d).',
@@ -1150,8 +1363,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g6_s4',
-      escalon: 4,
+      id: 'g6_s6',
+      escalon: 6,
+      spiralTag: 'nuevo',
       manipulativo: 'tiras_fracciones',
       topicIcon: 'fraction',
       competenciaLomloe: 'CE.MAT.2 · División de fracciones',
@@ -1175,8 +1389,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g6_s5',
-      escalon: 5,
+      id: 'g6_s7',
+      escalon: 7,
+      spiralTag: 'nuevo',
       manipulativo: 'cuadricula_10x10',
       topicIcon: 'grid_100',
       competenciaLomloe: 'CE.MAT.1 · Equivalencia F-D-%',
@@ -1200,8 +1415,9 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g6_s6',
-      escalon: 6,
+      id: 'g6_s8',
+      escalon: 8,
+      spiralTag: 'nuevo',
       manipulativo: 'cuadricula_10x10',
       topicIcon: 'grid_100',
       competenciaLomloe: 'CE.MAT.2 · Porcentajes',
@@ -1225,53 +1441,55 @@ const RAW_GIMNASIO_CATALOG: Record<CursoPrimaria, Omit<GimnasioStepMeta, 'curso'
       },
     },
     {
-      id: 'g6_s7',
-      escalon: 7,
+      id: 'g6_s9',
+      escalon: 9,
+      spiralTag: 'nuevo',
       manipulativo: 'cuadricula_10x10',
       topicIcon: 'geometry',
-      competenciaLomloe: 'CE.MAT.1 · Potencias',
+      competenciaLomloe: 'CE.MAT.1 · Potencias y raíces',
       titulo: {
-        es: 'Potencias y cuadrados perfectos (cuadrículas)',
-        eu: 'Berreketak eta karratu perfektuak (laukiak)',
-        ca: 'Potències i quadrats perfectes (quadrícules)',
-        gl: 'Potencias e cadrados perfectos (cuadrículas)',
+        es: 'Potencias y raíces cuadradas exactas',
+        eu: 'Berreketak eta erro koadro zehatzak',
+        ca: 'Potències i arrels quadrades exactes',
+        gl: 'Potencias e raíces cadradas exactas',
       },
       subtitulo: {
-        es: 'Construye cuadrados n×n y potencias de base y exponente.',
-        eu: 'Eraiki n×n karratuak eta oinarri eta berretzailedun berreketak.',
-        ca: 'Construeix quadrats n×n i potències de base i exponent.',
-        gl: 'Constrúe cadrados n×n e potencias de base e expoñente.',
+        es: 'Construye cuadrados n×n, potencias y halla el lado con raíces exactas √N.',
+        eu: 'Eraiki n×n karratuak, berreketak eta aurkitu aldea √N erroarekin.',
+        ca: 'Construeix quadrats n×n, potències i troba el costat amb arrels exactes √N.',
+        gl: 'Constrúe cadrados n×n, potencias e atopa o lado con raíces exactas √N.',
       },
       pistaCpa: {
-        es: 'Un número al cuadrado (n²) forma un cuadrado de lado n con n×n cuadraditos. ¡No es n×2!',
-        eu: 'Zenbaki bat karratura (n²) n aldeko karratu bat da, n×n laukitxorekin. Ez da n×2!',
-        ca: 'Un nombre al quadrat (n²) forma un quadrat de costat n amb n×n quadrets. No és n×2!',
-        gl: 'Un número ao cadrado (n²) forma un cadrado de lado n con n×n cadriños. Non é n×2!',
+        es: 'Un número al cuadrado (n²) equivale a n×n; la raíz cuadrada √N busca el lado cuyo cuadrado da N.',
+        eu: 'Zenbaki bat karratura (n²) n×n da; √N erroak karratuan N ematen duen aldea bilatzen du.',
+        ca: 'Un nombre al quadrat (n²) equival a n×n; l’arrel √N cerca el costat el quadrat del qual dona N.',
+        gl: 'Un número ao cadrado (n²) equivale a n×n; a raíz √N busca o lado cuxo cadrado dá N.',
       },
     },
     {
-      id: 'g6_s8',
-      escalon: 8,
-      manipulativo: 'cuadricula_10x10',
-      topicIcon: 'geometry',
-      competenciaLomloe: 'CE.MAT.2 · Raíz cuadrada',
+      id: 'g6_s10',
+      escalon: 10,
+      spiralTag: 'nuevo',
+      manipulativo: 'jerarquia',
+      topicIcon: 'sort',
+      competenciaLomloe: 'CE.MAT.3 · Operaciones combinadas II',
       titulo: {
-        es: 'Raíces cuadradas exactas (lado del cuadrado)',
-        eu: 'Erro koadro zehatzak (karratuaren aldea)',
-        ca: 'Arrels quadrades exactes (costat del quadrat)',
-        gl: 'Raíces cadradas exactas (lado do cadrado)',
+        es: 'Operaciones combinadas II (paréntesis y jerarquía)',
+        eu: 'Eragiketa konbinatuak II (parentesiak eta hierarkia)',
+        ca: 'Operacions combinades II (parèntesis i jerarquia)',
+        gl: 'Operacións combinadas II (parénteses e xerarquía)',
       },
       subtitulo: {
-        es: 'Encuentra la longitud del lado que genera una cuadrícula de área exacta.',
-        eu: 'Aurkitu azalera zehatzeko karratua osatzen duen aldearen luzera.',
-        ca: 'Troba la longitud del costat que genera una quadrícula d’àrea exacta.',
-        gl: 'Atopa a lonxitude do lado que xera unha cuadrícula de área exacta.',
+        es: 'Domina expresiones con varios paréntesis y jerarquía completa (1.º Paréntesis → 2.º ×/÷ → 3.º +/−).',
+        eu: 'Menderatu hainbat parentesidun adierazpenak eta hierarkia osoa.',
+        ca: 'Domina expressions amb diversos parèntesis i jerarquia completa.',
+        gl: 'Domina expresións con varios parénteses e xerarquía completa.',
       },
       pistaCpa: {
-        es: 'La raíz cuadrada √N pregunta: si tengo N baldosas en un cuadrado perfecto, ¿cuánto mide su lado?',
-        eu: '√N erro koadroak hau galdetzen du: N lauza baditut karratu batean, zenbat neurtzen du aldeak?',
-        ca: 'L’arrel quadrada √N pregunta: si tinc N rajoles en un quadrat perfecte, quant mesura el costat?',
-        gl: 'A raíz cadrada √N pregunta: se teño N baldosas nun cadrado perfecto, canto mide o seu lado?',
+        es: 'Reduce primero todos los paréntesis, después resuelve × y ÷ de izquierda a derecha y por último + y −.',
+        eu: 'Ebatzi lehenik parentesi guztiak, gero × eta ÷ ezkerretik eskuinera eta azkenik + eta −.',
+        ca: 'Redueix primer tots els parèntesis, després × i ÷ d’esquerra a dreta i finalment + i −.',
+        gl: 'Reduce primeiro todos os parénteses, despois × e ÷ de esquerda a dereita e por último + e −.',
       },
     },
   ],
@@ -1282,6 +1500,7 @@ export interface LocalizedGimnasioStep {
   curso: CursoPrimaria;
   escalon: number;
   ciclo: 1 | 2 | 3;
+  spiralTag?: GimnasioSpiralTag;
   manipulativo: GimnasioManipulativeKind;
   topicIcon: MissionTopicKind;
   competenciaLomloe: string;
@@ -1291,6 +1510,12 @@ export interface LocalizedGimnasioStep {
   isCustomMission?: boolean;
   customParams?: GimnasioCustomMissionParams;
   sourceProposalId?: string;
+  workModel?: AttachedWorkModel | null;
+}
+
+export function getGimnasioBaseStepCount(curso: CursoPrimaria): number {
+  const list = RAW_GIMNASIO_CATALOG[curso] || RAW_GIMNASIO_CATALOG['2º Primaria'];
+  return list.length;
 }
 
 export function resolveCicloForCurso(curso: CursoPrimaria): 1 | 2 | 3 {
@@ -1356,6 +1581,7 @@ export function getGimnasioSteps(
     curso,
     escalon: item.escalon,
     ciclo,
+    spiralTag: item.spiralTag,
     manipulativo: item.manipulativo,
     topicIcon: item.topicIcon,
     competenciaLomloe: item.competenciaLomloe,
@@ -1394,3 +1620,321 @@ export function getGimnasioStep(
   const target = Math.max(1, Math.round(escalon || 1));
   return steps.find((s) => s.escalon === target) || steps[0];
 }
+
+/* ============================================================================
+ * MAPA DE PRERREQUISITOS (REFUERZO ADAPTATIVO SIN ETIQUETAR CURSO INFERIOR)
+ * ========================================================================== */
+export type GimnasioPrerequisiteKey =
+  | 'operaciones_combinadas_6'
+  | 'operaciones_combinadas_5'
+  | 'mult_3_cifras'
+  | 'mult_2_cifras'
+  | 'mult_1_cifra'
+  | 'suma_3_sumandos'
+  | 'div_2_cifras'
+  | 'div_1_cifra'
+  | 'restas_llevadas'
+  | 'fracciones_heterogeneas'
+  | 'fracciones_equivalentes'
+  | 'mcm_basico'
+  | 'producto_fracciones_simp';
+
+export const PREREQUISITE_MAP: Record<GimnasioPrerequisiteKey, GimnasioPrerequisiteKey[]> = {
+  operaciones_combinadas_6: ['operaciones_combinadas_5'],
+  operaciones_combinadas_5: ['mult_2_cifras', 'div_1_cifra'],
+  mult_3_cifras: ['mult_2_cifras'],
+  mult_2_cifras: ['mult_1_cifra'],
+  mult_1_cifra: ['suma_3_sumandos'],
+  suma_3_sumandos: [],
+  div_2_cifras: ['div_1_cifra'],
+  div_1_cifra: ['restas_llevadas'],
+  restas_llevadas: [],
+  fracciones_heterogeneas: ['fracciones_equivalentes'],
+  fracciones_equivalentes: ['mcm_basico'],
+  mcm_basico: [],
+  producto_fracciones_simp: ['mult_1_cifra'],
+};
+
+/** Alias exportado con el nombre literal pedido en el diseño del Gimnasio */
+export const prerequisiteMap = PREREQUISITE_MAP;
+
+export interface GimnasioPrerequisiteMeta {
+  key: GimnasioPrerequisiteKey;
+  label: LocalizedText;
+  generatorCurso: CursoPrimaria;
+  generatorEscalon: number;
+  manipulativo: GimnasioManipulativeKind;
+  /** Fallos consecutivos antes de ofrecer el calentamiento (2 estándar, 3 niveles altos) */
+  errorThreshold: number;
+}
+
+export const PREREQUISITE_META: Record<GimnasioPrerequisiteKey, GimnasioPrerequisiteMeta> = {
+  operaciones_combinadas_6: {
+    key: 'operaciones_combinadas_6',
+    label: {
+      es: 'Operaciones combinadas (jerarquía completa)',
+      eu: 'Eragiketa konbinatuak (hierarkia osoa)',
+      ca: 'Operacions combinades (jerarquia completa)',
+      gl: 'Operacións combinadas (xerarquía completa)',
+    },
+    generatorCurso: '6º Primaria',
+    generatorEscalon: 10,
+    manipulativo: 'jerarquia',
+    errorThreshold: 3,
+  },
+  operaciones_combinadas_5: {
+    key: 'operaciones_combinadas_5',
+    label: {
+      es: 'Jerarquía básica de operaciones',
+      eu: 'Eragiketen oinarrizko hierarkia',
+      ca: 'Jerarquia bàsica d’operacions',
+      gl: 'Xerarquía básica de operacións',
+    },
+    generatorCurso: '5º Primaria',
+    generatorEscalon: 10,
+    manipulativo: 'jerarquia',
+    errorThreshold: 3,
+  },
+  mult_3_cifras: {
+    key: 'mult_3_cifras',
+    label: {
+      es: 'Multiplicación por 3 cifras',
+      eu: '3 zifrako biderketa',
+      ca: 'Multiplicació per 3 xifres',
+      gl: 'Multiplicación por 3 cifras',
+    },
+    generatorCurso: '5º Primaria',
+    generatorEscalon: 4,
+    manipulativo: 'modelo_area',
+    errorThreshold: 3,
+  },
+  mult_2_cifras: {
+    key: 'mult_2_cifras',
+    label: {
+      es: 'Multiplicación por 2 cifras',
+      eu: '2 zifrako biderketa',
+      ca: 'Multiplicació per 2 xifres',
+      gl: 'Multiplicación por 2 cifras',
+    },
+    generatorCurso: '4º Primaria',
+    generatorEscalon: 5,
+    manipulativo: 'modelo_area',
+    errorThreshold: 2,
+  },
+  mult_1_cifra: {
+    key: 'mult_1_cifra',
+    label: {
+      es: 'Multiplicación por 1 cifra',
+      eu: '1 zifrako biderketa',
+      ca: 'Multiplicació per 1 xifra',
+      gl: 'Multiplicación por 1 cifra',
+    },
+    generatorCurso: '3º Primaria',
+    generatorEscalon: 7,
+    manipulativo: 'modelo_area',
+    errorThreshold: 2,
+  },
+  suma_3_sumandos: {
+    key: 'suma_3_sumandos',
+    label: {
+      es: 'Sumas con llevadas (3 sumandos)',
+      eu: 'Bururako batuketak (3 batugai)',
+      ca: 'Sumes portant-ne (3 sumands)',
+      gl: 'Sumas con levadas (3 sumandos)',
+    },
+    generatorCurso: '3º Primaria',
+    generatorEscalon: 2,
+    manipulativo: 'base_10',
+    errorThreshold: 2,
+  },
+  div_2_cifras: {
+    key: 'div_2_cifras',
+    label: {
+      es: 'División por 2 cifras',
+      eu: '2 zifrako zatiketa',
+      ca: 'Divisió per 2 xifres',
+      gl: 'División por 2 cifras',
+    },
+    generatorCurso: '5º Primaria',
+    generatorEscalon: 3,
+    manipulativo: 'division_cdu',
+    errorThreshold: 3,
+  },
+  div_1_cifra: {
+    key: 'div_1_cifra',
+    label: {
+      es: 'División por 1 cifra',
+      eu: '1 zifrako zatiketa',
+      ca: 'Divisió per 1 xifra',
+      gl: 'División por 1 cifra',
+    },
+    generatorCurso: '3º Primaria',
+    generatorEscalon: 9,
+    manipulativo: 'division_cdu',
+    errorThreshold: 2,
+  },
+  restas_llevadas: {
+    key: 'restas_llevadas',
+    label: {
+      es: 'Restas con llevadas',
+      eu: 'Bururako kenketak',
+      ca: 'Restes portant-ne',
+      gl: 'Restas con levadas',
+    },
+    generatorCurso: '3º Primaria',
+    generatorEscalon: 1,
+    manipulativo: 'base_10',
+    errorThreshold: 2,
+  },
+  fracciones_heterogeneas: {
+    key: 'fracciones_heterogeneas',
+    label: {
+      es: 'Fracciones con distinto denominador',
+      eu: 'Izendatzaile desberdineko zatikiak',
+      ca: 'Fraccions amb diferent denominador',
+      gl: 'Fraccións con distinto denominador',
+    },
+    generatorCurso: '5º Primaria',
+    generatorEscalon: 9,
+    manipulativo: 'tiras_fracciones',
+    errorThreshold: 3,
+  },
+  fracciones_equivalentes: {
+    key: 'fracciones_equivalentes',
+    label: {
+      es: 'Fracciones equivalentes',
+      eu: 'Zatiki baliokideak',
+      ca: 'Fraccions equivalents',
+      gl: 'Fraccións equivalentes',
+    },
+    generatorCurso: '5º Primaria',
+    generatorEscalon: 7,
+    manipulativo: 'tiras_fracciones',
+    errorThreshold: 2,
+  },
+  mcm_basico: {
+    key: 'mcm_basico',
+    label: {
+      es: 'Mínimo común múltiplo básico',
+      eu: 'Oinarrizko multiplo komun txikiena',
+      ca: 'Mínim comú múltiple bàsic',
+      gl: 'Mínimo común múltiplo básico',
+    },
+    generatorCurso: '5º Primaria',
+    generatorEscalon: 7,
+    manipulativo: 'tiras_fracciones',
+    errorThreshold: 2,
+  },
+  producto_fracciones_simp: {
+    key: 'producto_fracciones_simp',
+    label: {
+      es: 'Producto y simplificación de fracciones',
+      eu: 'Zatikien biderketa eta sinplifikazioa',
+      ca: 'Producte i simplificació de fraccions',
+      gl: 'Produto e simplificación de fraccións',
+    },
+    generatorCurso: '6º Primaria',
+    generatorEscalon: 5,
+    manipulativo: 'cuadricula_10x10',
+    errorThreshold: 3,
+  },
+};
+
+export function resolvePrerequisiteKeyForStep(
+  stepId?: string | null,
+  customParams?: GimnasioCustomMissionParams
+): GimnasioPrerequisiteKey | null {
+  if (customParams) {
+    if (customParams.operation === 'resta') return 'restas_llevadas';
+    if (customParams.operation === 'division') {
+      const maxDiv = customParams.divisorRange?.[1] ?? 9;
+      return maxDiv >= 10 ? 'div_2_cifras' : 'div_1_cifra';
+    }
+    if (customParams.operation === 'multiplicacion') {
+      const maxB = customParams.divisorRange?.[1] ?? 9;
+      if (maxB >= 100) return 'mult_3_cifras';
+      if (maxB >= 10) return 'mult_2_cifras';
+      return 'mult_1_cifra';
+    }
+    if (customParams.operation === 'suma') return 'suma_3_sumandos';
+  }
+  switch (stepId) {
+    case 'g6_s10':
+      return 'operaciones_combinadas_6';
+    case 'g5_s10':
+      return 'operaciones_combinadas_5';
+    case 'g5_s4':
+    case 'g6_s1':
+      return 'mult_3_cifras';
+    case 'g3_s8':
+    case 'g4_s5':
+    case 'g5_s2':
+      return 'mult_2_cifras';
+    case 'g3_s6':
+    case 'g3_s7':
+    case 'g4_s4':
+      return 'mult_1_cifra';
+    case 'g3_s2':
+    case 'g4_s1':
+    case 'g5_s1':
+      return 'suma_3_sumandos';
+    case 'g4_s6':
+    case 'g5_s3':
+    case 'g6_s2':
+      return 'div_2_cifras';
+    case 'g3_s9':
+    case 'g4_s3':
+      return 'div_1_cifra';
+    case 'g3_s1':
+    case 'g4_s2':
+      return 'restas_llevadas';
+    case 'g5_s9':
+      return 'fracciones_heterogeneas';
+    case 'g5_s7':
+      return 'fracciones_equivalentes';
+    case 'g6_s5':
+      return 'producto_fracciones_simp';
+    default:
+      return null;
+  }
+}
+
+export function getImmediatePrerequisite(
+  conceptKey: GimnasioPrerequisiteKey | null,
+  locale: SupportedLocale = getActiveLocale(),
+  hintExpression?: string
+): {
+  key: GimnasioPrerequisiteKey;
+  label: string;
+  threshold: number;
+  generatorCurso: CursoPrimaria;
+  generatorEscalon: number;
+  manipulativo: GimnasioManipulativeKind;
+} | null {
+  if (!conceptKey) return null;
+  const candidates = PREREQUISITE_MAP[conceptKey] || [];
+  if (candidates.length === 0) return null;
+
+  let chosenKey = candidates[0];
+  if (candidates.length > 1 && hintExpression) {
+    const hasDiv = hintExpression.includes('÷');
+    const hasMult = hintExpression.includes('×');
+    if (hasDiv && !hasMult && candidates.includes('div_1_cifra')) {
+      chosenKey = 'div_1_cifra';
+    } else if (hasMult && candidates.includes('mult_2_cifras')) {
+      chosenKey = 'mult_2_cifras';
+    }
+  }
+
+  const conceptMeta = PREREQUISITE_META[conceptKey];
+  const targetMeta = PREREQUISITE_META[chosenKey];
+  return {
+    key: chosenKey,
+    label: targetMeta.label[locale] || targetMeta.label.es,
+    threshold: conceptMeta?.errorThreshold ?? 2,
+    generatorCurso: targetMeta.generatorCurso,
+    generatorEscalon: targetMeta.generatorEscalon,
+    manipulativo: targetMeta.manipulativo,
+  };
+}
+

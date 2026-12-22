@@ -402,7 +402,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   const [cursoForm, setCursoForm] = useState(cursoActual);
   const [aulaIdForm, setAulaIdForm] = useState('');
   const [colegioIdForm, setColegioIdForm] = useState(currentUser.colegioId || 'col_1');
-  const [createUserRole, setCreateUserRole] = useState<'profesor' | 'translator'>('profesor');
+  const [createUserRole, setCreateUserRole] = useState<RolUsuario>('profesor');
   const [createAssignedLanguages, setCreateAssignedLanguages] = useState<SupportedLang[]>(['ca', 'eu', 'gl']);
   const [createStudentError, setCreateStudentError] = useState<string | null>(null);
   const [createTeacherError, setCreateTeacherError] = useState<string | null>(null);
@@ -1205,6 +1205,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       return;
     }
     const targetRol: RolUsuario = isSuperAdminRole ? createUserRole : 'profesor';
+    const isTargetSuperAdmin = targetRol === 'superadmin' || targetRol === 'super_admin';
     if (targetRol === 'translator' && createAssignedLanguages.length === 0) {
       setCreateTeacherError('Debes asignar al menos un idioma al traductor (ES, CA, EU o GL).');
       return;
@@ -1220,6 +1221,10 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       };
       if (targetRol === 'translator') {
         payload.assignedLanguages = createAssignedLanguages;
+      } else if (isTargetSuperAdmin) {
+        if (colegioIdForm) {
+          payload.colegioId = colegioIdForm;
+        }
       } else {
         payload.colegioId = colegioIdForm || currentUser.colegioId || colegiosDisponibles[0]?.id;
       }
@@ -1246,12 +1251,17 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       setMostrarModalNuevoProfesor(false);
       await cargarDatos();
       onUsersUpdated?.({ type: 'created', user: data?.user });
-      showStudentBanner(
-        'success',
+      const createdBannerText =
         targetRol === 'translator'
           ? `Traductor "${createdName}" dado de alta correctamente.`
-          : `Docente "${createdName}" dado de alta correctamente.`
-      );
+          : isTargetSuperAdmin
+          ? `SuperAdmin "${createdName}" dado de alta correctamente.`
+          : targetRol === 'coordinador_etapa'
+          ? `Coordinador "${createdName}" dado de alta correctamente.`
+          : targetRol === 'responsable_institucion'
+          ? `Responsable "${createdName}" dado de alta correctamente.`
+          : `Docente "${createdName}" dado de alta correctamente.`;
+      showStudentBanner('success', createdBannerText);
     } catch (e: any) {
       setCreateTeacherError(e?.message || 'Error de conexión al crear el usuario.');
     } finally {
@@ -1273,11 +1283,15 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
         ? (teacher.assignedLanguages as SupportedLang[])
         : ['ca', 'eu', 'gl']
     );
+    const isTeacherSuperOrTranslator =
+      teacher.rol === 'superadmin' ||
+      teacher.rol === 'super_admin' ||
+      teacher.rol === 'translator';
     setEditTeacherColegioId(
       teacher.colegioId ||
-        currentUser.colegioId ||
-        colegiosDisponibles[0]?.id ||
-        ''
+        (isTeacherSuperOrTranslator
+          ? ''
+          : currentUser.colegioId || colegiosDisponibles[0]?.id || '')
     );
     setEditTeacherAulaPredeterminadaId(
       teacher.aulaPredeterminadaId ||
@@ -1303,6 +1317,12 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       setEditTeacherError('El email institucional es obligatorio.');
       return;
     }
+    const isEditingSelf = editingTeacher.id === currentUser.id;
+    const isTargetSuper = editTeacherRol === 'superadmin' || editTeacherRol === 'super_admin';
+    if (isEditingSelf && (!isTargetSuper || !editTeacherActivo)) {
+      setEditTeacherError('Por seguridad, no puedes quitarte el rol de SuperAdmin ni desactivar tu propia cuenta.');
+      return;
+    }
     if (isSuperAdminRole && editTeacherRol === 'translator' && editTeacherAssignedLanguages.length === 0) {
       setEditTeacherError('Debes asignar al menos un idioma al traductor (ES, CA, EU o GL).');
       return;
@@ -1314,15 +1334,21 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
         nombre: editTeacherNombre.trim(),
         apellidos: editTeacherApellidos.trim(),
         email: editTeacherEmail.trim(),
-        activo: editTeacherActivo,
+        activo: isEditingSelf ? true : editTeacherActivo,
       };
-      if (isSuperAdminRole) {
+      if (isSuperAdminRole && !isEditingSelf) {
         payload.rol = editTeacherRol;
       }
       if (editTeacherRol === 'translator') {
         payload.assignedLanguages = editTeacherAssignedLanguages;
         payload.esColaborador = false;
         payload.permitirProponerMejoras = false;
+      } else if (isTargetSuper) {
+        payload.esColaborador = true;
+        payload.permitirProponerMejoras = true;
+        if (canFilterColegio) {
+          payload.colegioId = editTeacherColegioId;
+        }
       } else {
         payload.esColaborador = editTeacherColaborador;
         payload.permitirProponerMejoras = editTeacherColaborador;
@@ -1899,10 +1925,17 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   };
 
   const profesoresList = usuarios.filter((u) => {
-    if (u.rol !== 'profesor' && !(isSuperAdminRole && u.rol === 'translator')) return false;
-    if (u.rol === 'translator') {
+    const isUTranslator = u.rol === 'translator';
+    const isUSuperAdmin = u.rol === 'superadmin' || u.rol === 'super_admin';
+    if (u.rol !== 'profesor' && !(isSuperAdminRole && (isUTranslator || isUSuperAdmin))) {
+      return false;
+    }
+    if (isUTranslator || isUSuperAdmin) {
       if (canFilterCurso && filtroCurso !== 'todos') return false;
       if (filtroClase !== 'todas') return false;
+      if (isUSuperAdmin && isSuperAdminRole && filtroColegio !== 'todos') {
+        if (u.colegioId && u.colegioId !== filtroColegio) return false;
+      }
       return true;
     }
 
@@ -1945,6 +1978,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
     return true;
   });
+
+  const tutorProfesoresList = profesoresList.filter((p) => p.rol === 'profesor');
 
   const coordinadoresList = usuarios.filter((u) => {
     if (u.rol !== 'coordinador_etapa') return false;
@@ -2902,6 +2937,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   setNombreForm('');
                   setApellidosForm('');
                   setEmailForm('');
+                  setCreateUserRole('profesor');
+                  setCreateAssignedLanguages(['ca', 'eu', 'gl']);
                   setColegioIdForm(
                     filtroColegio !== 'todos'
                       ? filtroColegio
@@ -2937,27 +2974,50 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             ) : (
               profesoresList.map((p) => {
               const isTranslatorUser = p.rol === 'translator';
+              const isSuperAdminUser =
+                p.rol === 'superadmin' ||
+                p.rol === 'super_admin' ||
+                isSuperAdminEmail(p.email);
+              const isSelfUser = p.id === currentUser.id;
+              const isRootSuperAdmin = isSuperAdminEmail(p.email);
               const aulasDocente = aulas.filter((au) => au.profesorId === p.id);
               const colegioDocente = colegios.find((c) => c.id === p.colegioId);
-              const puedeGestionarDocente = esCoordinador && p.id !== currentUser.id;
+              const puedeGestionarDocente =
+                esCoordinador && (!isSuperAdminUser || isSuperAdminRole);
+              const puedeEliminarDocente =
+                puedeGestionarDocente && !isSelfUser && !isRootSuperAdmin;
               return (
                 <div key={p.id} className="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 flex flex-col justify-between">
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${
-                          isTranslatorUser ? 'bg-teal-100 text-teal-900' : 'bg-indigo-100 text-indigo-800'
+                          isSuperAdminUser
+                            ? 'bg-slate-900 text-amber-300 border border-amber-400'
+                            : isTranslatorUser
+                            ? 'bg-teal-100 text-teal-900'
+                            : 'bg-indigo-100 text-indigo-800'
                         }`}>
-                          {isTranslatorUser ? '🌐' : '👨‍🏫'}
+                          {isSuperAdminUser ? '⚡' : isTranslatorUser ? '🌐' : '👨‍🏫'}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <h4 className="font-bold text-slate-900 text-sm truncate">
                               {p.nombre} {p.apellidos}
                             </h4>
+                            {isSuperAdminUser && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-900 border border-amber-400 text-amber-300 font-black text-[10px]">
+                                SuperAdmin
+                              </span>
+                            )}
                             {isTranslatorUser && (
                               <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-teal-100 border border-teal-300 text-teal-900 font-black text-[10px]">
                                 {pick({ es: 'Traductor', eu: 'Itzultzailea', ca: 'Traductor', gl: 'Tradutor' })}
+                              </span>
+                            )}
+                            {isSelfUser && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-indigo-100 border border-indigo-200 text-indigo-800 font-black text-[10px]">
+                                {pick({ es: 'Tú', eu: 'Zu', ca: 'Tu', gl: 'Ti' })}
                               </span>
                             )}
                           </div>
@@ -2976,12 +3036,34 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                           </button>
                           <button
                             type="button"
+                            disabled={!puedeEliminarDocente}
                             onClick={() => {
+                              if (!puedeEliminarDocente) return;
                               setDeleteTeacherError(null);
                               setDeletingTeacher(p);
                             }}
-                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
-                            title={`${pick({ es: 'Eliminar a', eu: 'Ezabatu:', ca: 'Elimina', gl: 'Eliminar a' })} ${p.nombre} ${p.apellidos || ''}`}
+                            className={`p-1.5 rounded-lg border transition-colors ${
+                              puedeEliminarDocente
+                                ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200 cursor-pointer'
+                                : 'bg-slate-100 text-slate-400 border-slate-200 opacity-50 cursor-not-allowed'
+                            }`}
+                            title={
+                              isSelfUser
+                                ? pick({
+                                    es: 'No puedes eliminar tu propia cuenta',
+                                    eu: 'Ezin duzu zure kontua ezabatu',
+                                    ca: 'No pots eliminar el teu propi compte',
+                                    gl: 'Non podes eliminar a túa propia conta',
+                                  })
+                                : isRootSuperAdmin
+                                ? pick({
+                                    es: 'Cuenta SuperAdmin principal protegida',
+                                    eu: 'SuperAdmin kontu nagusia babestuta dago',
+                                    ca: 'Compte SuperAdmin principal protegit',
+                                    gl: 'Conta SuperAdmin principal protexida',
+                                  })
+                                : `${pick({ es: 'Eliminar a', eu: 'Ezabatu:', ca: 'Elimina', gl: 'Eliminar a' })} ${p.nombre} ${p.apellidos || ''}`
+                            }
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -3004,7 +3086,18 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       </div>
                     )}
 
-                    {isTranslatorUser ? (
+                    {isSuperAdminUser ? (
+                      <div className="text-xs text-slate-600 mt-2">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold text-[11px]">
+                          ⚡ {pick({
+                            es: 'Acceso total de administración global',
+                            eu: 'Administrazio globalerako sarbide osoa',
+                            ca: "Accés total d'administració global",
+                            gl: 'Acceso total de administración global',
+                          })}
+                        </span>
+                      </div>
+                    ) : isTranslatorUser ? (
                       <div className="text-xs text-slate-600 mt-2">
                         <span className="font-bold block text-slate-700 mb-1">
                           {pick({
@@ -3091,7 +3184,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
                   <div>
                     {/* Switch Permitir proponer mejoras (solo profesores) */}
-                    {!isTranslatorUser && (
+                    {!isTranslatorUser && !isSuperAdminUser && (
                       <div className="mt-3 pt-3 border-t border-slate-200/60 flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-700">
                           {pick({
@@ -4830,35 +4923,54 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 />
               </div>
 
-              {isSuperAdminRole && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {pick({ es: 'Rol de la cuenta:', eu: 'Kontuaren rola:', ca: 'Rol del compte:', gl: 'Rol da conta:' })}
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setCreateUserRole('profesor')}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                        createUserRole === 'profesor'
-                          ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      👨‍🏫 {pick({ es: 'Docente', eu: 'Irakaslea', ca: 'Docent', gl: 'Docente' })}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCreateUserRole('translator')}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                        createUserRole === 'translator'
-                          ? 'bg-teal-600 text-white border-teal-700 shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      🌐 {pick({ es: 'Traductor', eu: 'Itzultzailea', ca: 'Traductor', gl: 'Tradutor' })}
-                    </button>
-                  </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {pick({ es: 'Rol de la cuenta:', eu: 'Kontuaren rola:', ca: 'Rol del compte:', gl: 'Rol da conta:' })}
+                </label>
+                <select
+                  value={isSuperAdminRole ? createUserRole : 'profesor'}
+                  disabled={!isSuperAdminRole}
+                  onChange={(e) => {
+                    const nextRol = e.target.value as RolUsuario;
+                    setCreateUserRole(nextRol);
+                    if (nextRol === 'superadmin' || nextRol === 'super_admin') {
+                      if (filtroColegio === 'todos') setColegioIdForm('');
+                    } else if (!colegioIdForm) {
+                      setColegioIdForm(currentUser.colegioId || colegiosDisponibles[0]?.id || 'col_1');
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-bold bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden disabled:bg-slate-100 disabled:text-slate-600"
+                >
+                  <option value="profesor" className="text-slate-900 bg-white">
+                    👨‍🏫 {pick({ es: 'Docente', eu: 'Irakaslea', ca: 'Docent', gl: 'Docente' })}
+                  </option>
+                  {isSuperAdminRole && (
+                    <>
+                      <option value="translator" className="text-slate-900 bg-white">
+                        🌐 {pick({ es: 'Traductor', eu: 'Itzultzailea', ca: 'Traductor', gl: 'Tradutor' })}
+                      </option>
+                      <option value="coordinador_etapa" className="text-slate-900 bg-white">
+                        🏫 {pick({ es: 'Coordinador de Etapa', eu: 'Etapako Koordinatzailea', ca: "Coordinador d'Etapa", gl: 'Coordinador de Etapa' })}
+                      </option>
+                      <option value="responsable_institucion" className="text-slate-900 bg-white">
+                        🏛️ {pick({ es: 'Responsable de Institución', eu: 'Erakundeko Arduraduna', ca: "Responsable d'Institució", gl: 'Responsable de Institución' })}
+                      </option>
+                      <option value="superadmin" className="text-slate-900 bg-white">
+                        ⚡ SuperAdmin
+                      </option>
+                    </>
+                  )}
+                </select>
+              </div>
+
+              {isSuperAdminRole && (createUserRole === 'superadmin' || createUserRole === 'super_admin') && (
+                <div className="rounded-2xl bg-amber-50/80 border border-amber-200 px-3 py-2 text-[11px] font-bold text-amber-950">
+                  ⚡ {pick({
+                    es: 'Esta cuenta tendrá privilegios completos de SuperAdmin sobre todos los centros y usuarios.',
+                    eu: 'Kontu honek SuperAdmin baimen osoak izango ditu ikastetxe eta erabiltzaile guztien gainean.',
+                    ca: 'Aquest compte tindrà privilegis complets de SuperAdmin sobre tots els centres i usuaris.',
+                    gl: 'Esta conta terá privilexios completos de SuperAdmin sobre todos os centros e usuarios.',
+                  })}
                 </div>
               )}
 
@@ -4914,6 +5026,11 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     onChange={(e) => setColegioIdForm(e.target.value)}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-bold bg-white text-slate-900"
                   >
+                    {(createUserRole === 'superadmin' || createUserRole === 'super_admin') && (
+                      <option value="" className="text-slate-900 bg-white">
+                        🌐 {pick({ es: 'Global (todos los centros)', eu: 'Globala (ikastetxe guztiak)', ca: 'Global (tots els centres)', gl: 'Global (todos os centros)' })}
+                      </option>
+                    )}
                     {colegiosDisponibles.map((col) => (
                       <option key={col.id} value={col.id} className="text-slate-900 bg-white">
                         {col.nombre} ({col.localidad})
@@ -4942,6 +5059,10 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 >
                   {savingTeacherCreate
                     ? pick({ es: 'Guardando...', eu: 'Gordetzen...', ca: 'Desant...', gl: 'Gardando...' })
+                    : createUserRole === 'superadmin' || createUserRole === 'super_admin'
+                    ? pick({ es: 'Guardar SuperAdmin', eu: 'Gorde SuperAdmin', ca: 'Desa SuperAdmin', gl: 'Gardar SuperAdmin' })
+                    : createUserRole === 'translator'
+                    ? pick({ es: 'Guardar Traductor', eu: 'Gorde Itzultzailea', ca: 'Desa Traductor', gl: 'Gardar Tradutor' })
                     : pick({ es: 'Guardar Docente', eu: 'Gorde Irakaslea', ca: 'Desa Docent', gl: 'Gardar Docente' })}
                 </button>
               </div>
@@ -5033,7 +5154,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       gl: 'Seleccionar profesor...',
                     })}
                   </option>
-                  {profesoresList.map((pr) => (
+                  {tutorProfesoresList.map((pr) => (
                     <option key={pr.id} value={pr.id} className="text-slate-900 bg-white">
                       {pr.nombre} {pr.apellidos}
                     </option>
@@ -5670,7 +5791,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       gl: '-- Seleccionar Profesor --',
                     })}
                   </option>
-                  {profesoresList.map((p) => (
+                  {tutorProfesoresList.map((p) => (
                     <option key={p.id} value={p.id} className="text-slate-900 bg-white">
                       {p.nombre} {p.apellidos || ''} ({p.email})
                     </option>
@@ -6636,175 +6757,216 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 />
               </div>
 
-              {isSuperAdminRole && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {pick({ es: 'Rol de la cuenta:', eu: 'Kontuaren rola:', ca: 'Rol del compte:', gl: 'Rol da conta:' })}
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditTeacherRol('profesor')}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                        editTeacherRol !== 'translator'
-                          ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      👨‍🏫 {pick({ es: 'Docente', eu: 'Irakaslea', ca: 'Docent', gl: 'Docente' })}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditTeacherRol('translator')}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                        editTeacherRol === 'translator'
-                          ? 'bg-teal-600 text-white border-teal-700 shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      🌐 {pick({ es: 'Traductor', eu: 'Itzultzailea', ca: 'Traductor', gl: 'Tradutor' })}
-                    </button>
-                  </div>
-                </div>
-              )}
+              {(() => {
+                const isEditingSelf = editingTeacher.id === currentUser.id;
+                const isEditingRootSuper = isSuperAdminEmail(editingTeacher.email);
+                const isTargetSuperRole =
+                  editTeacherRol === 'superadmin' || editTeacherRol === 'super_admin';
+                const roleSelectLocked =
+                  !isSuperAdminRole || isEditingSelf || isEditingRootSuper;
 
-              {editTeacherRol === 'translator' ? (
-                <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-3 space-y-2">
-                  <label className="block text-xs font-bold text-teal-950">
-                    {pick({
-                      es: 'Idiomas asignados al traductor:',
-                      eu: 'Itzultzaileari esleitutako hizkuntzak:',
-                      ca: 'Idiomes assignats al traductor:',
-                      gl: 'Idiomas asignados ao tradutor:',
-                    })}
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['es', 'ca', 'eu', 'gl'] as SupportedLang[]).map((langCode) => {
-                      const checked = editTeacherAssignedLanguages.includes(langCode);
-                      return (
-                        <label
-                          key={langCode}
-                          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
-                            checked
-                              ? 'bg-white border-teal-500 text-teal-950 shadow-2xs'
-                              : 'bg-white/60 border-slate-200 text-slate-600'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => {
-                              setEditTeacherAssignedLanguages((prev) =>
-                                e.target.checked
-                                  ? Array.from(new Set([...prev, langCode]))
-                                  : prev.filter((item) => item !== langCode)
-                              );
-                            }}
-                            className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
-                          />
-                          <span className="uppercase">{langCode}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                <>
-                  {canFilterColegio && colegiosDisponibles.length > 0 && (
+                return (
+                  <>
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        {pick({ es: 'Centro Escolar:', eu: 'Ikastetxea:', ca: 'Centre Escolar:', gl: 'Centro Escolar:' })}
+                        {pick({ es: 'Rol de la cuenta:', eu: 'Kontuaren rola:', ca: 'Rol del compte:', gl: 'Rol da conta:' })}
                       </label>
                       <select
-                        value={editTeacherColegioId}
-                        onChange={(e) => setEditTeacherColegioId(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-bold bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                        value={editTeacherRol}
+                        disabled={roleSelectLocked}
+                        onChange={(e) => setEditTeacherRol(e.target.value as RolUsuario)}
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-bold bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden disabled:bg-slate-100 disabled:text-slate-600"
                       >
-                        {colegiosDisponibles.map((col) => (
-                          <option key={col.id} value={col.id} className="text-slate-900 bg-white">
-                            {col.nombre} ({col.localidad})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                      <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                      <span>
-                        {pick({
-                          es: 'Clase prioritaria / predeterminada al entrar:',
-                          eu: 'Sartzean lehenetsitako gela:',
-                          ca: 'Classe prioritària / predeterminada en entrar:',
-                          gl: 'Clase prioritaria / predeterminada ao entrar:',
-                        })}
-                      </span>
-                    </label>
-                    {(() => {
-                      const teacherAulas = aulas.filter(
-                        (au) => au.profesorId === editingTeacher.id || au.id === editingTeacher.aulaId
-                      );
-                      if (teacherAulas.length === 0) {
-                        return (
-                          <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                            {pick({
-                              es: 'Este docente aún no tiene clases asignadas. Asígnale clases en la pestaña Aulas para definir cuál precargar al entrar.',
-                              eu: 'Irakasle honek ez du oraindik gelarik esleituta. Esleitu gelak Gelak fitxan sartzean zein kargatu definitzeko.',
-                              ca: "Aquest docent encara no té classes assignades. Assigna-li classes a la pestanya Aules per definir quina precarregar en entrar.",
-                              gl: 'Este docente aínda non ten clases asignadas. Asígnalle clases na pestana Aulas para definir cal precargar ao entrar.',
-                            })}
-                          </p>
-                        );
-                      }
-                      return (
-                        <select
-                          value={editTeacherAulaPredeterminadaId}
-                          onChange={(e) => setEditTeacherAulaPredeterminadaId(e.target.value)}
-                          className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-bold bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
-                        >
-                          {teacherAulas.map((au) => (
-                            <option key={au.id} value={au.id} className="text-slate-900 bg-white">
-                              {au.nombre} ({formatCursoLabel(au.curso, locale)})
+                        <option value="profesor" className="text-slate-900 bg-white">
+                          👨‍🏫 {pick({ es: 'Docente', eu: 'Irakaslea', ca: 'Docent', gl: 'Docente' })}
+                        </option>
+                        {isSuperAdminRole && (
+                          <>
+                            <option value="translator" className="text-slate-900 bg-white">
+                              🌐 {pick({ es: 'Traductor', eu: 'Itzultzailea', ca: 'Traductor', gl: 'Tradutor' })}
                             </option>
-                          ))}
-                        </select>
-                      );
-                    })()}
-                  </div>
-                </>
-              )}
+                            <option value="coordinador_etapa" className="text-slate-900 bg-white">
+                              🏫 {pick({ es: 'Coordinador de Etapa', eu: 'Etapako Koordinatzailea', ca: "Coordinador d'Etapa", gl: 'Coordinador de Etapa' })}
+                            </option>
+                            <option value="responsable_institucion" className="text-slate-900 bg-white">
+                              🏛️ {pick({ es: 'Responsable de Institución', eu: 'Erakundeko Arduraduna', ca: "Responsable d'Institució", gl: 'Responsable de Institución' })}
+                            </option>
+                            <option
+                              value={editTeacherRol === 'super_admin' ? 'super_admin' : 'superadmin'}
+                              className="text-slate-900 bg-white"
+                            >
+                              ⚡ SuperAdmin
+                            </option>
+                          </>
+                        )}
+                      </select>
+                      {(isEditingSelf || isEditingRootSuper) && (
+                        <p className="mt-1.5 text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                          🔒 {isEditingSelf
+                            ? pick({
+                                es: 'Por seguridad, no puedes quitarte el rol de SuperAdmin ni desactivar tu propia cuenta.',
+                                eu: 'Segurtasunagatik, ezin duzu zeure SuperAdmin rola kendu edo zure kontua desaktibatu.',
+                                ca: 'Per seguretat, no pots treure’t el rol de SuperAdmin ni desactivar el teu propi compte.',
+                                gl: 'Por seguridade, non podes quitarte o rol de SuperAdmin nin desactivar a túa propia conta.',
+                              })
+                            : pick({
+                                es: 'Cuenta SuperAdmin principal protegida contra degradación o desactivación.',
+                                eu: 'SuperAdmin kontu nagusia babestuta dago.',
+                                ca: 'Compte SuperAdmin principal protegit contra degradació o desactivació.',
+                                gl: 'Conta SuperAdmin principal protexida contra degradación ou desactivación.',
+                              })}
+                        </p>
+                      )}
+                    </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1 bg-slate-50 rounded-2xl px-3 py-2.5 border border-slate-200">
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={editTeacherActivo}
-                    onChange={(e) => setEditTeacherActivo(e.target.checked)}
-                    className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <span>{pick({ es: 'Cuenta activa', eu: 'Kontu aktiboa', ca: 'Compte actiu', gl: 'Conta activa' })}</span>
-                </label>
+                    {editTeacherRol === 'translator' ? (
+                      <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-3 space-y-2">
+                        <label className="block text-xs font-bold text-teal-950">
+                          {pick({
+                            es: 'Idiomas asignados al traductor:',
+                            eu: 'Itzultzaileari esleitutako hizkuntzak:',
+                            ca: 'Idiomes assignats al traductor:',
+                            gl: 'Idiomas asignados ao tradutor:',
+                          })}
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(['es', 'ca', 'eu', 'gl'] as SupportedLang[]).map((langCode) => {
+                            const checked = editTeacherAssignedLanguages.includes(langCode);
+                            return (
+                              <label
+                                key={langCode}
+                                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
+                                  checked
+                                    ? 'bg-white border-teal-500 text-teal-950 shadow-2xs'
+                                    : 'bg-white/60 border-slate-200 text-slate-600'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={(e) => {
+                                    setEditTeacherAssignedLanguages((prev) =>
+                                      e.target.checked
+                                        ? Array.from(new Set([...prev, langCode]))
+                                        : prev.filter((item) => item !== langCode)
+                                    );
+                                  }}
+                                  className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
+                                />
+                                <span className="uppercase">{langCode}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {canFilterColegio && colegiosDisponibles.length > 0 && (
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1">
+                              {pick({ es: 'Centro Escolar:', eu: 'Ikastetxea:', ca: 'Centre Escolar:', gl: 'Centro Escolar:' })}
+                            </label>
+                            <select
+                              value={editTeacherColegioId}
+                              onChange={(e) => setEditTeacherColegioId(e.target.value)}
+                              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-bold bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                            >
+                              {isTargetSuperRole && (
+                                <option value="" className="text-slate-900 bg-white">
+                                  🌐 {pick({ es: 'Global (todos los centros)', eu: 'Globala (ikastetxe guztiak)', ca: 'Global (tots els centres)', gl: 'Global (todos os centros)' })}
+                                </option>
+                              )}
+                              {colegiosDisponibles.map((col) => (
+                                <option key={col.id} value={col.id} className="text-slate-900 bg-white">
+                                  {col.nombre} ({col.localidad})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
 
-                {editTeacherRol !== 'translator' && (
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={editTeacherColaborador}
-                      onChange={(e) => setEditTeacherColaborador(e.target.checked)}
-                      className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
-                    />
-                    <span>
-                      {pick({
-                        es: 'Permitir proponer mejoras',
-                        eu: 'Baimendu hobekuntzak proposatzea',
-                        ca: 'Permet proposar millores',
-                        gl: 'Permitir propoñer melloras',
-                      })}
-                    </span>
-                  </label>
-                )}
-              </div>
+                        {!isTargetSuperRole && (
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                              <span>
+                                {pick({
+                                  es: 'Clase prioritaria / predeterminada al entrar:',
+                                  eu: 'Sartzean lehenetsitako gela:',
+                                  ca: 'Classe prioritària / predeterminada en entrar:',
+                                  gl: 'Clase prioritaria / predeterminada ao entrar:',
+                                })}
+                              </span>
+                            </label>
+                            {(() => {
+                              const teacherAulas = aulas.filter(
+                                (au) => au.profesorId === editingTeacher.id || au.id === editingTeacher.aulaId
+                              );
+                              if (teacherAulas.length === 0) {
+                                return (
+                                  <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                                    {pick({
+                                      es: 'Este docente aún no tiene clases asignadas. Asígnale clases en la pestaña Aulas para definir cuál precargar al entrar.',
+                                      eu: 'Irakasle honek ez du oraindik gelarik esleituta. Esleitu gelak Gelak fitxan sartzean zein kargatu definitzeko.',
+                                      ca: "Aquest docent encara no té classes assignades. Assigna-li classes a la pestanya Aules per definir quina precarregar en entrar.",
+                                      gl: 'Este docente aínda non ten clases asignadas. Asígnalle clases na pestana Aulas para definir cal precargar ao entrar.',
+                                    })}
+                                  </p>
+                                );
+                              }
+                              return (
+                                <select
+                                  value={editTeacherAulaPredeterminadaId}
+                                  onChange={(e) => setEditTeacherAulaPredeterminadaId(e.target.value)}
+                                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-bold bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+                                >
+                                  {teacherAulas.map((au) => (
+                                    <option key={au.id} value={au.id} className="text-slate-900 bg-white">
+                                      {au.nombre} ({formatCursoLabel(au.curso, locale)})
+                                    </option>
+                                  ))}
+                                </select>
+                              );
+                            })()}
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1 bg-slate-50 rounded-2xl px-3 py-2.5 border border-slate-200">
+                      <label className={`flex items-center gap-2 text-xs font-bold text-slate-800 ${isEditingSelf || isEditingRootSuper ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}>
+                        <input
+                          type="checkbox"
+                          checked={editTeacherActivo}
+                          disabled={isEditingSelf || isEditingRootSuper}
+                          onChange={(e) => setEditTeacherActivo(e.target.checked)}
+                          className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                        />
+                        <span>{pick({ es: 'Cuenta activa', eu: 'Kontu aktiboa', ca: 'Compte actiu', gl: 'Conta activa' })}</span>
+                      </label>
+
+                      {editTeacherRol !== 'translator' && !isTargetSuperRole && (
+                        <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={editTeacherColaborador}
+                            onChange={(e) => setEditTeacherColaborador(e.target.checked)}
+                            className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                          />
+                          <span>
+                            {pick({
+                              es: 'Permitir proponer mejoras',
+                              eu: 'Baimendu hobekuntzak proposatzea',
+                              ca: 'Permet proposar millores',
+                              gl: 'Permitir propoñer melloras',
+                            })}
+                          </span>
+                        </label>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
 
               <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
                 <button

@@ -21,6 +21,8 @@ import {
   imprimirElementoDirecto,
 } from '../utils/printDownloadHelper';
 import { SemaforoDot } from './SemaforoDot';
+import { WorkModelPickerField } from './math/WorkModelComponents';
+import { WORK_MODEL_NONE_ID, buildAttachedWorkModel } from '../data/math/workModels';
 
 const unidadesCiclos = unidadesCiclosJson as OidoCiclosBank;
 
@@ -140,6 +142,18 @@ export const OidoMaestroPrintableSheet: React.FC<OidoMaestroPrintableSheetProps>
   const [alcance, setAlcance] = useState<'unidad' | 'todas'>('unidad');
   const [incluirSolucionario, setIncluirSolucionario] = useState<boolean>(true);
   const [modoAhorroTinta, setModoAhorroTinta] = useState<boolean>(false);
+  const [workModelId, setWorkModelId] = useState<string>(WORK_MODEL_NONE_ID);
+  const [workModelNote, setWorkModelNote] = useState<string>('');
+
+  const attachedWorkModel = useMemo(
+    () =>
+      buildAttachedWorkModel({
+        modelId: workModelId,
+        moduleId: 'oido_maestro',
+        teacherNote: workModelNote,
+      }),
+    [workModelId, workModelNote]
+  );
 
   const printContentRef = useRef<HTMLDivElement>(null);
 
@@ -219,6 +233,45 @@ export const OidoMaestroPrintableSheet: React.FC<OidoMaestroPrintableSheetProps>
           Curso: <span className="font-bold">{selectedCourse}</span> &nbsp;|&nbsp; Fecha: ___/___/20__
         </div>
       </div>
+
+      {attachedWorkModel && (
+        <div
+          className={`w-full rounded-xl border px-3 py-2 text-[11px] space-y-1 ${
+            modoAhorroTinta
+              ? 'bg-white border-slate-800 text-slate-900'
+              : 'bg-amber-50/90 border-amber-300 text-slate-800'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2 font-black text-slate-900">
+            <span
+              className={`px-1.5 py-0.5 rounded text-[10px] uppercase ${
+                modoAhorroTinta
+                  ? 'border border-slate-700 text-slate-900'
+                  : 'bg-amber-200/80 text-amber-950'
+              }`}
+            >
+              💡 Modelo de trabajo
+            </span>
+            {attachedWorkModel.id !== WORK_MODEL_NONE_ID && (
+              <span>{attachedWorkModel.label}</span>
+            )}
+          </div>
+          {attachedWorkModel.steps.length > 0 && (
+            <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[10.5px] font-medium text-slate-700">
+              {attachedWorkModel.steps.map((st, idx) => (
+                <span key={idx}>
+                  <strong>{idx + 1}.</strong> {st}
+                </span>
+              ))}
+            </div>
+          )}
+          {attachedWorkModel.teacherNote && (
+            <div className="text-[10.5px] font-bold text-amber-900 border-t border-amber-200/80 pt-1">
+              Consejo de tu profe: {attachedWorkModel.teacherNote}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -648,6 +701,19 @@ export const OidoMaestroPrintableSheet: React.FC<OidoMaestroPrintableSheetProps>
               <span>Ahorro de tinta</span>
             </label>
           </div>
+        </div>
+
+        {/* Selector de Modelo / Esquema de Trabajo para Oído Maestro */}
+        <div className="pt-2 border-t border-slate-100">
+          <WorkModelPickerField
+            rawModule="oido_maestro"
+            selectedModelId={workModelId}
+            teacherNote={workModelNote}
+            onChangeModelId={setWorkModelId}
+            onChangeTeacherNote={setWorkModelNote}
+            compact
+            accentColor="violet"
+          />
         </div>
       </div>
 

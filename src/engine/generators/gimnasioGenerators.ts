@@ -1,11 +1,14 @@
 import {
+  getGimnasioBaseStepCount,
   getGimnasioStep,
+  PREREQUISITE_META,
   resolveCicloForCurso,
   resolveManipulativeForOperation,
   SUBTRACTION_TIER_RANGES,
   type CursoPrimaria,
   type GimnasioCustomMissionParams,
   type GimnasioManipulativeKind,
+  type GimnasioPrerequisiteKey,
   type LocalizedGimnasioStep,
   type SubtractionDigitTier,
 } from '../../data/math';
@@ -42,6 +45,7 @@ export type GimnasioManipulativeSpec =
       mode: 'cdu_zeros' | 'add' | 'sub' | 'repeated_add';
       a: number;
       b: number;
+      c?: number;
       groups?: number;
       perGroup?: number;
     }
@@ -110,6 +114,12 @@ export type GimnasioManipulativeSpec =
       firstStepValue: number;
       secondStepLabel: string;
       finalValue: number;
+      hasParens?: boolean;
+      lines?: {
+        id: string;
+        ruleLabel: string;
+        tokens: { text?: string; inputId?: string; expected?: number }[];
+      }[];
     };
 
 export interface GimnasioChallenge {
@@ -168,9 +178,78 @@ function trimDecimalZero(val: number, maxDec = 2): string {
   return decPart ? `${formattedInt},${decPart}` : formattedInt;
 }
 
+function splitDecimalPlaces(val: number): number[] {
+  const parts: number[] = [];
+  const str = String(Math.floor(Math.abs(val)));
+  for (let i = 0; i < str.length; i += 1) {
+    const digit = Number(str[i]);
+    const place = Math.pow(10, str.length - 1 - i);
+    if (digit > 0) parts.push(digit * place);
+  }
+  return parts.length > 0 ? parts : [0];
+}
+
+function generateThreeAddends(
+  tier: 'C' | 'DM' | 'CM'
+): { a: number; b: number; c: number; ans: number } {
+  if (tier === 'C') {
+    // 3 cifras asegurando llevada real (incluyendo frecuentemente llevada de 2 en U o D)
+    const a = randInt(148, 399);
+    const b = randInt(137, 299);
+    const c = randInt(128, Math.min(399, 999 - Math.max(a, b) + 120));
+    return { a, b, c, ans: a + b + c };
+  }
+  if (tier === 'DM') {
+    const a = randInt(1245, 29876);
+    const b = randInt(1389, 28965);
+    const c = randInt(1278, 25949);
+    return { a, b, c, ans: a + b + c };
+  }
+  // CM (hasta 6 cifras manteniendo suma <= 999.999)
+  const a = randInt(104568, 329876);
+  const b = randInt(102489, 319654);
+  const c = randInt(101379, Math.min(329999, 999999 - a - b));
+  return { a, b, c, ans: a + b + c };
+}
+
+function generateTwoDigitMultPair(
+  includeZeros: boolean
+): { a: number; b: number; ans: number; hasZero: boolean } {
+  if (includeZeros && randInt(0, 2) === 0) {
+    const zeroEnd = randInt(0, 1) === 0;
+    const a = zeroEnd
+      ? randInt(2, 8) * 100 + randInt(2, 9) // ej. 509
+      : randInt(124, 948);
+    const b = zeroEnd
+      ? randInt(2, 9) * 10 // ej. 80
+      : randInt(2, 8) * 10 + randInt(1, 9);
+    if (a * b <= 999999) {
+      return { a, b, ans: a * b, hasZero: true };
+    }
+  }
+  const a = randInt(124, 987);
+  const b = randInt(12, 89);
+  return { a, b, ans: a * b, hasZero: String(a).includes('0') || String(b).includes('0') };
+}
+
+function generateThreeDigitMultPair(): { a: number; b: number; ans: number; hasZero: boolean } {
+  const zeroMid = randInt(0, 2) === 0;
+  if (zeroMid) {
+    const a = randInt(2, 6) * 100 + randInt(2, 9); // ej. 405
+    const b = randInt(1, 4) * 100 + randInt(2, 9); // ej. 208
+    if (a * b <= 999999) {
+      return { a, b, ans: a * b, hasZero: true };
+    }
+  }
+  const a = randInt(124, 785);
+  const maxB = Math.min(489, Math.floor(999999 / a));
+  const b = randInt(112, Math.max(125, maxB));
+  return { a, b, ans: a * b, hasZero: String(a).includes('0') || String(b).includes('0') };
+}
+
 function buildOneChallenge(
   curso: CursoPrimaria,
-  escalon: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
+  escalon: number,
   isSpiralReview: boolean,
   locale: SupportedLocale
 ): GimnasioChallenge {
@@ -849,6 +928,35 @@ function buildOneChallenge(
         });
       }
       case 2: {
+        // Sumas de 3 sumandos con llevadas (3 cifras, ej. 245 + 138 + 429)
+        const { a, b, c, ans } = generateThreeAddends('C');
+        const prompt = pickL(
+          {
+            es: `Suma los 3 sumandos en columna:  ${a} + ${b} + ${c}`,
+            eu: `Batu 3 batugaiak zutabean:  ${a} + ${b} + ${c}`,
+            ca: `Suma els 3 sumands en columna:  ${a} + ${b} + ${c}`,
+            gl: `Suma os 3 sumandos en columna:  ${a} + ${b} + ${c}`,
+          },
+          locale
+        );
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          ans,
+          [ans - 10, ans + 10, ans - 100, ans + 100],
+          (n) => formatEsNumber(n),
+          4,
+          false,
+          id
+        );
+        return finalize(
+          prompt,
+          `${a} + ${b} + ${c} = ${formatEsNumber(ans)}`,
+          opciones,
+          correctaIndex,
+          `g3s2_add3_${a}_${b}_${c}`,
+          { kind: 'base_10', mode: 'add', a, b, c }
+        );
+      }
+      case 3: {
         // Tablas del 1 al 5
         const a = randInt(2, 5);
         const b = randInt(2, 9);
@@ -870,14 +978,14 @@ function buildOneChallenge(
           false,
           id
         );
-        return finalize(prompt, `${a} × ${b} = ${ans}`, opciones, correctaIndex, `g3s2_${a}_${b}`, {
+        return finalize(prompt, `${a} × ${b} = ${ans}`, opciones, correctaIndex, `g3s3_${a}_${b}`, {
           kind: 'tabla_pitagorica',
           mode: 'mult',
           a,
           b,
         });
       }
-      case 3: {
+      case 4: {
         // Tablas del 6 al 10
         const a = randInt(6, 9);
         const b = randInt(3, 9);
@@ -904,11 +1012,11 @@ function buildOneChallenge(
           `5 × ${b} + ${a - 5} × ${b} = ${5 * b} + ${(a - 5) * b} = ${ans}`,
           opciones,
           correctaIndex,
-          `g3s3_${a}_${b}`,
+          `g3s4_${a}_${b}`,
           { kind: 'tabla_pitagorica', mode: 'mult', a, b }
         );
       }
-      case 4: {
+      case 5: {
         // Conmutativa y multiplicación por 10/100
         const n = randInt(3, 45);
         const pow10 = pickOne([10, 100]);
@@ -935,11 +1043,11 @@ function buildOneChallenge(
           `${pow10} × ${n} = ${n} × ${pow10} = ${formatEsNumber(ans)}`,
           opciones,
           correctaIndex,
-          `g3s4_${n}_${pow10}`,
+          `g3s5_${n}_${pow10}`,
           { kind: 'tabla_pitagorica', mode: 'comm_x10', a: Math.min(9, n), b: 10, factorPow10: pow10 }
         );
       }
-      case 5: {
+      case 6: {
         // Multiplicación por 1 cifra (Modelo de Área)
         const tens = randInt(1, 4) * 10;
         const units = randInt(2, 9);
@@ -968,11 +1076,11 @@ function buildOneChallenge(
           `${tens} × ${b} = ${tens * b}; ${units} × ${b} = ${units * b}. Total: ${ans}`,
           opciones,
           correctaIndex,
-          `g3s5_${a}_${b}`,
+          `g3s6_${a}_${b}`,
           { kind: 'modelo_area', a, b, splitA: [tens, units], splitB: [b] }
         );
       }
-      case 6: {
+      case 7: {
         // Multiplicación por 1 cifra (algoritmo vertical)
         const a = randInt(114, 348);
         const b = randInt(2, 6);
@@ -1002,11 +1110,11 @@ function buildOneChallenge(
           `${a} × ${b} = ${formatEsNumber(ans)}`,
           opciones,
           correctaIndex,
-          `g3s6_${a}_${b}`,
+          `g3s7_${a}_${b}`,
           { kind: 'modelo_area', a, b, splitA: [c, d, u].filter((x) => x > 0), splitB: [b], showVerticalBridge: true }
         );
       }
-      case 7: {
+      case 8: {
         // Multiplicación por 2 cifras (Modelo de Área)
         const a = randInt(1, 3) * 10 + randInt(2, 7);
         const b = randInt(1, 2) * 10 + randInt(2, 6);
@@ -1033,7 +1141,7 @@ function buildOneChallenge(
           `${a} × ${b} = ${formatEsNumber(ans)}`,
           opciones,
           correctaIndex,
-          `g3s7_${a}_${b}`,
+          `g3s8_${a}_${b}`,
           {
             kind: 'modelo_area',
             a,
@@ -1043,24 +1151,54 @@ function buildOneChallenge(
           }
         );
       }
-      case 8:
+      case 9:
       default: {
-        // División exacta como multiplicación inversa
-        const d = randInt(3, 9);
-        const c = randInt(3, 9);
+        // División por 1 cifra: mezcla tabla inversa y cajita exacta
+        if (randInt(0, 1) === 0) {
+          const d = randInt(3, 9);
+          const c = randInt(3, 9);
+          const D = d * c;
+          const prompt = pickL(
+            {
+              es: `Piensa en la tabla del ${d}: si ${d} × ? = ${D}, ¿cuánto es ${D} ÷ ${d}?`,
+              eu: `Pentsatu ${d}ren taulan: ${d} × ? = ${D} bada, zenbat da ${D} ÷ ${d}?`,
+              ca: `Pensa en la taula del ${d}: si ${d} × ? = ${D}, quant és ${D} ÷ ${d}?`,
+              gl: `Pensa na táboa do ${d}: se ${d} × ? = ${D}, canto é ${D} ÷ ${d}?`,
+            },
+            locale
+          );
+          const { opciones, correctaIndex } = buildUniqueNumericOptions(
+            c,
+            [c + 1, Math.max(1, c - 1), c + 2, d],
+            (n) => String(n),
+            4,
+            false,
+            id
+          );
+          return finalize(
+            prompt,
+            `Como ${d} × ${c} = ${D}, entonces ${D} ÷ ${d} = ${c}`,
+            opciones,
+            correctaIndex,
+            `g3s9_inv_${D}_${d}`,
+            { kind: 'tabla_pitagorica', mode: 'div_inverse', a: d, b: c }
+          );
+        }
+        const d = randInt(2, 7);
+        const c = randInt(11, 32);
         const D = d * c;
         const prompt = pickL(
           {
-            es: `Piensa en la tabla del ${d}: si ${d} × ? = ${D}, ¿cuánto es ${D} ÷ ${d}?`,
-            eu: `Pentsatu ${d}ren taulan: ${d} × ? = ${D} bada, zenbat da ${D} ÷ ${d}?`,
-            ca: `Pensa en la taula del ${d}: si ${d} × ? = ${D}, quant és ${D} ÷ ${d}?`,
-            gl: `Pensa na táboa do ${d}: se ${d} × ? = ${D}, canto é ${D} ÷ ${d}?`,
+            es: `Divide exactamente en la cajita:  ${D} ÷ ${d}`,
+            eu: `Zatitu zehatz kutxan:  ${D} ÷ ${d}`,
+            ca: `Divideix exactament a la caixeta:  ${D} ÷ ${d}`,
+            gl: `Divide exactamente na caixiña:  ${D} ÷ ${d}`,
           },
           locale
         );
         const { opciones, correctaIndex } = buildUniqueNumericOptions(
           c,
-          [c + 1, Math.max(1, c - 1), c + 2, d],
+          [c + 1, Math.max(2, c - 1), c + 10, Math.max(2, c - 2)],
           (n) => String(n),
           4,
           false,
@@ -1068,26 +1206,165 @@ function buildOneChallenge(
         );
         return finalize(
           prompt,
-          `Como ${d} × ${c} = ${D}, entonces ${D} ÷ ${d} = ${c}`,
+          `${D} ÷ ${d} = ${c} (exacta, resto 0)`,
           opciones,
           correctaIndex,
-          `g3s8_${D}_${d}`,
-          { kind: 'tabla_pitagorica', mode: 'div_inverse', a: d, b: c }
+          `g3s9_box_${D}_${d}`,
+          {
+            kind: 'division_cdu',
+            mode: 'exact_b10',
+            dividend: D,
+            divisor: d,
+            quotient: c,
+            remainder: 0,
+          }
         );
       }
     }
   }
 
   // =========================================================================
-  // 4º PRIMARIA
+  // 4º PRIMARIA (10 escalones en espiral)
   // =========================================================================
   if (curso === '4º Primaria') {
     switch (escalon) {
       case 1: {
-        // Multiplicación con llevadas y ceros intermedios
+        // Repaso: Sumas de 3 sumandos hasta DM
+        const { a, b, c, ans } = generateThreeAddends('DM');
+        const prompt = pickL(
+          {
+            es: `Suma los 3 sumandos hasta DM:  ${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)}`,
+            eu: `Batu 3 batugaiak HM arte:  ${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)}`,
+            ca: `Suma els 3 sumands fins a DM:  ${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)}`,
+            gl: `Suma os 3 sumandos ata DM:  ${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)}`,
+          },
+          locale
+        );
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          ans,
+          [ans - 10, ans + 100, ans - 100, ans + 1000],
+          (n) => formatEsNumber(n),
+          4,
+          false,
+          id
+        );
+        return finalize(
+          prompt,
+          `${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)} = ${formatEsNumber(ans)}`,
+          opciones,
+          correctaIndex,
+          `g4s1_add3_${a}_${b}_${c}`,
+          { kind: 'base_10', mode: 'add', a, b, c }
+        );
+      }
+      case 2: {
+        // Repaso: Restas con llevadas y ceros intermedios hasta UM / DM
+        const tier: SubtractionDigitTier = randInt(0, 1) === 0 ? 'UM' : 'DM';
+        const pair = generateIntegerSubtractionPair({
+          tier,
+          requireCarries: true,
+          preferIntermediateZeros: true,
+        });
+        const a = pair.a;
+        const b = pair.b;
+        const ans = a - b;
+        const prompt = pickL(
+          {
+            es: `Resta con llevadas hasta ${tier}:  ${formatEsNumber(a)} − ${formatEsNumber(b)}`,
+            eu: `Kendu bururakoekin ${tier} arte:  ${formatEsNumber(a)} − ${formatEsNumber(b)}`,
+            ca: `Resta portant-ne fins a ${tier}:  ${formatEsNumber(a)} − ${formatEsNumber(b)}`,
+            gl: `Resta con levadas ata ${tier}:  ${formatEsNumber(a)} − ${formatEsNumber(b)}`,
+          },
+          locale
+        );
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          ans,
+          [ans + 10, ans - 10, ans + 100, ans + 1000],
+          (n) => formatEsNumber(n),
+          4,
+          false,
+          id
+        );
+        return finalize(
+          prompt,
+          `${formatEsNumber(a)} − ${formatEsNumber(b)} = ${formatEsNumber(ans)}`,
+          opciones,
+          correctaIndex,
+          `g4s2_sub_${a}_${b}`,
+          { kind: 'base_10', mode: 'sub', a, b }
+        );
+      }
+      case 3: {
+        // Repaso: División por 1 cifra (exacta y con resto)
+        const exact = randInt(0, 1) === 0;
+        const d = randInt(3, 9);
+        const c = randInt(14, 92);
+        const r = exact ? 0 : randInt(1, d - 1);
+        const D = d * c + r;
+        const restWord = pickL({ es: 'resto', eu: 'hondarra', ca: 'residu', gl: 'resto' }, locale);
+        if (exact) {
+          const prompt = pickL(
+            {
+              es: `Repaso · Divide por 1 cifra:  ${D} ÷ ${d}`,
+              eu: `Errepasoa · Zatitu zifra batez:  ${D} ÷ ${d}`,
+              ca: `Repàs · Divideix per 1 xifra:  ${D} ÷ ${d}`,
+              gl: `Repaso · Divide por 1 cifra:  ${D} ÷ ${d}`,
+            },
+            locale
+          );
+          const { opciones, correctaIndex } = buildUniqueNumericOptions(
+            c,
+            [c + 1, c - 1, c + 10, Math.max(2, c - 10)],
+            (n) => String(n),
+            4,
+            false,
+            id
+          );
+          return finalize(prompt, `${D} ÷ ${d} = ${c}`, opciones, correctaIndex, `g4s3_e_${D}_${d}`, {
+            kind: 'division_cdu',
+            mode: 'exact_b10',
+            dividend: D,
+            divisor: d,
+            quotient: c,
+            remainder: 0,
+          });
+        }
+        const fmt = (q: number, rem: number) => `${q} (${restWord} ${rem})`;
+        const correctStr = fmt(c, r);
+        const prompt = pickL(
+          {
+            es: `Repaso · Cociente y resto de:  ${D} ÷ ${d}`,
+            eu: `Errepasoa · Zatidura eta hondarra:  ${D} ÷ ${d}`,
+            ca: `Repàs · Quocient i residu de:  ${D} ÷ ${d}`,
+            gl: `Repaso · Cociente e resto de:  ${D} ÷ ${d}`,
+          },
+          locale
+        );
+        const { opciones, correctaIndex } = buildUniqueStringOptions(
+          correctStr,
+          [
+            fmt(c, r === 1 ? 2 : r - 1),
+            fmt(c + 1, r),
+            fmt(c - 1, Math.min(d - 1, r + 1)),
+            fmt(c, 0),
+          ],
+          4,
+          id
+        );
+        return finalize(
+          prompt,
+          `${d} × ${c} = ${d * c}; faltan ${r} para ${D}`,
+          opciones,
+          correctaIndex,
+          `g4s3_r_${D}_${d}`,
+          { kind: 'division_cdu', mode: 'with_rem', dividend: D, divisor: d, quotient: c, remainder: r }
+        );
+      }
+      case 4: {
+        // Repaso: Multiplicación por 1 cifra con ceros intermedios
         const c = randInt(2, 6);
         const u = randInt(3, 9);
-        const a = c * 100 + u; // cero intermedio en decenas
+        const a = c * 100 + u;
         const b = randInt(4, 9);
         const ans = a * b;
         const prompt = pickL(
@@ -1113,87 +1390,85 @@ function buildOneChallenge(
           `${c * 100} × ${b} + ${u} × ${b} = ${c * 100 * b} + ${u * b} = ${formatEsNumber(ans)}`,
           opciones,
           correctaIndex,
-          `g4s1_${a}_${b}`,
+          `g4s4_${a}_${b}`,
           { kind: 'modelo_area', a, b, splitA: [c * 100, 0, u], splitB: [b], zerosInside: true }
         );
       }
-      case 2: {
-        // División exacta por 1 cifra (reparto Base 10)
-        const d = randInt(3, 8);
-        const c = randInt(14, 95);
+      case 5: {
+        // Nuevo: Multiplicación por 2 cifras (algoritmo vertical, ej. 428 × 36, 509 × 80)
+        const { a, b, ans } = generateTwoDigitMultPair(true);
+        const prompt = pickL(
+          {
+            es: `Multiplica en columna por 2 cifras:  ${formatEsNumber(a)} × ${b}`,
+            eu: `Biderkatu zutabean 2 zifraz:  ${formatEsNumber(a)} × ${b}`,
+            ca: `Multiplica en columna per 2 xifres:  ${formatEsNumber(a)} × ${b}`,
+            gl: `Multiplica en columna por 2 cifras:  ${formatEsNumber(a)} × ${b}`,
+          },
+          locale
+        );
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          ans,
+          [ans + 10, ans - 10, ans + 100, a * Math.max(1, b - 10)],
+          (n) => formatEsNumber(n),
+          4,
+          false,
+          id
+        );
+        return finalize(
+          prompt,
+          `${formatEsNumber(a)} × ${b} = ${formatEsNumber(ans)}`,
+          opciones,
+          correctaIndex,
+          `g4s5_m2_${a}_${b}`,
+          {
+            kind: 'modelo_area',
+            a,
+            b,
+            splitA: splitDecimalPlaces(a),
+            splitB: splitDecimalPlaces(b),
+            showVerticalBridge: true,
+          }
+        );
+      }
+      case 6: {
+        // Nuevo: División por 2 cifras (inicio: divisores sencillos)
+        const d = pickOne([11, 12, 15, 20, 21, 25]);
+        const c = randInt(4, 18);
         const D = d * c;
         const prompt = pickL(
           {
-            es: `Reparte en ${d} grupos iguales:  ${D} ÷ ${d}`,
-            eu: `Banatu ${d} talde berdinetan:  ${D} ÷ ${d}`,
-            ca: `Reparteix en ${d} grups iguals:  ${D} ÷ ${d}`,
-            gl: `Reparte en ${d} grupos iguais:  ${D} ÷ ${d}`,
+            es: `Iniciación · Divide por 2 cifras:  ${formatEsNumber(D)} ÷ ${d}`,
+            eu: `Hasiera · Zatitu 2 zifraz:  ${formatEsNumber(D)} ÷ ${d}`,
+            ca: `Iniciació · Divideix per 2 xifres:  ${formatEsNumber(D)} ÷ ${d}`,
+            gl: `Iniciación · Divide por 2 cifras:  ${formatEsNumber(D)} ÷ ${d}`,
           },
           locale
         );
         const { opciones, correctaIndex } = buildUniqueNumericOptions(
           c,
-          [c + 1, c - 1, c + 10, Math.max(2, c - 10)],
+          [c + 1, Math.max(1, c - 1), c + 2, c + 10],
           (n) => String(n),
           4,
           false,
           id
         );
-        return finalize(prompt, `${D} ÷ ${d} = ${c}`, opciones, correctaIndex, `g4s2_${D}_${d}`, {
-          kind: 'division_cdu',
-          mode: 'exact_b10',
-          dividend: D,
-          divisor: d,
-          quotient: c,
-          remainder: 0,
-        });
-      }
-      case 3: {
-        // División por 1 cifra con resto
-        const d = randInt(4, 9);
-        const c = randInt(12, 48);
-        const r = randInt(1, d - 1);
-        const D = d * c + r;
-        const restWord = pickL({ es: 'resto', eu: 'hondarra', ca: 'residu', gl: 'resto' }, locale);
-        const fmt = (q: number, rem: number) => `${q} (${restWord} ${rem})`;
-        const correctStr = fmt(c, r);
-        const prompt = pickL(
-          {
-            es: `Calcula el cociente y el resto de:  ${D} ÷ ${d}`,
-            eu: `Kalkulatu zatidura eta hondarra:  ${D} ÷ ${d}`,
-            ca: `Calcula el quocient i el residu de:  ${D} ÷ ${d}`,
-            gl: `Calcula o cociente e o resto de:  ${D} ÷ ${d}`,
-          },
-          locale
-        );
-        const { opciones, correctaIndex } = buildUniqueStringOptions(
-          correctStr,
-          [
-            fmt(c, r === 1 ? 2 : r - 1),
-            fmt(c + 1, r),
-            fmt(c - 1, Math.min(d - 1, r + 1)),
-            fmt(c, 0),
-          ],
-          4,
-          id
-        );
         return finalize(
           prompt,
-          `${d} × ${c} = ${d * c}; faltan ${r} para ${D}`,
+          `${formatEsNumber(D)} ÷ ${d} = ${c}`,
           opciones,
           correctaIndex,
-          `g4s3_${D}_${d}`,
+          `g4s6_d2_${D}_${d}`,
           {
             kind: 'division_cdu',
-            mode: 'with_rem',
+            mode: 'two_digit_est',
             dividend: D,
             divisor: d,
             quotient: c,
-            remainder: r,
+            remainder: 0,
           }
         );
       }
-      case 4: {
+      case 7: {
         // Prueba de la división (D = d × c + r)
         const d = randInt(4, 9);
         const c = randInt(13, 42);
@@ -1221,11 +1496,11 @@ function buildOneChallenge(
           `D = ${d} × ${c} + ${r} = ${d * c} + ${r} = ${D}`,
           opciones,
           correctaIndex,
-          `g4s4_${d}_${c}_${r}`,
+          `g4s7_${d}_${c}_${r}`,
           { kind: 'division_cdu', mode: 'proof', dividend: D, divisor: d, quotient: c, remainder: r }
         );
       }
-      case 5: {
+      case 8: {
         // Fracciones propias en tiras y recta numérica
         const d = pickOne([3, 4, 5, 6, 8]);
         const n = randInt(1, d - 1);
@@ -1256,11 +1531,11 @@ function buildOneChallenge(
           `${d}/${d} − ${n}/${d} = ${rem}/${d}`,
           opciones,
           correctaIndex,
-          `g4s5_${n}_${d}`,
+          `g4s8_${n}_${d}`,
           { kind: 'tiras_fracciones', mode: 'proper', n1: n, d1: d }
         );
       }
-      case 6: {
+      case 9: {
         // Fracción de una cantidad
         const d = pickOne([2, 3, 4, 5, 6]);
         const n = randInt(1, d - 1);
@@ -1289,49 +1564,48 @@ function buildOneChallenge(
           `Primero ${total} ÷ ${d} = ${unitVal}; luego ${unitVal} × ${n} = ${ans}`,
           opciones,
           correctaIndex,
-          `g4s6_${n}_${d}_${total}`,
+          `g4s9_${n}_${d}_${total}`,
           { kind: 'tiras_fracciones', mode: 'quantity', n1: n, d1: d, quantityTotal: total }
         );
       }
-      case 7: {
-        // Decimales básicos: décimas en recta y monedas
-        const aTenths = randInt(12, 48);
-        const bTenths = randInt(4, 29);
-        const a = aTenths / 10;
-        const b = bTenths / 10;
-        const ans = (aTenths + bTenths) / 10;
-        const prompt = pickL(
-          {
-            es: `Suma con décimas (monedas de 10 céntimos):  ${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)}`,
-            eu: `Batu hamarrenekoekin (10 zentimoko txanponak):  ${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)}`,
-            ca: `Suma amb dècimes (monedes de 10 cèntims):  ${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)}`,
-            gl: `Suma con décimas (moedas de 10 céntimos):  ${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)}`,
-          },
-          locale
-        );
-        const { opciones, correctaIndex } = buildUniqueStringOptions(
-          formatEsDecimal(ans, 1),
-          [
-            formatEsDecimal(ans + 0.1, 1),
-            formatEsDecimal(Math.max(0.1, ans - 1), 1),
-            formatEsDecimal(ans + 1, 1),
-            formatEsDecimal(ans - 0.2, 1),
-          ],
-          4,
-          id
-        );
-        return finalize(
-          prompt,
-          `${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)} = ${formatEsDecimal(ans, 1)}`,
-          opciones,
-          correctaIndex,
-          `g4s7_${aTenths}_${bTenths}`,
-          { kind: 'tabla_decimal', mode: 'tenths_line', a, b, op: '+' }
-        );
-      }
-      case 8:
+      case 10:
       default: {
-        // Decimales: centésimas en tabla C D U , d c
+        // Decimales básicos: décimas y centésimas
+        if (randInt(0, 1) === 0) {
+          const aTenths = randInt(12, 48);
+          const bTenths = randInt(4, 29);
+          const a = aTenths / 10;
+          const b = bTenths / 10;
+          const ans = (aTenths + bTenths) / 10;
+          const prompt = pickL(
+            {
+              es: `Suma con décimas (monedas de 10 céntimos):  ${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)}`,
+              eu: `Batu hamarrenekoekin (10 zentimoko txanponak):  ${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)}`,
+              ca: `Suma amb dècimes (monedes de 10 cèntims):  ${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)}`,
+              gl: `Suma con décimas (moedas de 10 céntimos):  ${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)}`,
+            },
+            locale
+          );
+          const { opciones, correctaIndex } = buildUniqueStringOptions(
+            formatEsDecimal(ans, 1),
+            [
+              formatEsDecimal(ans + 0.1, 1),
+              formatEsDecimal(Math.max(0.1, ans - 1), 1),
+              formatEsDecimal(ans + 1, 1),
+              formatEsDecimal(ans - 0.2, 1),
+            ],
+            4,
+            id
+          );
+          return finalize(
+            prompt,
+            `${formatEsDecimal(a, 1)} + ${formatEsDecimal(b, 1)} = ${formatEsDecimal(ans, 1)}`,
+            opciones,
+            correctaIndex,
+            `g4s10_t_${aTenths}_${bTenths}`,
+            { kind: 'tabla_decimal', mode: 'tenths_line', a, b, op: '+' }
+          );
+        }
         const u = randInt(1, 9);
         const zeroTenths = randInt(0, 1) === 0;
         const d = zeroTenths ? 0 : randInt(1, 9);
@@ -1347,13 +1621,14 @@ function buildOneChallenge(
           locale
         );
         const correctStr = formatEsDecimal(val, 2);
-        const alt1 = formatEsDecimal(u + c * 0.1 + d * 0.01, 2);
-        const alt2 = formatEsDecimal(u + c * 0.1, 1);
-        const alt3 = formatEsDecimal(u + d * 0.1 + c * 0.01 + 0.1, 2);
-        const alt4 = formatEsDecimal(u * 10 + d + c * 0.1, 1);
         const { opciones, correctaIndex } = buildUniqueStringOptions(
           correctStr,
-          [alt1, alt2, alt3, alt4],
+          [
+            formatEsDecimal(u + c * 0.1 + d * 0.01, 2),
+            formatEsDecimal(u + c * 0.1, 1),
+            formatEsDecimal(u + d * 0.1 + c * 0.01 + 0.1, 2),
+            formatEsDecimal(u * 10 + d + c * 0.1, 1),
+          ],
           4,
           id
         );
@@ -1362,7 +1637,7 @@ function buildOneChallenge(
           `${u} + ${formatEsDecimal(d * 0.1, 1)} + ${formatEsDecimal(c * 0.01, 2)} = ${correctStr}`,
           opciones,
           correctaIndex,
-          `g4s8_${u}_${d}_${c}`,
+          `g4s10_h_${u}_${d}_${c}`,
           { kind: 'tabla_decimal', mode: 'hundredths_table', a: val }
         );
       }
@@ -1370,47 +1645,143 @@ function buildOneChallenge(
   }
 
   // =========================================================================
-  // 5º PRIMARIA
+  // 5º PRIMARIA (10 escalones en espiral)
   // =========================================================================
   if (curso === '5º Primaria') {
     switch (escalon) {
       case 1: {
-        // División por 2 cifras (estimación del cociente)
-        const d = pickOne([12, 14, 15, 21, 23, 24, 31, 32, 41, 42, 51]);
-        const c = randInt(12, 34);
-        const D = d * c;
+        // Repaso: Sumas de 3 sumandos hasta CM
+        const { a, b, c, ans } = generateThreeAddends('CM');
         const prompt = pickL(
           {
-            es: `Estima primero y calcula el cociente exacto:  ${formatEsNumber(D)} ÷ ${d}`,
-            eu: `Estimatu lehenengo eta kalkulatu zatidura zehatza:  ${formatEsNumber(D)} ÷ ${d}`,
-            ca: `Estima primer i calcula el quocient exacte:  ${formatEsNumber(D)} ÷ ${d}`,
-            gl: `Estima primeiro e calcula o cociente exacto:  ${formatEsNumber(D)} ÷ ${d}`,
+            es: `Repaso · Suma 3 sumandos hasta CM:  ${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)}`,
+            eu: `Errepasoa · Batu 3 batugai EHM arte:  ${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)}`,
+            ca: `Repàs · Suma 3 sumands fins a CM:  ${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)}`,
+            gl: `Repaso · Suma 3 sumandos ata CM:  ${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)}`,
           },
           locale
         );
         const { opciones, correctaIndex } = buildUniqueNumericOptions(
-          c,
-          [c + 1, c - 1, c + 10, c + 2],
-          (n) => String(n),
+          ans,
+          [ans + 100, ans - 100, ans + 1000, ans - 1000],
+          (n) => formatEsNumber(n),
           4,
           false,
           id
         );
-        return finalize(prompt, `${D} ÷ ${d} = ${c}`, opciones, correctaIndex, `g5s1_${D}_${d}`, {
-          kind: 'division_cdu',
-          mode: 'two_digit_est',
-          dividend: D,
-          divisor: d,
-          quotient: c,
-          remainder: 0,
-        });
+        return finalize(
+          prompt,
+          `${formatEsNumber(a)} + ${formatEsNumber(b)} + ${formatEsNumber(c)} = ${formatEsNumber(ans)}`,
+          opciones,
+          correctaIndex,
+          `g5s1_add3_${a}_${b}_${c}`,
+          { kind: 'base_10', mode: 'add', a, b, c }
+        );
       }
       case 2: {
-        // División por 2 cifras con ceros en el cociente
+        // Repaso: Multiplicación por 2 cifras (con ceros intermedios y finales)
+        const { a, b, ans } = generateTwoDigitMultPair(true);
+        const prompt = pickL(
+          {
+            es: `Repaso · Multiplica por 2 cifras:  ${formatEsNumber(a)} × ${b}`,
+            eu: `Errepasoa · Biderkatu 2 zifraz:  ${formatEsNumber(a)} × ${b}`,
+            ca: `Repàs · Multiplica per 2 xifres:  ${formatEsNumber(a)} × ${b}`,
+            gl: `Repaso · Multiplica por 2 cifras:  ${formatEsNumber(a)} × ${b}`,
+          },
+          locale
+        );
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          ans,
+          [ans + 10, ans - 10, ans + 100, a * Math.max(1, b - 1)],
+          (n) => formatEsNumber(n),
+          4,
+          false,
+          id
+        );
+        return finalize(
+          prompt,
+          `${formatEsNumber(a)} × ${b} = ${formatEsNumber(ans)}`,
+          opciones,
+          correctaIndex,
+          `g5s2_m2_${a}_${b}`,
+          {
+            kind: 'modelo_area',
+            a,
+            b,
+            splitA: splitDecimalPlaces(a),
+            splitB: splitDecimalPlaces(b),
+            showVerticalBridge: true,
+          }
+        );
+      }
+      case 3: {
+        // Repaso: División por 1 y 2 cifras (estimación y ceros en cociente)
+        const pickType = randInt(0, 2);
+        if (pickType === 0) {
+          // 1 cifra repaso
+          const d = randInt(4, 9);
+          const c = randInt(108, 325);
+          const D = d * c;
+          const prompt = pickL(
+            {
+              es: `Repaso · Divide por 1 cifra:  ${formatEsNumber(D)} ÷ ${d}`,
+              eu: `Errepasoa · Zatitu zifra batez:  ${formatEsNumber(D)} ÷ ${d}`,
+              ca: `Repàs · Divideix per 1 xifra:  ${formatEsNumber(D)} ÷ ${d}`,
+              gl: `Repaso · Divide por 1 cifra:  ${formatEsNumber(D)} ÷ ${d}`,
+            },
+            locale
+          );
+          const { opciones, correctaIndex } = buildUniqueNumericOptions(
+            c,
+            [c + 1, c - 1, c + 10, Math.max(2, c - 10)],
+            (n) => String(n),
+            4,
+            false,
+            id
+          );
+          return finalize(prompt, `${formatEsNumber(D)} ÷ ${d} = ${c}`, opciones, correctaIndex, `g5s3_d1_${D}_${d}`, {
+            kind: 'division_cdu',
+            mode: 'exact_b10',
+            dividend: D,
+            divisor: d,
+            quotient: c,
+            remainder: 0,
+          });
+        }
+        if (pickType === 1) {
+          const d = pickOne([12, 14, 15, 21, 23, 24, 31, 32, 41, 42, 51]);
+          const c = randInt(12, 34);
+          const D = d * c;
+          const prompt = pickL(
+            {
+              es: `Estima primero y divide por 2 cifras:  ${formatEsNumber(D)} ÷ ${d}`,
+              eu: `Estimatu lehenengo eta zatitu 2 zifraz:  ${formatEsNumber(D)} ÷ ${d}`,
+              ca: `Estima primer i divideix per 2 xifres:  ${formatEsNumber(D)} ÷ ${d}`,
+              gl: `Estima primeiro e divide por 2 cifras:  ${formatEsNumber(D)} ÷ ${d}`,
+            },
+            locale
+          );
+          const { opciones, correctaIndex } = buildUniqueNumericOptions(
+            c,
+            [c + 1, c - 1, c + 10, c + 2],
+            (n) => String(n),
+            4,
+            false,
+            id
+          );
+          return finalize(prompt, `${formatEsNumber(D)} ÷ ${d} = ${c}`, opciones, correctaIndex, `g5s3_d2_${D}_${d}`, {
+            kind: 'division_cdu',
+            mode: 'two_digit_est',
+            dividend: D,
+            divisor: d,
+            quotient: c,
+            remainder: 0,
+          });
+        }
         const d = pickOne([12, 14, 15, 18, 21, 24, 25]);
         const hundreds = randInt(1, 3);
         const units = randInt(2, 8);
-        const c = hundreds * 100 + units; // e.g., 104, 205
+        const c = hundreds * 100 + units;
         const D = d * c;
         const prompt = pickL(
           {
@@ -1435,22 +1806,52 @@ function buildOneChallenge(
           `${formatEsNumber(D)} ÷ ${d} = ${c} (al bajar la decena menor que ${d}, va 0 al cociente).`,
           opciones,
           correctaIndex,
-          `g5s2_${D}_${d}`,
+          `g5s3_d2z_${D}_${d}`,
+          { kind: 'division_cdu', mode: 'two_digit_zero_q', dividend: D, divisor: d, quotient: c, remainder: 0 }
+        );
+      }
+      case 4: {
+        // Nuevo: Multiplicación por 3 cifras hasta CM (ej. 342 × 125, 405 × 208)
+        const { a, b, ans } = generateThreeDigitMultPair();
+        const prompt = pickL(
           {
-            kind: 'division_cdu',
-            mode: 'two_digit_zero_q',
-            dividend: D,
-            divisor: d,
-            quotient: c,
-            remainder: 0,
+            es: `Multiplica por 3 cifras (3 filas parciales · y ··):  ${formatEsNumber(a)} × ${b}`,
+            eu: `Biderkatu 3 zifraz (3 lerro partzial · eta ··):  ${formatEsNumber(a)} × ${b}`,
+            ca: `Multiplica per 3 xifres (3 files parcials · i ··):  ${formatEsNumber(a)} × ${b}`,
+            gl: `Multiplica por 3 cifras (3 filas parciais · e ··):  ${formatEsNumber(a)} × ${b}`,
+          },
+          locale
+        );
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          ans,
+          [ans + 100, ans - 100, ans + 1000, a * Math.max(100, b - 10)],
+          (n) => formatEsNumber(n),
+          4,
+          false,
+          id
+        );
+        return finalize(
+          prompt,
+          `${formatEsNumber(a)} × ${b} = ${formatEsNumber(ans)}`,
+          opciones,
+          correctaIndex,
+          `g5s4_m3_${a}_${b}`,
+          {
+            kind: 'modelo_area',
+            a,
+            b,
+            splitA: splitDecimalPlaces(a),
+            splitB: splitDecimalPlaces(b),
+            showVerticalBridge: true,
+            zerosInside: String(a).includes('0') || String(b).includes('0'),
           }
         );
       }
-      case 3: {
+      case 5: {
         // Suma y resta de decimales (alineando comas)
         const isAdd = randInt(0, 1) === 0;
-        const a = randInt(12, 35) + randInt(2, 8) * 0.1; // 1 decimal
-        const b = randInt(2, 9) + randInt(15, 89) * 0.01; // 2 decimals
+        const a = randInt(12, 35) + randInt(2, 8) * 0.1;
+        const b = randInt(2, 9) + randInt(15, 89) * 0.01;
         const rawAns = isAdd ? a + b : a - b;
         const ans = Math.round(rawAns * 100) / 100;
         const op = isAdd ? '+' : '−';
@@ -1480,13 +1881,13 @@ function buildOneChallenge(
           `Completa con 0 las centésimas de ${formatEsDecimal(a, 1)} → ${formatEsDecimal(a, 2)}. Resultado: ${correctStr}`,
           opciones,
           correctaIndex,
-          `g5s3_${a}_${op}_${b}`,
+          `g5s5_${a}_${op}_${b}`,
           { kind: 'tabla_decimal', mode: 'add_sub', a, b, op: isAdd ? '+' : '-' }
         );
       }
-      case 4: {
+      case 6: {
         // Multiplicación de decimales
-        const aHundredths = randInt(12, 48) * 5; // 0.60 .. 2.40 or 1.25 etc
+        const aHundredths = randInt(12, 48) * 5;
         const a = aHundredths / 100;
         const b = randInt(2, 8);
         const ans = Math.round(a * b * 100) / 100;
@@ -1516,12 +1917,12 @@ function buildOneChallenge(
           `${trimDecimalZero(a, 2)} × ${b} = ${correctStr}`,
           opciones,
           correctaIndex,
-          `g5s4_${a}_${b}`,
+          `g5s6_${a}_${b}`,
           { kind: 'tabla_decimal', mode: 'mult', a, b, op: '×' }
         );
       }
-      case 5: {
-        // Fracciones equivalentes (amplificar y simplificar)
+      case 7: {
+        // Fracciones equivalentes
         const basePairs: [number, number][] = [
           [1, 2],
           [2, 3],
@@ -1580,11 +1981,11 @@ function buildOneChallenge(
             : `Multiplicando por ${k}: ${n}/${d} = ${bigN}/${bigD}`,
           opciones,
           correctaIndex,
-          `g5s5_${n}_${d}_${k}_${simplifyMode}`,
+          `g5s7_${n}_${d}_${k}_${simplifyMode}`,
           { kind: 'tiras_fracciones', mode: 'equiv', n1: n, d1: d, n2: bigN, d2: bigD }
         );
       }
-      case 6: {
+      case 8: {
         // Suma y resta de fracciones (igual denominador)
         const d = pickOne([5, 6, 7, 8, 9, 10]);
         const isAdd = randInt(0, 1) === 0;
@@ -1618,11 +2019,11 @@ function buildOneChallenge(
           `${n1}/${d} ${op} ${n2}/${d} = ${ansN}/${d}`,
           opciones,
           correctaIndex,
-          `g5s6_${n1}_${op}_${n2}_${d}`,
+          `g5s8_${n1}_${op}_${n2}_${d}`,
           { kind: 'tiras_fracciones', mode: 'same_den', n1, d1: d, n2, d2: d, op: isAdd ? '+' : '-' }
         );
       }
-      case 7: {
+      case 9: {
         // Suma y resta de fracciones (distinto denominador)
         const combos: [number, number][] = [
           [2, 4],
@@ -1656,7 +2057,6 @@ function buildOneChallenge(
           locale
         );
         const correctStr = formatFraction(simpN, simpD);
-        // Asegurar distractores no equivalentes al valor real
         const candidates = [
           formatFraction(isAdd ? n1 + n2 : Math.abs(n1 - n2) || 1, d1 + d2),
           formatFraction(simpN + 1, simpD),
@@ -1673,37 +2073,34 @@ function buildOneChallenge(
           `${aScaled}/${common} ${op} ${bScaled}/${common} = ${resNum}/${common} = ${correctStr}`,
           opciones,
           correctaIndex,
-          `g5s7_${n1}_${d1}_${op}_${n2}_${d2}`,
+          `g5s9_${n1}_${d1}_${op}_${n2}_${d2}`,
           { kind: 'tiras_fracciones', mode: 'diff_den', n1, d1, n2, d2, op: isAdd ? '+' : '-' }
         );
       }
-      case 8:
+      case 10:
       default: {
-        // Jerarquía de operaciones con paréntesis
-        const pattern = randInt(0, 1);
+        // Operaciones combinadas I (sin paréntesis y con paréntesis sencillos, +, −, ×, ÷)
+        const pattern = randInt(0, 3);
         if (pattern === 0) {
-          const a = randInt(3, 12);
-          const b = randInt(2, 6);
-          const c = randInt(5, 11);
-          const d = randInt(1, c - 2);
-          const paren = c - d;
-          const mult = b * paren;
-          const ans = a + mult;
-          const expr = `${a} + ${b} × (${c} − ${d})`;
+          // Sin paréntesis con ×: ej. 12 + 4 × 5
+          const a = randInt(5, 18);
+          const b = randInt(2, 7);
+          const c = randInt(3, 9);
+          const prod = b * c;
+          const ans = a + prod;
+          const expr = `${a} + ${b} × ${c}`;
           const prompt = pickL(
             {
-              es: `Aplica la jerarquía de operaciones:  ${expr}`,
-              eu: `Aplikatu eragiketen hierarkia:  ${expr}`,
-              ca: `Aplica la jerarquia d’operacions:  ${expr}`,
-              gl: `Aplica a xerarquía de operacións:  ${expr}`,
+              es: `Aplica la jerarquía (primero ×):  ${expr}`,
+              eu: `Aplikatu hierarkia (lehenik ×):  ${expr}`,
+              ca: `Aplica la jerarquia (primer ×):  ${expr}`,
+              gl: `Aplica a xerarquía (primeiro ×):  ${expr}`,
             },
             locale
           );
-          const leftToRight = (a + b) * c - d;
-          const noParens = a + b * c - d;
           const { opciones, correctaIndex } = buildUniqueNumericOptions(
             ans,
-            [leftToRight, noParens, ans + b, ans - b],
+            [(a + b) * c, ans + b, ans - b, a + b + c],
             (n) => String(n),
             4,
             false,
@@ -1711,41 +2108,169 @@ function buildOneChallenge(
           );
           return finalize(
             prompt,
-            `1.º Paréntesis (${c}−${d})=${paren}; 2.º ${b}×${paren}=${mult}; 3.º ${a}+${mult}=${ans}`,
+            `1.º ${b}×${c}=${prod}; 2.º ${a}+${prod}=${ans}`,
             opciones,
             correctaIndex,
-            `g5s8_p0_${a}_${b}_${c}_${d}`,
+            `g5s10_p0_${a}_${b}_${c}`,
             {
               kind: 'jerarquia',
               expression: expr,
-              firstStepLabel: `(${c} − ${d})`,
-              firstStepValue: paren,
-              secondStepLabel: `${b} × ${paren} = ${mult}`,
+              firstStepLabel: `${b} × ${c}`,
+              firstStepValue: prod,
+              secondStepLabel: `${a} + ${prod}`,
               finalValue: ans,
+              hasParens: false,
+              lines: [
+                {
+                  id: 'l1',
+                  ruleLabel: '×',
+                  tokens: [{ text: `${a} +` }, { inputId: 'jer_0', expected: prod }],
+                },
+                {
+                  id: 'l2',
+                  ruleLabel: '=',
+                  tokens: [{ inputId: 'jer_final', expected: ans }],
+                },
+              ],
             }
           );
         }
-        const a = randInt(3, 9);
-        const b = randInt(2, 7);
-        const c = randInt(2, 6);
-        const d = randInt(2, Math.min(12, (a + b) * c - 2));
-        const paren = a + b;
-        const mult = paren * c;
-        const ans = mult - d;
-        const expr = `(${a} + ${b}) × ${c} − ${d}`;
+        if (pattern === 1) {
+          // Sin paréntesis con ÷: ej. 24 − 18 ÷ 3
+          const d = randInt(2, 6);
+          const q = randInt(2, 8);
+          const divNum = d * q;
+          const a = randInt(q + 6, q + 26);
+          const ans = a - q;
+          const expr = `${a} − ${divNum} ÷ ${d}`;
+          const prompt = pickL(
+            {
+              es: `Aplica la jerarquía (primero ÷):  ${expr}`,
+              eu: `Aplikatu hierarkia (lehenik ÷):  ${expr}`,
+              ca: `Aplica la jerarquia (primer ÷):  ${expr}`,
+              gl: `Aplica a xerarquía (primeiro ÷):  ${expr}`,
+            },
+            locale
+          );
+          const { opciones, correctaIndex } = buildUniqueNumericOptions(
+            ans,
+            [Math.max(1, a - d), ans + q, ans + 2, Math.max(1, ans - 2)],
+            (n) => String(n),
+            4,
+            false,
+            id
+          );
+          return finalize(
+            prompt,
+            `1.º ${divNum}÷${d}=${q}; 2.º ${a}−${q}=${ans}`,
+            opciones,
+            correctaIndex,
+            `g5s10_p1_${a}_${divNum}_${d}`,
+            {
+              kind: 'jerarquia',
+              expression: expr,
+              firstStepLabel: `${divNum} ÷ ${d}`,
+              firstStepValue: q,
+              secondStepLabel: `${a} − ${q}`,
+              finalValue: ans,
+              hasParens: false,
+              lines: [
+                {
+                  id: 'l1',
+                  ruleLabel: '÷',
+                  tokens: [{ text: `${a} −` }, { inputId: 'jer_0', expected: q }],
+                },
+                {
+                  id: 'l2',
+                  ruleLabel: '=',
+                  tokens: [{ inputId: 'jer_final', expected: ans }],
+                },
+              ],
+            }
+          );
+        }
+        if (pattern === 2) {
+          // Con paréntesis simple y ÷: ej. (18 − 6) ÷ 3 + 7
+          const d = pickOne([2, 3, 4, 5]);
+          const q = randInt(2, 7);
+          const paren = d * q;
+          const b = randInt(3, 9);
+          const a = paren + b;
+          const c = randInt(3, 12);
+          const ans = q + c;
+          const expr = `(${a} − ${b}) ÷ ${d} + ${c}`;
+          const prompt = pickL(
+            {
+              es: `Resuelve paso a paso:  ${expr}`,
+              eu: `Ebatzi urratsez urrats:  ${expr}`,
+              ca: `Resol pas a pas:  ${expr}`,
+              gl: `Resolve paso a paso:  ${expr}`,
+            },
+            locale
+          );
+          const { opciones, correctaIndex } = buildUniqueNumericOptions(
+            ans,
+            [paren + c, ans + d, Math.max(1, ans - 2), q + c + 1],
+            (n) => String(n),
+            4,
+            false,
+            id
+          );
+          return finalize(
+            prompt,
+            `1.º (${a}−${b})=${paren}; 2.º ${paren}÷${d}=${q}; 3.º ${q}+${c}=${ans}`,
+            opciones,
+            correctaIndex,
+            `g5s10_p2_${a}_${b}_${d}_${c}`,
+            {
+              kind: 'jerarquia',
+              expression: expr,
+              firstStepLabel: `(${a} − ${b})`,
+              firstStepValue: paren,
+              secondStepLabel: `${paren} ÷ ${d} = ${q}`,
+              finalValue: ans,
+              hasParens: true,
+              lines: [
+                {
+                  id: 'l1',
+                  ruleLabel: '( )',
+                  tokens: [{ inputId: 'jer_0', expected: paren }, { text: `÷ ${d} + ${c}` }],
+                },
+                {
+                  id: 'l2',
+                  ruleLabel: '÷',
+                  tokens: [{ inputId: 'jer_1', expected: q }, { text: `+ ${c}` }],
+                },
+                {
+                  id: 'l3',
+                  ruleLabel: '=',
+                  tokens: [{ inputId: 'jer_final', expected: ans }],
+                },
+              ],
+            }
+          );
+        }
+        // Con paréntesis simple y ×: ej. 6 + 4 × (9 − 5)
+        const a = randInt(3, 12);
+        const b = randInt(2, 6);
+        const c = randInt(6, 12);
+        const d = randInt(2, c - 2);
+        const paren = c - d;
+        const mult = b * paren;
+        const ans = a + mult;
+        const expr = `${a} + ${b} × (${c} − ${d})`;
         const prompt = pickL(
           {
-            es: `Resuelve respetando los paréntesis:  ${expr}`,
-            eu: `Ebatzi parentesiak errespetatuz:  ${expr}`,
-            ca: `Resol respectant els parèntesis:  ${expr}`,
-            gl: `Resolve respectando os parénteses:  ${expr}`,
+            es: `Resuelve respetando la jerarquía:  ${expr}`,
+            eu: `Ebatzi hierarkia errespetatuz:  ${expr}`,
+            ca: `Resol respectant la jerarquia:  ${expr}`,
+            gl: `Resolve respectando a xerarquía:  ${expr}`,
           },
           locale
         );
-        const noParens = a + b * c - d;
         const { opciones, correctaIndex } = buildUniqueNumericOptions(
           ans,
-          [noParens, paren * (c - 1), ans + d, ans - 2],
+          [(a + b) * paren, a + b * c - d, ans + b, Math.max(1, ans - b)],
           (n) => String(n),
           4,
           false,
@@ -1753,17 +2278,35 @@ function buildOneChallenge(
         );
         return finalize(
           prompt,
-          `1.º (${a}+${b})=${paren}; 2.º ${paren}×${c}=${mult}; 3.º ${mult}−${d}=${ans}`,
+          `1.º (${c}−${d})=${paren}; 2.º ${b}×${paren}=${mult}; 3.º ${a}+${mult}=${ans}`,
           opciones,
           correctaIndex,
-          `g5s8_p1_${a}_${b}_${c}_${d}`,
+          `g5s10_p3_${a}_${b}_${c}_${d}`,
           {
             kind: 'jerarquia',
             expression: expr,
-            firstStepLabel: `(${a} + ${b})`,
+            firstStepLabel: `(${c} − ${d})`,
             firstStepValue: paren,
-            secondStepLabel: `${paren} × ${c} = ${mult}`,
+            secondStepLabel: `${b} × ${paren} = ${mult}`,
             finalValue: ans,
+            hasParens: true,
+            lines: [
+              {
+                id: 'l1',
+                ruleLabel: '( )',
+                tokens: [{ text: `${a} + ${b} ×` }, { inputId: 'jer_0', expected: paren }],
+              },
+              {
+                id: 'l2',
+                ruleLabel: '×',
+                tokens: [{ text: `${a} +` }, { inputId: 'jer_1', expected: mult }],
+              },
+              {
+                id: 'l3',
+                ruleLabel: '=',
+                tokens: [{ inputId: 'jer_final', expected: ans }],
+              },
+            ],
           }
         );
       }
@@ -1771,13 +2314,90 @@ function buildOneChallenge(
   }
 
   // =========================================================================
-  // 6º PRIMARIA
+  // 6º PRIMARIA (10 escalones en espiral)
   // =========================================================================
   switch (escalon) {
     case 1: {
+      // Repaso: Multiplicación por 2 y 3 cifras (hasta CM, con ceros intermedios)
+      const is3Digit = randInt(0, 1) === 0;
+      const { a, b, ans } = is3Digit ? generateThreeDigitMultPair() : generateTwoDigitMultPair(true);
+      const prompt = pickL(
+        {
+          es: `Repaso · Multiplica en columna:  ${formatEsNumber(a)} × ${b}`,
+          eu: `Errepasoa · Biderkatu zutabean:  ${formatEsNumber(a)} × ${b}`,
+          ca: `Repàs · Multiplica en columna:  ${formatEsNumber(a)} × ${b}`,
+          gl: `Repaso · Multiplica en columna:  ${formatEsNumber(a)} × ${b}`,
+        },
+        locale
+      );
+      const { opciones, correctaIndex } = buildUniqueNumericOptions(
+        ans,
+        [ans + 100, ans - 100, ans + 10, Math.max(100, ans - 1000)],
+        (n) => formatEsNumber(n),
+        4,
+        false,
+        id
+      );
+      return finalize(
+        prompt,
+        `${formatEsNumber(a)} × ${b} = ${formatEsNumber(ans)}`,
+        opciones,
+        correctaIndex,
+        `g6s1_m_${a}_${b}`,
+        {
+          kind: 'modelo_area',
+          a,
+          b,
+          splitA: splitDecimalPlaces(a),
+          splitB: splitDecimalPlaces(b),
+          showVerticalBridge: true,
+          zerosInside: String(a).includes('0') || String(b).includes('0'),
+        }
+      );
+    }
+    case 2: {
+      // Repaso: División por 2 cifras (consolidación con ceros en cociente)
+      const withZero = randInt(0, 1) === 0;
+      const d = pickOne([12, 14, 15, 18, 21, 24, 25, 32]);
+      const c = withZero ? randInt(1, 3) * 100 + randInt(2, 8) : randInt(15, 48);
+      const D = d * c;
+      const prompt = pickL(
+        {
+          es: `Repaso · Divide por 2 cifras:  ${formatEsNumber(D)} ÷ ${d}`,
+          eu: `Errepasoa · Zatitu 2 zifraz:  ${formatEsNumber(D)} ÷ ${d}`,
+          ca: `Repàs · Divideix per 2 xifres:  ${formatEsNumber(D)} ÷ ${d}`,
+          gl: `Repaso · Divide por 2 cifras:  ${formatEsNumber(D)} ÷ ${d}`,
+        },
+        locale
+      );
+      const { opciones, correctaIndex } = buildUniqueNumericOptions(
+        c,
+        [c + 1, Math.max(1, c - 1), c + 10, Math.max(2, c - 10)],
+        (n) => String(n),
+        4,
+        false,
+        id
+      );
+      return finalize(
+        prompt,
+        `${formatEsNumber(D)} ÷ ${d} = ${c}`,
+        opciones,
+        correctaIndex,
+        `g6s2_d2_${D}_${d}`,
+        {
+          kind: 'division_cdu',
+          mode: withZero ? 'two_digit_zero_q' : 'two_digit_est',
+          dividend: D,
+          divisor: d,
+          quotient: c,
+          remainder: 0,
+        }
+      );
+    }
+    case 3: {
       // División de decimal entre natural
       const divisor = pickOne([2, 3, 4, 5, 6, 8]);
-      const qHundredths = randInt(12, 85) * 5; // 0.60 .. 4.25
+      const qHundredths = randInt(12, 85) * 5;
       const quotient = qHundredths / 100;
       const dividend = Math.round(divisor * quotient * 100) / 100;
       const prompt = pickL(
@@ -1806,11 +2426,11 @@ function buildOneChallenge(
         `${trimDecimalZero(dividend, 2)} ÷ ${divisor} = ${correctStr}`,
         opciones,
         correctaIndex,
-        `g6s1_${dividend}_${divisor}`,
+        `g6s3_${dividend}_${divisor}`,
         { kind: 'tabla_decimal', mode: 'div_nat', a: dividend, b: divisor, op: '÷' }
       );
     }
-    case 2: {
+    case 4: {
       // División entre números decimales
       const divisor = pickOne([0.2, 0.4, 0.5, 1.2, 1.5, 2.5]);
       const quotient = randInt(3, 18);
@@ -1837,11 +2457,11 @@ function buildOneChallenge(
         `Equivale a ${Math.round(dividend * 10)} ÷ ${Math.round(divisor * 10)} = ${quotient}`,
         opciones,
         correctaIndex,
-        `g6s2_${dividend}_${divisor}`,
+        `g6s4_${dividend}_${divisor}`,
         { kind: 'tabla_decimal', mode: 'div_dec', a: dividend, b: divisor, op: '÷' }
       );
     }
-    case 3: {
+    case 5: {
       // Multiplicación de fracciones (modelo de área)
       const d1 = pickOne([2, 3, 4, 5]);
       const d2 = pickOne([2, 3, 4, 5]);
@@ -1877,11 +2497,11 @@ function buildOneChallenge(
         `(${n1} × ${n2}) / (${d1} × ${d2}) = ${rawN}/${rawD} = ${correctStr}`,
         opciones,
         correctaIndex,
-        `g6s3_${n1}_${d1}_${n2}_${d2}`,
+        `g6s5_${n1}_${d1}_${n2}_${d2}`,
         { kind: 'cuadricula_10x10', mode: 'frac_mult', n1, d1, n2, d2 }
       );
     }
-    case 4: {
+    case 6: {
       // División de fracciones
       const d1 = pickOne([2, 3, 4, 5]);
       const d2 = pickOne([2, 3, 4, 5]);
@@ -1921,11 +2541,11 @@ function buildOneChallenge(
         `(${n1}/${d1}) × (${d2}/${n2}) = ${rawN}/${rawD} = ${correctStr}`,
         opciones,
         correctaIndex,
-        `g6s4_${n1}_${d1}_${n2}_${d2}`,
+        `g6s6_${n1}_${d1}_${n2}_${d2}`,
         { kind: 'tiras_fracciones', mode: 'div_frac', n1, d1, n2, d2, op: '÷' }
       );
     }
-    case 5: {
+    case 7: {
       // Equivalencia Fracción <-> Decimal <-> Porcentaje (10x10)
       const benchmarks: { n: number; d: number; dec: string; pct: number }[] = [
         { n: 1, d: 2, dec: '0,5', pct: 50 },
@@ -1940,7 +2560,7 @@ function buildOneChallenge(
         { n: 7, d: 10, dec: '0,7', pct: 70 },
       ];
       const item = pickOne(benchmarks);
-      const askType = randInt(0, 1); // 0: frac -> %, 1: dec -> frac irreducible
+      const askType = randInt(0, 1);
       const prompt =
         askType === 0
           ? pickL(
@@ -1973,11 +2593,11 @@ function buildOneChallenge(
         `${item.n}/${item.d} = ${item.dec} = ${item.pct}% (${item.pct} de cada 100 cuadros)`,
         opciones,
         correctaIndex,
-        `g6s5_${item.pct}_${askType}`,
+        `g6s7_${item.pct}_${askType}`,
         { kind: 'cuadricula_10x10', mode: 'equiv_pct', n1: item.n, d1: item.d, pct: item.pct }
       );
     }
-    case 6: {
+    case 8: {
       // Cálculo de porcentajes (10%, 25%, 50%, 75%)
       const pct = pickOne([10, 25, 50, 75]);
       const base = pickOne(pct === 10 ? [40, 60, 80, 120, 150, 240, 320] : [40, 60, 80, 120, 160, 200, 240, 320]);
@@ -2004,47 +2624,45 @@ function buildOneChallenge(
         `${pct}% de ${base} = ${ans}`,
         opciones,
         correctaIndex,
-        `g6s6_${pct}_${base}`,
+        `g6s8_${pct}_${base}`,
         { kind: 'cuadricula_10x10', mode: 'calc_pct', pct, baseAmount: base }
       );
     }
-    case 7: {
-      // Potencias y cuadrados perfectos
-      const isCube = randInt(0, 3) === 0;
-      const base = isCube ? randInt(2, 5) : randInt(2, 11);
-      const exp = isCube ? 3 : 2;
-      const ans = Math.pow(base, exp);
-      const expr = `${base}${superscript(exp)}`;
-      const prompt = pickL(
-        {
-          es: `Calcula la potencia:  ${expr}`,
-          eu: `Kalkulatu berreketa:  ${expr}`,
-          ca: `Calcula la potència:  ${expr}`,
-          gl: `Calcula a potencia:  ${expr}`,
-        },
-        locale
-      );
-      const { opciones, correctaIndex } = buildUniqueNumericOptions(
-        ans,
-        [base * exp, ans + base, Math.max(2, ans - base), (base + 1) * base],
-        (n) => formatEsNumber(n),
-        4,
-        false,
-        id
-      );
-      const factors = Array(exp).fill(base).join(' × ');
-      return finalize(
-        prompt,
-        `${expr} = ${factors} = ${ans}`,
-        opciones,
-        correctaIndex,
-        `g6s7_${base}_${exp}`,
-        { kind: 'cuadricula_10x10', mode: 'power', powerBase: base, powerExp: exp }
-      );
-    }
-    case 8:
-    default: {
-      // Raíces cuadradas exactas (lado del cuadrado)
+    case 9: {
+      // Potencias y raíces cuadradas exactas
+      if (randInt(0, 1) === 0) {
+        const isCube = randInt(0, 3) === 0;
+        const base = isCube ? randInt(2, 5) : randInt(2, 11);
+        const exp = isCube ? 3 : 2;
+        const ans = Math.pow(base, exp);
+        const expr = `${base}${superscript(exp)}`;
+        const prompt = pickL(
+          {
+            es: `Calcula la potencia:  ${expr}`,
+            eu: `Kalkulatu berreketa:  ${expr}`,
+            ca: `Calcula la potència:  ${expr}`,
+            gl: `Calcula a potencia:  ${expr}`,
+          },
+          locale
+        );
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          ans,
+          [base * exp, ans + base, Math.max(2, ans - base), (base + 1) * base],
+          (n) => formatEsNumber(n),
+          4,
+          false,
+          id
+        );
+        const factors = Array(exp).fill(base).join(' × ');
+        return finalize(
+          prompt,
+          `${expr} = ${factors} = ${ans}`,
+          opciones,
+          correctaIndex,
+          `g6s9_pow_${base}_${exp}`,
+          { kind: 'cuadricula_10x10', mode: 'power', powerBase: base, powerExp: exp }
+        );
+      }
       const side = randInt(3, 12);
       const area = side * side;
       const prompt = pickL(
@@ -2069,8 +2687,152 @@ function buildOneChallenge(
         `Como ${side} × ${side} = ${area}, entonces √${area} = ${side}`,
         opciones,
         correctaIndex,
-        `g6s8_${side}`,
+        `g6s9_sqrt_${side}`,
         { kind: 'cuadricula_10x10', mode: 'sqrt', squareN: side }
+      );
+    }
+    case 10:
+    default: {
+      // Operaciones combinadas II (varios paréntesis y jerarquía completa)
+      const pattern = randInt(0, 1);
+      if (pattern === 0) {
+        // (a − b) ÷ d + m × (e − f)
+        const d = pickOne([2, 3, 4]);
+        const q = randInt(3, 8);
+        const p1 = d * q;
+        const b = randInt(4, 12);
+        const a = p1 + b;
+        const m = randInt(2, 6);
+        const f = randInt(2, 7);
+        const p2 = randInt(2, 6);
+        const e = f + p2;
+        const prod = m * p2;
+        const ans = q + prod;
+        const expr = `(${a} − ${b}) ÷ ${d} + ${m} × (${e} − ${f})`;
+        const prompt = pickL(
+          {
+            es: `Resuelve con jerarquía completa:  ${expr}`,
+            eu: `Ebatzi hierarkia osoarekin:  ${expr}`,
+            ca: `Resol amb jerarquia completa:  ${expr}`,
+            gl: `Resolve con xerarquía completa:  ${expr}`,
+          },
+          locale
+        );
+        const { opciones, correctaIndex } = buildUniqueNumericOptions(
+          ans,
+          [ans + m, Math.max(1, ans - m), (q + m) * p2, ans + d],
+          (n) => String(n),
+          4,
+          false,
+          id
+        );
+        return finalize(
+          prompt,
+          `1.º Paréntesis: ${p1} y ${p2}. 2.º ${p1}÷${d}=${q} y ${m}×${p2}=${prod}. 3.º ${q}+${prod}=${ans}`,
+          opciones,
+          correctaIndex,
+          `g6s10_p0_${a}_${b}_${d}_${m}_${e}_${f}`,
+          {
+            kind: 'jerarquia',
+            expression: expr,
+            firstStepLabel: `(${a} − ${b}) y (${e} − ${f})`,
+            firstStepValue: p1,
+            secondStepLabel: `${p1} ÷ ${d} = ${q}; ${m} × ${p2} = ${prod}`,
+            finalValue: ans,
+            hasParens: true,
+            lines: [
+              {
+                id: 'l1',
+                ruleLabel: '( )',
+                tokens: [
+                  { inputId: 'jer_0', expected: p1 },
+                  { text: `÷ ${d} + ${m} ×` },
+                  { inputId: 'jer_1', expected: p2 },
+                ],
+              },
+              {
+                id: 'l2',
+                ruleLabel: '×/÷',
+                tokens: [
+                  { inputId: 'jer_2', expected: q },
+                  { text: '+' },
+                  { inputId: 'jer_3', expected: prod },
+                ],
+              },
+              {
+                id: 'l3',
+                ruleLabel: '=',
+                tokens: [{ inputId: 'jer_final', expected: ans }],
+              },
+            ],
+          }
+        );
+      }
+      // (a + b) × (c − d) ÷ div
+      const div = pickOne([2, 3, 4]);
+      const p1 = randInt(2, 6) * div;
+      const a = randInt(3, Math.max(4, p1 - 3));
+      const b = p1 - a;
+      const p2 = randInt(3, 8);
+      const d = randInt(3, 9);
+      const c = p2 + d;
+      const prod = p1 * p2;
+      const ans = prod / div;
+      const expr = `(${a} + ${b}) × (${c} − ${d}) ÷ ${div}`;
+      const prompt = pickL(
+        {
+          es: `Resuelve los dos paréntesis y opera:  ${expr}`,
+          eu: `Ebatzi bi parentesiak eta kalkulatu:  ${expr}`,
+          ca: `Resol els dos parèntesis i opera:  ${expr}`,
+          gl: `Resolve os dous parénteses e opera:  ${expr}`,
+        },
+        locale
+      );
+      const { opciones, correctaIndex } = buildUniqueNumericOptions(
+        ans,
+        [prod, ans + p2, Math.max(1, ans - div), ans + div],
+        (n) => String(n),
+        4,
+        false,
+        id
+      );
+      return finalize(
+        prompt,
+        `1.º Paréntesis: ${p1} y ${p2}. 2.º ${p1}×${p2}=${prod}. 3.º ${prod}÷${div}=${ans}`,
+        opciones,
+        correctaIndex,
+        `g6s10_p1_${a}_${b}_${c}_${d}_${div}`,
+        {
+          kind: 'jerarquia',
+          expression: expr,
+          firstStepLabel: `(${a} + ${b}) y (${c} − ${d})`,
+          firstStepValue: p1,
+          secondStepLabel: `${p1} × ${p2} = ${prod}`,
+          finalValue: ans,
+          hasParens: true,
+          lines: [
+            {
+              id: 'l1',
+              ruleLabel: '( )',
+              tokens: [
+                { inputId: 'jer_0', expected: p1 },
+                { text: '×' },
+                { inputId: 'jer_1', expected: p2 },
+                { text: `÷ ${div}` },
+              ],
+            },
+            {
+              id: 'l2',
+              ruleLabel: '×',
+              tokens: [{ inputId: 'jer_2', expected: prod }, { text: `÷ ${div}` }],
+            },
+            {
+              id: 'l3',
+              ruleLabel: '=',
+              tokens: [{ inputId: 'jer_final', expected: ans }],
+            },
+          ],
+        }
       );
     }
   }
@@ -2078,7 +2840,7 @@ function buildOneChallenge(
 
 function generateUniqueForStep(
   curso: CursoPrimaria,
-  escalon: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
+  escalon: number,
   count: number,
   isSpiralReview: boolean,
   usedSignatures: Set<string>,
@@ -2695,22 +3457,15 @@ export function generateGimnasioSession(
   if (customMission?.isCustomMission && customMission.customParams) {
     return generateCustomGimnasioSession(customMission, 5, locale);
   }
-  if (currentStepInput > 8) {
+  const baseCount = getGimnasioBaseStepCount(curso);
+  if (currentStepInput > baseCount) {
     const stepMeta = getGimnasioStep(curso, currentStepInput, locale);
     if (stepMeta?.isCustomMission && stepMeta.customParams) {
       return generateCustomGimnasioSession(stepMeta, 5, locale);
     }
   }
 
-  const currentStep = Math.max(1, Math.min(8, Math.round(currentStepInput || 1))) as
-    | 1
-    | 2
-    | 3
-    | 4
-    | 5
-    | 6
-    | 7
-    | 8;
+  const currentStep = Math.max(1, Math.min(baseCount, Math.round(currentStepInput || 1)));
   const usedSignatures = new Set<string>();
 
   if (currentStep === 1) {
@@ -2718,7 +3473,7 @@ export function generateGimnasioSession(
   }
 
   const mainFour = generateUniqueForStep(curso, currentStep, 4, false, usedSignatures, locale);
-  const reviewStep = randInt(1, currentStep - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  const reviewStep = randInt(1, currentStep - 1);
   const spiralOne = generateUniqueForStep(curso, reviewStep, 1, true, usedSignatures, locale);
 
   // Colocar el reto en espiral en la posición 3 o 4 para consolidación intercalada
@@ -2739,21 +3494,125 @@ export function generateGimnasioStepExamples(
   count: number,
   locale: SupportedLocale = getActiveLocale()
 ): GimnasioChallenge[] {
-  if (escalonInput > 8) {
+  const baseCount = getGimnasioBaseStepCount(curso);
+  if (escalonInput > baseCount) {
     const stepMeta = getGimnasioStep(curso, escalonInput, locale);
     if (stepMeta?.isCustomMission && stepMeta.customParams) {
       return generateCustomGimnasioSession(stepMeta, Math.max(1, count), locale);
     }
   }
-  const escalon = Math.max(1, Math.min(8, Math.round(escalonInput || 1))) as
-    | 1
-    | 2
-    | 3
-    | 4
-    | 5
-    | 6
-    | 7
-    | 8;
+  const escalon = Math.max(1, Math.min(baseCount, Math.round(escalonInput || 1)));
   const usedSignatures = new Set<string>();
   return generateUniqueForStep(curso, escalon, Math.max(1, count), false, usedSignatures, locale);
 }
+
+const MCM_BASIC_PAIRS: [number, number, number][] = [
+  [2, 3, 6],
+  [3, 4, 12],
+  [4, 6, 12],
+  [2, 5, 10],
+  [3, 5, 15],
+  [3, 6, 6],
+  [4, 8, 8],
+  [4, 5, 20],
+  [6, 8, 24],
+  [6, 9, 18],
+];
+
+/**
+ * Genera una micro-sesión corta de calentamiento (3 retos) para reforzar un
+ * prerrequisito base sin mostrar ninguna etiqueta de curso inferior.
+ */
+export function generatePrerequisiteBoosterSession(
+  prereqKey: GimnasioPrerequisiteKey,
+  locale: SupportedLocale = getActiveLocale(),
+  count = 3
+): GimnasioChallenge[] {
+  const meta = PREREQUISITE_META[prereqKey];
+  const label = meta.label[locale] || meta.label.es;
+  const competenciaTag = pickL(
+    {
+      es: `Refuerzo · ${label}`,
+      eu: `Indartzea · ${label}`,
+      ca: `Reforç · ${label}`,
+      gl: `Reforzo · ${label}`,
+    },
+    locale
+  );
+
+  if (prereqKey === 'mcm_basico') {
+    const pool = [...MCM_BASIC_PAIRS];
+    const out: GimnasioChallenge[] = [];
+    for (let i = 0; i < count && pool.length > 0; i += 1) {
+      const idx = randInt(0, pool.length - 1);
+      const [a, b, ans] = pool.splice(idx, 1)[0];
+      const multA = [a, a * 2, a * 3, a * 4].join(', ');
+      const multB = [b, b * 2, b * 3, b * 4].join(', ');
+      const { opciones, correctaIndex } = buildUniqueNumericOptions(
+        ans,
+        [a * b, ans + a, Math.max(2, ans - 2), a + b],
+        (n) => String(n),
+        4,
+        false
+      );
+      out.push({
+        id: nextInstanceId(`booster_mcm_${a}_${b}`),
+        signature: `booster_mcm_${a}_${b}`,
+        curso: meta.generatorCurso,
+        ciclo: resolveCicloForCurso(meta.generatorCurso),
+        escalon: meta.generatorEscalon,
+        isSpiralReview: false,
+        stepTitle: label,
+        competenciaLomloe: competenciaTag,
+        manipulativo: 'tiras_fracciones',
+        prompt: pickL(
+          {
+            es: `Halla el mínimo común múltiplo: m.c.m.(${a}, ${b})`,
+            eu: `Aurkitu multiplo komun txikiena: m.k.t.(${a}, ${b})`,
+            ca: `Troba el mínim comú múltiple: m.c.m.(${a}, ${b})`,
+            gl: `Atopa o mínimo común múltiplo: m.c.m.(${a}, ${b})`,
+          },
+          locale
+        ),
+        options: opciones,
+        correctIndex: correctaIndex,
+        answerText: String(ans),
+        hint: pickL(
+          {
+            es: `Múltiplos de ${a}: ${multA}… · Múltiplos de ${b}: ${multB}… Busca el primero en común.`,
+            eu: `${a}(r)en multiploak: ${multA}… · ${b}(r)en multiploak: ${multB}… Bilatu lehenengo komuna.`,
+            ca: `Múltiples de ${a}: ${multA}… · Múltiples de ${b}: ${multB}… Busca el primer en comú.`,
+            gl: `Múltiplos de ${a}: ${multA}… · Múltiplos de ${b}: ${multB}… Busca o primeiro en común.`,
+          },
+          locale
+        ),
+        explanation: `m.c.m.(${a}, ${b}) = ${ans}`,
+        manipulativeSpec: {
+          kind: 'tiras_fracciones',
+          mode: 'equiv',
+          n1: 1,
+          d1: a,
+        },
+      });
+    }
+    return out;
+  }
+
+  const usedSignatures = new Set<string>();
+  const raw = generateUniqueForStep(
+    meta.generatorCurso,
+    meta.generatorEscalon,
+    Math.max(1, count),
+    false,
+    usedSignatures,
+    locale
+  );
+
+  return raw.map((ch) => ({
+    ...ch,
+    isSpiralReview: false,
+    stepTitle: label,
+    competenciaLomloe: competenciaTag,
+  }));
+}
+

@@ -499,7 +499,7 @@ function calcularVelocidadLectora(
 
     const moduloLabel =
       mod === 'gimnasio'
-        ? 'Misión 0 · Gimnasio'
+        ? 'Gimnasio'
         : mod === 'eleva'
         ? 'Copiloto / Salón'
         : mod === 'estrategias_lectoras'
@@ -651,11 +651,11 @@ const MODULOS_POR_COMPETENCIA: Record<string, { modulos: ModuloAnaliticaKey[]; l
   lengua_ce1: { modulos: ['estrategias_lectoras'], labels: ['Laboratorio IDEAL'] },
   lengua_ce2: {
     modulos: ['oido_maestro', 'comprension_oral', 'gimnasio'],
-    labels: ['Oído Matemático', 'Salón de Juegos', 'Misión 0 · Gimnasio'],
+    labels: ['Oído Matemático', 'Salón de Juegos', 'Gimnasio'],
   },
   lengua_ce3: {
     modulos: ['estrategias_lectoras', 'comprension_oral', 'gimnasio', 'eleva'],
-    labels: ['Laboratorio IDEAL', 'Salón de Juegos (CPA)', 'Misión 0 · Gimnasio'],
+    labels: ['Laboratorio IDEAL', 'Salón de Juegos (CPA)', 'Gimnasio'],
   },
   lengua_ce4: { modulos: [], labels: ['Cuaderno CPA'] },
   lengua_ce5: { modulos: ['subo_nivel', 'eleva'], labels: ['Maestro del Número'] },
@@ -1152,7 +1152,7 @@ export function calcularAnaliticaAlumno(params: {
   const sesionesPorModulo: Record<ModuloAnaliticaKey, ResumenModuloAlumno> = {
     gimnasio: resumirModulo(
       'gimnasio',
-      'Misión 0 · Gimnasio (CPA)',
+      'Gimnasio (CPA)',
       'Retirada progresiva del apoyo visual en 8 escalones (CE1/CE2/CE3)',
       gimnasioSesiones
     ),

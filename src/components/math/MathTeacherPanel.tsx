@@ -673,6 +673,16 @@ export const MathTeacherPanel: React.FC<MathTeacherPanelProps> = ({
                             [{formatCursoLabel(al.cursoAsignado, locale)}]
                           </span>
                         )}
+                        {al.activeBoosterLabel && (
+                          <span className="inline-block mt-1 ml-1 px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-400/50 text-[10px] font-bold text-amber-200">
+                            {pick({
+                              es: `Refuerzo activo: ${al.activeBoosterLabel}`,
+                              eu: `Indartze aktiboa: ${al.activeBoosterLabel}`,
+                              ca: `Reforç actiu: ${al.activeBoosterLabel}`,
+                              gl: `Reforzo activo: ${al.activeBoosterLabel}`,
+                            })}
+                          </span>
+                        )}
                       </td>
                       <td className="p-2.5 text-right font-mono tabular-nums font-black whitespace-nowrap">
                         {al.mediaNotaCriterial !== null ? (
@@ -971,6 +981,16 @@ export const MathTeacherPanel: React.FC<MathTeacherPanelProps> = ({
                         {al.esAdaptacionCurricular && (
                           <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-violet-950/70 border border-violet-400/50 text-[10px] font-bold text-violet-200">
                             [{formatCursoLabel(al.cursoAsignado, locale)}]
+                          </span>
+                        )}
+                        {al.activeBoosterLabel && (
+                          <span className="block mt-0.5 px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-400/50 text-[10px] font-bold text-amber-200 w-fit">
+                            {pick({
+                              es: `Refuerzo activo: ${al.activeBoosterLabel}`,
+                              eu: `Indartze aktiboa: ${al.activeBoosterLabel}`,
+                              ca: `Reforç actiu: ${al.activeBoosterLabel}`,
+                              gl: `Reforzo activo: ${al.activeBoosterLabel}`,
+                            })}
                           </span>
                         )}
                         {al.alertaBloqueoNivel1 && (

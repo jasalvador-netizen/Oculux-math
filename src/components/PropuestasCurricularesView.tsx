@@ -98,6 +98,12 @@ import { getOculuxAuthHeaders } from '../utils/authHeaders';
 import { useTranslation } from '../i18n/I18nContext';
 import { formatCursoLabel } from '../i18n/mathGlossary';
 import { useOculuxBridgeOptional } from '../context/OculuxContextBridge';
+import { WorkModelPickerField, WorkModelStudentCard } from './math/WorkModelComponents';
+import {
+  WORK_MODEL_NONE_ID,
+  buildAttachedWorkModel,
+  type AttachedWorkModel,
+} from '../data/math/workModels';
 import { UnifiedCustomActivityPanel } from './UnifiedCustomActivityPanel';
 import { ResponseFormatWidget } from './math/ResponseFormatWidget';
 
@@ -184,6 +190,7 @@ function buildProposalJsonPayload(params: {
   dificultad: MathProposalDifficulty;
   locale: SupportedContentLocale;
   notasPedagogicas: string;
+  workModel?: AttachedWorkModel | null;
 }): string {
   const {
     item,
@@ -197,6 +204,7 @@ function buildProposalJsonPayload(params: {
     dificultad,
     locale,
     notasPedagogicas,
+    workModel,
   } = params;
 
   const trimmedTitle = title.trim();
@@ -256,6 +264,7 @@ function buildProposalJsonPayload(params: {
     dificultad,
     locale,
     notasPedagogicas: trimmedNotes,
+    ...(workModel !== undefined ? { workModel } : {}),
     // Compatibility aliases for earlier overlays/views
     enunciado: trimmedPrompt,
     pistas: trimmedHint ? [trimmedHint] : [],
@@ -585,6 +594,8 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
   const [formHint, setFormHint] = useState('');
   const [formExplanation, setFormExplanation] = useState('');
   const [formNotas, setFormNotas] = useState('');
+  const [formWorkModelId, setFormWorkModelId] = useState<string>(WORK_MODEL_NONE_ID);
+  const [formWorkModelNote, setFormWorkModelNote] = useState<string>('');
 
   // Estado interactivo de "Vista previa como alumno"
   const [previewSelectedOpt, setPreviewSelectedOpt] = useState<number | null>(null);
@@ -908,6 +919,8 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
         setFormHint(localePatch.hint ?? (baseItem.pistasOriginales[0] || ''));
         setFormExplanation(localePatch.explanation ?? (baseItem.explicacionOriginal || ''));
         setFormNotas(localePatch.notasPedagogicas || '');
+        setFormWorkModelId(localePatch.workModel?.id || baseItem.workModel?.id || WORK_MODEL_NONE_ID);
+        setFormWorkModelNote(localePatch.workModel?.teacherNote || baseItem.workModel?.teacherNote || '');
         return;
       }
 
@@ -966,6 +979,8 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
       setFormHint(seed.hint || '');
       setFormExplanation(seed.explanation || '');
       setFormNotas(activeProposal || pendingProposal ? seed.notasPedagogicas : '');
+      setFormWorkModelId(seed.workModel?.id || WORK_MODEL_NONE_ID);
+      setFormWorkModelNote(seed.workModel?.teacherNote || '');
     },
     [activityPatches, proposals]
   );
@@ -1077,6 +1092,8 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
     setFormHint('');
     setFormExplanation('');
     setFormNotas('');
+    setFormWorkModelId(WORK_MODEL_NONE_ID);
+    setFormWorkModelNote('');
     setGimCreateMode('parametrica');
     setGimOperation('division');
     setGimDivMin(10);
@@ -1317,6 +1334,12 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
       setFeedback(null);
 
       const isCreating = editorMode === 'crear' || !selectedActivity;
+      const attachedWorkModel = buildAttachedWorkModel({
+        modelId: formWorkModelId,
+        moduleId: isCreating ? formModulo : selectedActivity!.moduloId,
+        subModuleOrHint: isCreating ? undefined : selectedActivity!.id,
+        teacherNote: formWorkModelNote,
+      });
 
       // Modo edición de actividad del catálogo: guardar parche aislado por idioma (sin afectar a los demás idiomas)
       if (!isCreating && selectedActivity) {
@@ -1344,6 +1367,7 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
           explanation: formExplanation.trim(),
           dificultad: formDificultad,
           notasPedagogicas: formNotas.trim(),
+          workModel: attachedWorkModel,
           updatedBy: currentUser.email || currentUser.nombre,
         };
         const res = await saveActivityPatchRemote(selectedActivity.id, formLocale, patch);
@@ -1457,6 +1481,7 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
                   : 'Opera paso a paso cuidando el valor posicional.'),
               isCustomMission: true,
               customParams,
+              workModel: attachedWorkModel,
             }
           : null;
 
@@ -1475,6 +1500,7 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
                 dificultad: formDificultad,
                 locale: formLocale,
                 notasPedagogicas: justification,
+                workModel: attachedWorkModel,
               },
               null,
               2
@@ -1491,6 +1517,7 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
               dificultad: formDificultad,
               locale: formLocale,
               notasPedagogicas: justification,
+              workModel: attachedWorkModel,
             });
 
       const proposalTipologia = isParametricGimnasio
@@ -1546,6 +1573,7 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
           responseFormat: validatedResponseFormat,
           hint: formHint.trim(),
           explanation: formExplanation.trim(),
+          workModel: attachedWorkModel,
           curso: formCurso,
           modulo: targetModuloKey,
         });
@@ -3883,6 +3911,17 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
                     </div>
                   </div>
 
+                  {/* Modelo o esquema de trabajo unificado */}
+                  <WorkModelPickerField
+                    rawModule={editorMode === 'crear' ? formModulo : selectedActivity?.moduloId || formModulo}
+                    subModuleOrHint={editorMode === 'editar' ? selectedActivity?.id : undefined}
+                    selectedModelId={formWorkModelId}
+                    teacherNote={formWorkModelNote}
+                    onChangeModelId={setFormWorkModelId}
+                    onChangeTeacherNote={setFormWorkModelNote}
+                    compact
+                  />
+
                   {/* Nota pedagógica opcional */}
                   <div>
                     <label className="block text-xs font-bold mb-1.5">
@@ -4000,6 +4039,16 @@ export const PropuestasCurricularesView: React.FC<PropuestasCurricularesViewProp
                         {formPrompt.trim() || 'Escribe un enunciado en el editor para probarlo aquí.'}
                       </p>
                     </div>
+
+                    <WorkModelStudentCard
+                      workModel={buildAttachedWorkModel({
+                        modelId: formWorkModelId,
+                        moduleId: editorMode === 'crear' ? formModulo : selectedActivity?.moduloId || formModulo,
+                        subModuleOrHint: editorMode === 'editar' ? selectedActivity?.id : undefined,
+                        teacherNote: formWorkModelNote,
+                      })}
+                      compact
+                    />
 
                     {/* Pista CPA desplegable */}
                     {formHint.trim() && (

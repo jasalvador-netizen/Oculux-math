@@ -27,6 +27,7 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import { WorkModelStudentCard } from './math/WorkModelComponents';
 import { ResponseFormatWidget } from './math/ResponseFormatWidget';
 import {
   InGameHelpBubble,
@@ -458,6 +459,8 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
   const nextMissionObj = misiones.find((m) => m.numero === activeMission.numero + 1);
   const inExecution = vista === 'consola' && !(vistaDocente && isDocente);
 
+  const activeWorkModel = activeMission.workModel || activeMission.overlayPatch?.workModel || null;
+
   if (inExecution) {
     return (
       <>
@@ -491,6 +494,7 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
           )}
           isVisualHintOpen={isVisualHintOpen}
           onToggleVisualHint={handleToggleVisualHint}
+          workModel={activeWorkModel}
         >
           {session && !session.completed && currentEntry ? (
             <div
@@ -656,6 +660,13 @@ export const OidoMaestroView: React.FC<OidoMaestroViewProps> = ({
                     className="oculux-stage-card w-full min-h-[76px] md:min-h-[56px] md:flex-1 rounded-xl p-2.5 text-xs sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-violet-500 resize-none"
                   />
                 </div>
+
+                <WorkModelStudentCard
+                  workModel={activeWorkModel}
+                  dark={isDarkStage}
+                  compact
+                  className="hidden md:block shrink-0"
+                />
 
                 {/* Truco de ayuda en bloque independiente debajo del bloc */}
                 <div className="w-full shrink-0 pt-0.5">

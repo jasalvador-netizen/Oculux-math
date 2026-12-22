@@ -67,7 +67,32 @@ const STAFF_ROLES: RolUsuario[] = [
   'coordinador_etapa',
   'responsable_institucion',
   'super_admin',
+  'superadmin',
 ];
+
+const ALL_VALID_USER_ROLES: RolUsuario[] = [
+  'alumno',
+  'profesor',
+  'translator',
+  'coordinador_etapa',
+  'responsable_institucion',
+  'super_admin',
+  'superadmin',
+];
+
+function isSuperAdminRoleValue(rol?: string | null): boolean {
+  return rol === 'super_admin' || rol === 'superadmin';
+}
+
+function countActiveSuperAdmins(): number {
+  return db
+    .getUsers()
+    .filter(
+      (u) =>
+        u.activo !== false &&
+        (isSuperAdminRoleValue(u.rol) || isSuperAdminEmail(u.email))
+    ).length;
+}
 
 function isStaffRole(rol?: string): boolean {
   return Boolean(rol && (STAFF_ROLES.includes(rol as RolUsuario) || rol === 'superadmin'));
@@ -243,14 +268,14 @@ function canManageTargetUser(
   }
   const actorRank = getRoleRank(actor);
   const targetRank = getRoleRank(target);
+  if (actorRank >= 5) {
+    return { allowed: true };
+  }
   if (actorRank <= 1 || actorRank <= targetRank) {
     return {
       allowed: false,
       reason: 'No tienes rango suficiente para gestionar a este usuario.',
     };
-  }
-  if (actorRank >= 5) {
-    return { allowed: true };
   }
   const targetColId =
     target.colegioId ||
@@ -373,7 +398,7 @@ function resolveSessionUser(
         db.getUsers().find((u) => u.id === verified.uid) ||
         db.getUserByEmail(verified.email);
       if (user && user.activo !== false) {
-        if (isSuperAdminEmail(user.email)) {
+        if (isSuperAdminEmail(user.email) && !isSuperAdminRoleValue(user.rol)) {
           user.rol = 'super_admin';
         }
         let effectiveUser: Usuario = user;
@@ -1962,7 +1987,7 @@ app.post('/api/auth/login-sso', (req, res) => {
       if (!user) {
         user = db.createUser(buildSuperAdminProfile(cleanEmail, name));
       } else {
-        if (user.rol !== 'super_admin') user.rol = 'super_admin';
+        if (!isSuperAdminRoleValue(user.rol)) user.rol = 'super_admin';
         if (user.activo === false) user.activo = true;
       }
       const sessionToken = signOculuxSessionToken(user);
@@ -2143,8 +2168,20 @@ app.post('/api/users', requireStaff, (req: AuthenticatedRequest, res) => {
     const actor = req.authUser!;
     const actorRank = getRoleRank(actor);
     const requestedRole = (req.body?.rol as RolUsuario) || 'alumno';
+    if (!ALL_VALID_USER_ROLES.includes(requestedRole)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Rol de usuario no válido.',
+      });
+    }
     const requestedRank = getRoleRank({ rol: requestedRole, email: req.body?.email } as Usuario);
-    if (requestedRank >= actorRank) {
+    if (isSuperAdminRoleValue(requestedRole) && actorRank < 5) {
+      return res.status(403).json({
+        success: false,
+        error: 'Solo un SuperAdmin autenticado puede crear cuentas con rol SuperAdmin.',
+      });
+    }
+    if (!isSuperAdminRoleValue(requestedRole) && requestedRank >= actorRank) {
       return res.status(403).json({
         success: false,
         error: 'No puedes crear cuentas con un rol igual o superior al tuyo.',
@@ -2265,16 +2302,37 @@ app.put('/api/users/:id', requireStaff, (req: AuthenticatedRequest, res) => {
     if (!target) {
       return res.status(404).json({ success: false, error: 'Usuario no encontrado.' });
     }
-    const perm = canManageTargetUser(actor, target);
-    if (!perm.allowed) {
-      return res.status(403).json({
-        success: false,
-        error: perm.reason || 'No autorizado para editar este usuario.',
-      });
-    }
-
     const body = req.body || {};
     const actorRank = getRoleRank(actor);
+    const isSelfEdit = actor.id === target.id;
+    if (isSelfEdit) {
+      if (actorRank < 5) {
+        return res.status(403).json({
+          success: false,
+          error: 'No puedes modificar tu propia cuenta desde este endpoint.',
+        });
+      }
+      if (body.rol !== undefined && !isSuperAdminRoleValue(body.rol)) {
+        return res.status(403).json({
+          success: false,
+          error: 'No puedes quitarte el rol de SuperAdmin a ti mismo.',
+        });
+      }
+      if (body.activo === false) {
+        return res.status(403).json({
+          success: false,
+          error: 'No puedes desactivar tu propia cuenta de SuperAdmin.',
+        });
+      }
+    } else {
+      const perm = canManageTargetUser(actor, target);
+      if (!perm.allowed) {
+        return res.status(403).json({
+          success: false,
+          error: perm.reason || 'No autorizado para editar este usuario.',
+        });
+      }
+    }
     const patch: {
       nombre?: string;
       apellidos?: string;
@@ -2362,6 +2420,8 @@ app.put('/api/users/:id', requireStaff, (req: AuthenticatedRequest, res) => {
           return res.status(403).json({ success: false, error: 'No autorizado para asignar usuarios a ese centro.' });
         }
         patch.colegioId = targetSchool.id;
+      } else if (actorRank >= 5 && body.colegioId === '') {
+        patch.colegioId = '';
       }
     }
 
@@ -2428,11 +2488,48 @@ app.put('/api/users/:id', requireStaff, (req: AuthenticatedRequest, res) => {
       if (actorRank < 5) {
         return res.status(403).json({ success: false, error: 'Solo SuperAdmin puede modificar el rol de un usuario.' });
       }
-      const allowedTargetRoles: RolUsuario[] = ['profesor', 'translator', 'coordinador_etapa', 'responsable_institucion', 'alumno'];
+      const allowedTargetRoles: RolUsuario[] = [
+        'profesor',
+        'translator',
+        'coordinador_etapa',
+        'responsable_institucion',
+        'alumno',
+        'super_admin',
+        'superadmin',
+      ];
       if (!allowedTargetRoles.includes(body.rol)) {
         return res.status(400).json({ success: false, error: 'Rol de usuario no válido.' });
       }
+      if (isSelfEdit && !isSuperAdminRoleValue(body.rol)) {
+        return res.status(403).json({
+          success: false,
+          error: 'No puedes quitarte el rol de SuperAdmin a ti mismo.',
+        });
+      }
       patch.rol = body.rol;
+    }
+
+    const targetIsActiveSuperAdmin =
+      target.activo !== false &&
+      (isSuperAdminRoleValue(target.rol) || isSuperAdminEmail(target.email));
+    const nextRole = patch.rol ?? target.rol;
+    const nextActive = patch.activo ?? (target.activo !== false);
+    if (
+      targetIsActiveSuperAdmin &&
+      (!isSuperAdminRoleValue(nextRole) || nextActive === false)
+    ) {
+      if (isSuperAdminEmail(target.email)) {
+        return res.status(403).json({
+          success: false,
+          error: 'No se puede degradar ni desactivar una cuenta SuperAdmin principal.',
+        });
+      }
+      if (countActiveSuperAdmins() <= 1) {
+        return res.status(403).json({
+          success: false,
+          error: 'Debe permanecer al menos un SuperAdmin activo en la plataforma.',
+        });
+      }
     }
     if (body.assignedLanguages !== undefined) {
       if (actorRank < 5) {
@@ -2469,7 +2566,7 @@ app.put('/api/users/:id', requireStaff, (req: AuthenticatedRequest, res) => {
   }
 });
 
-// Eliminar alumno existente (roles superiores al alumno dentro de su ámbito)
+// Eliminar usuario existente (roles superiores dentro de su ámbito; protegido contra auto-borrado y borrado del último SuperAdmin)
 app.delete('/api/users/:id', requireStaff, (req: AuthenticatedRequest, res) => {
   try {
     const actor = req.authUser!;
@@ -2477,11 +2574,33 @@ app.delete('/api/users/:id', requireStaff, (req: AuthenticatedRequest, res) => {
     if (!target) {
       return res.status(404).json({ success: false, error: 'Usuario no encontrado.' });
     }
+    if (actor.id === target.id) {
+      return res.status(403).json({
+        success: false,
+        error: 'No puedes eliminar tu propia cuenta.',
+      });
+    }
     const perm = canManageTargetUser(actor, target);
     if (!perm.allowed) {
       return res.status(403).json({
         success: false,
         error: perm.reason || 'No autorizado para eliminar este usuario.',
+      });
+    }
+    if (isSuperAdminEmail(target.email)) {
+      return res.status(403).json({
+        success: false,
+        error: 'No se puede eliminar una cuenta SuperAdmin principal.',
+      });
+    }
+    if (
+      isSuperAdminRoleValue(target.rol) &&
+      target.activo !== false &&
+      countActiveSuperAdmins() <= 1
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'No puedes eliminar al único SuperAdmin activo de la plataforma.',
       });
     }
     const deleted = db.deleteUser(target.id);
@@ -2519,8 +2638,18 @@ app.post('/api/users/bulk', requireStaff, (req: AuthenticatedRequest, res) => {
     const scopedUsers: Partial<Usuario>[] = [];
     for (const rawUser of users) {
       const requestedRole = (rawUser?.rol as RolUsuario) || 'alumno';
+      if (!ALL_VALID_USER_ROLES.includes(requestedRole)) {
+        return res.status(400).json({
+          error: 'Rol de usuario no válido en el archivo de importación.',
+        });
+      }
       const requestedRank = getRoleRank({ rol: requestedRole, email: rawUser?.email } as Usuario);
-      if (requestedRank >= actorRank) {
+      if (isSuperAdminRoleValue(requestedRole) && actorRank < 5) {
+        return res.status(403).json({
+          error: 'Solo un SuperAdmin autenticado puede importar cuentas con rol SuperAdmin.',
+        });
+      }
+      if (!isSuperAdminRoleValue(requestedRole) && requestedRank >= actorRank) {
         return res.status(403).json({
           error: 'No puedes importar cuentas con un rol igual o superior al tuyo.',
         });

@@ -122,8 +122,8 @@ export const MiniNavIcons: React.FC<MiniNavIconsProps> = ({
             onClick={() => !isLockedMod('gimnasio') && onTabChange('gimnasio')}
             title={
               isLockedMod('gimnasio')
-                ? `${pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })} · 🔒 ${lockMsg}`
-                : pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })
+                ? `${pick({ es: 'Gimnasio', eu: 'Gimnasioa', ca: 'Gimnàs', gl: 'Ximnasio' })} · 🔒 ${lockMsg}`
+                : pick({ es: 'Gimnasio', eu: 'Gimnasioa', ca: 'Gimnàs', gl: 'Ximnasio' })
             }
             className={`relative flex items-center justify-center p-2 rounded-xl transition-all shrink-0 border ${
               isLockedMod('gimnasio')

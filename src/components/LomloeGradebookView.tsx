@@ -1272,13 +1272,13 @@ export const LomloeGradebookView: React.FC<LomloeGradebookViewProps> = ({
           parts.push(`Precisión: ${last.precisionLectura}%`);
         }
         return {
-          titulo: 'Automático · Misión 0 Gimnasio',
+          titulo: 'Automático · Gimnasio',
           criterio,
           detalle: `${parts.join(' · ')}. Última: «${last.tituloActividad}».`,
         };
       }
       return {
-        titulo: 'Automático · Misión 0 Gimnasio',
+        titulo: 'Automático · Gimnasio',
         criterio,
         detalle: `Sin sesiones registradas todavía.${notaManualMsg}`,
       };

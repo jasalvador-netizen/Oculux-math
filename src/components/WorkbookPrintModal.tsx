@@ -17,12 +17,17 @@ import {
 } from 'lucide-react';
 import {
   CURSOS_PRIMARIA,
+  WORK_MODEL_NONE_ID,
+  buildAttachedWorkModel,
+  getGimnasioBaseStepCount,
   getGimnasioStep,
   getMathModulesMeta,
   normalizeCursoPrimaria,
+  savePaperWorksheetSession,
   type ModuloMatematicasId,
 } from '../data/math';
 import { formatCursoLabel, useTranslation } from '../i18n';
+import { WorkModelPickerField } from './math/WorkModelComponents';
 import type { ModuloAlumnoId, Usuario } from '../types/assessment';
 import { useOculuxBridgeOptional } from '../context/OculuxContextBridge';
 import { getGimnasioProgress } from '../utils/mathProgressStore';
@@ -131,6 +136,8 @@ export const WorkbookPrintModal: React.FC<WorkbookPrintModalProps> = ({
   const [layoutMode, setLayoutMode] = useState<WorkbookLayoutMode>('double');
   const [inkMode, setInkMode] = useState<WorkbookInkMode>('color');
   const [seedOffset, setSeedOffset] = useState<number>(() => Date.now() % 997);
+  const [workModelId, setWorkModelId] = useState<string>(WORK_MODEL_NONE_ID);
+  const [workModelNote, setWorkModelNote] = useState<string>('');
   const [mobileTab, setMobileTab] = useState<'config' | 'preview'>('preview');
   const [statusNotice, setStatusNotice] = useState<{
     kind: 'success' | 'popup_blocked';
@@ -210,6 +217,11 @@ export const WorkbookPrintModal: React.FC<WorkbookPrintModalProps> = ({
     return getGimnasioStep(norm, prog.currentStep, locale);
   }, [selectedCurso, currentUser?.id, currentUser?.nombre, locale]);
 
+  const gimnasioBaseStepCount = useMemo(
+    () => getGimnasioBaseStepCount(normalizeCursoPrimaria(selectedCurso)),
+    [selectedCurso]
+  );
+
   const stats = useMemo(
     () =>
       estimateWorkbookStats({
@@ -255,6 +267,18 @@ export const WorkbookPrintModal: React.FC<WorkbookPrintModalProps> = ({
       ? `${currentUser.nombre} ${currentUser.apellidos || ''}`.trim()
       : '';
 
+  const effectiveWorkModelModule = includeGimnasio && scope === 'mision' ? 'gimnasio' : selectedModulo;
+
+  const attachedWorkModel = useMemo(
+    () =>
+      buildAttachedWorkModel({
+        modelId: workModelId,
+        moduleId: effectiveWorkModelModule,
+        teacherNote: workModelNote,
+      }),
+    [workModelId, effectiveWorkModelModule, workModelNote]
+  );
+
   const builtWorkbook = useMemo(() => {
     if (!isOpen || authorizedModules.length === 0) return null;
     return buildWorkbookHtml({
@@ -280,6 +304,7 @@ export const WorkbookPrintModal: React.FC<WorkbookPrintModalProps> = ({
       classroomName: classroomName || undefined,
       schoolName: schoolName || undefined,
       seedOffset,
+      workModel: attachedWorkModel,
       baseAppUrl: typeof window !== 'undefined' ? `${window.location.origin}/` : undefined,
     });
   }, [
@@ -306,6 +331,29 @@ export const WorkbookPrintModal: React.FC<WorkbookPrintModalProps> = ({
     classroomName,
     schoolName,
     seedOffset,
+    attachedWorkModel,
+  ]);
+
+  useEffect(() => {
+    if (!isOpen || !builtWorkbook?.qrShortCode) return;
+    savePaperWorksheetSession({
+      id: `pws_${builtWorkbook.qrShortCode}`,
+      qrShortCode: builtWorkbook.qrShortCode,
+      moduleId: selectedModulo,
+      curso: normalizeCursoPrimaria(selectedCurso),
+      title: builtWorkbook.documentTitle,
+      missionId: String(selectedMissionNum),
+      workModel: attachedWorkModel,
+      createdAt: new Date().toISOString(),
+    });
+  }, [
+    isOpen,
+    builtWorkbook?.qrShortCode,
+    builtWorkbook?.documentTitle,
+    selectedModulo,
+    selectedCurso,
+    selectedMissionNum,
+    attachedWorkModel,
   ]);
 
   if (!isOpen) return null;
@@ -862,10 +910,10 @@ export const WorkbookPrintModal: React.FC<WorkbookPrintModalProps> = ({
                         </div>
                         <div className="text-[11px] text-slate-600 leading-snug">
                           {pick({
-                            es: `Escalón ${gimnasioCurrentStepMeta.escalon} de 8: ${gimnasioCurrentStepMeta.titulo}`,
-                            eu: `${gimnasioCurrentStepMeta.escalon}. maila (8tik): ${gimnasioCurrentStepMeta.titulo}`,
-                            ca: `Esglaó ${gimnasioCurrentStepMeta.escalon} de 8: ${gimnasioCurrentStepMeta.titulo}`,
-                            gl: `Chanzo ${gimnasioCurrentStepMeta.escalon} de 8: ${gimnasioCurrentStepMeta.titulo}`,
+                            es: `Escalón ${gimnasioCurrentStepMeta.escalon} de ${gimnasioBaseStepCount}: ${gimnasioCurrentStepMeta.titulo}`,
+                            eu: `${gimnasioCurrentStepMeta.escalon}. maila (${gimnasioBaseStepCount}tik): ${gimnasioCurrentStepMeta.titulo}`,
+                            ca: `Esglaó ${gimnasioCurrentStepMeta.escalon} de ${gimnasioBaseStepCount}: ${gimnasioCurrentStepMeta.titulo}`,
+                            gl: `Chanzo ${gimnasioCurrentStepMeta.escalon} de ${gimnasioBaseStepCount}: ${gimnasioCurrentStepMeta.titulo}`,
                           })}
                         </div>
                       </div>
@@ -1003,6 +1051,18 @@ export const WorkbookPrintModal: React.FC<WorkbookPrintModalProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Modelo o esquema de trabajo para la hoja impresa */}
+              {!isStudent && (
+                <WorkModelPickerField
+                  rawModule={effectiveWorkModelModule}
+                  selectedModelId={workModelId}
+                  teacherNote={workModelNote}
+                  onChangeModelId={setWorkModelId}
+                  onChangeTeacherNote={setWorkModelNote}
+                  compact
+                />
+              )}
 
               {/* Portada opcional y variante */}
               <div className="space-y-2">

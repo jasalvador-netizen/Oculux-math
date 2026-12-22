@@ -527,6 +527,7 @@ export interface MissionCardProps {
   };
   streakDays?: number;
   customBadge?: string;
+  spiralBadge?: 'repaso' | 'nuevo';
   actionLabel?: string;
   onClick: () => void;
 }
@@ -549,6 +550,7 @@ export const MissionCard: React.FC<MissionCardProps> = ({
   progressBar,
   streakDays,
   customBadge,
+  spiralBadge,
   actionLabel,
   onClick,
 }) => {
@@ -626,6 +628,23 @@ export const MissionCard: React.FC<MissionCardProps> = ({
                 }}
               >
                 {customBadge}
+              </span>
+            )}
+            {spiralBadge && (
+              <span
+                className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wide whitespace-nowrap shrink-0 border ${
+                  spiralBadge === 'repaso'
+                    ? isDarkStage
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-400/40'
+                      : 'bg-sky-100 text-sky-800 border-sky-300'
+                    : isDarkStage
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                    : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                }`}
+              >
+                {spiralBadge === 'repaso'
+                  ? pick({ es: 'Repaso', eu: 'Errepasoa', ca: 'Repàs', gl: 'Repaso' })
+                  : pick({ es: 'Nuevo', eu: 'Berria', ca: 'Nou', gl: 'Novo' })}
               </span>
             )}
             {teacherStatusPill && (

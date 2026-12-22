@@ -39,6 +39,26 @@ import {
   type WorkbookQrExerciseItem,
   type WorkbookQrPayload,
 } from '../utils/workbookPrintBuilder';
+import {
+  buildAttachedWorkModel,
+  findPaperWorksheetSessionByToken,
+  type AttachedWorkModel,
+} from '../data/math/workModels';
+import { WorkModelStudentCard } from './math/WorkModelComponents';
+
+function extractWorkModelIdFromRawInput(raw?: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const trimmed = raw.trim();
+    if (/^https?:\/\//i.test(trimmed)) {
+      return new URL(trimmed).searchParams.get('wm');
+    }
+    const match = trimmed.match(/[?&]wm=([^&#\s]+)/i);
+    return match ? decodeURIComponent(match[1]) : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface WorkbookAssistantSyncPayload {
   modId: ModuloMatematicasId;
@@ -52,6 +72,7 @@ export interface WorkbookQrAssistantModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialToken?: string | null;
+  initialWorkModelId?: string | null;
   defaultCurso?: string;
   defaultModulo?: ModuloMatematicasId;
   defaultMissionNumber?: number;
@@ -257,6 +278,7 @@ export const WorkbookQrAssistantModal: React.FC<WorkbookQrAssistantModalProps> =
   isOpen,
   onClose,
   initialToken,
+  initialWorkModelId,
   defaultCurso = '2º Primaria',
   defaultModulo = 'maestro_numero',
   defaultMissionNumber = 1,
@@ -300,6 +322,9 @@ export const WorkbookQrAssistantModal: React.FC<WorkbookQrAssistantModalProps> =
       (initialToken && decodeWorkbookQrToken(initialToken)) || fallbackPayload
     )
   );
+  const [scannedWorkModelId, setScannedWorkModelId] = useState<string | null>(
+    () => initialWorkModelId || extractWorkModelIdFromRawInput(initialToken)
+  );
   const [codeError, setCodeError] = useState<string | null>(null);
   const [codeSuccessMsg, setCodeSuccessMsg] = useState<string | null>(null);
 
@@ -342,9 +367,10 @@ export const WorkbookQrAssistantModal: React.FC<WorkbookQrAssistantModalProps> =
     const next = (initialToken && decodeWorkbookQrToken(initialToken)) || fallbackPayload;
     setPayload(next);
     setCodeInput(encodeWorkbookQrToken(next));
+    setScannedWorkModelId(initialWorkModelId || extractWorkModelIdFromRawInput(initialToken));
     setCodeError(null);
     setCodeSuccessMsg(null);
-  }, [isOpen, initialToken, fallbackPayload, stopCameraScanner]);
+  }, [isOpen, initialToken, initialWorkModelId, fallbackPayload, stopCameraScanner]);
 
   useEffect(() => {
     return () => {
@@ -365,6 +391,20 @@ export const WorkbookQrAssistantModal: React.FC<WorkbookQrAssistantModalProps> =
   }, [isOpen, onClose, stopCameraScanner]);
 
   const catalog = useMemo(() => buildWorkbookQrCatalog(payload, locale), [payload, locale]);
+
+  const attachedWorkModel = useMemo<AttachedWorkModel | null>(() => {
+    const savedSession =
+      findPaperWorksheetSessionByToken(catalog.token) ||
+      findPaperWorksheetSessionByToken(codeInput);
+    if (savedSession?.workModel) return savedSession.workModel;
+    if (scannedWorkModelId) {
+      return buildAttachedWorkModel({
+        modelId: scannedWorkModelId,
+        moduleId: payload.m,
+      });
+    }
+    return null;
+  }, [catalog.token, codeInput, scannedWorkModelId, payload.m]);
 
   const fallbackIngenioPuzzles = useMemo(
     () =>
@@ -509,6 +549,7 @@ export const WorkbookQrAssistantModal: React.FC<WorkbookQrAssistantModalProps> =
       const canonical = encodeWorkbookQrToken(parsed);
       setPayload(parsed);
       setCodeInput(canonical);
+      setScannedWorkModelId(extractWorkModelIdFromRawInput(rawScanned));
       setCodeError(null);
       setCodeSuccessMsg(
         pick({
@@ -708,6 +749,7 @@ export const WorkbookQrAssistantModal: React.FC<WorkbookQrAssistantModalProps> =
     setCodeError(null);
     setPayload(parsed);
     setCodeInput(canonical);
+    setScannedWorkModelId(extractWorkModelIdFromRawInput(codeInput));
     setCodeSuccessMsg(
       pick({
         es: `Cuaderno ${canonical} cargado.`,
@@ -1507,6 +1549,8 @@ export const WorkbookQrAssistantModal: React.FC<WorkbookQrAssistantModalProps> =
               <span>{syncNotice}</span>
             </div>
           )}
+
+          {attachedWorkModel && <WorkModelStudentCard workModel={attachedWorkModel} compact />}
 
           {activeTab === 'missions' ? (
             <div className="space-y-4">

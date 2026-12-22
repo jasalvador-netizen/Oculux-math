@@ -4,6 +4,7 @@ import {
   Compass,
   Flame,
   HelpCircle,
+  Lightbulb,
   Moon,
   ShieldCheck,
   Sun,
@@ -12,11 +13,13 @@ import {
   Zap,
 } from 'lucide-react';
 import type { CpaScaffoldSpec, MissionSessionState } from '../../engine/MissionEngine';
+import type { AttachedWorkModel } from '../../data/math/workModels';
 import { getAdaptiveLevelMeta } from '../../engine/AdaptiveEngine';
 import { useOculuxBridgeOptional, type PrimaryCycle } from '../../context/OculuxContextBridge';
 import { gameAudio } from '../../utils/gameAudioAndEffects';
 import { useTranslation } from '../../i18n';
 import { CpaMiniSvg } from './MasterySessionUI';
+import { WorkModelMobileModal } from './WorkModelComponents';
 
 export function resolveCycleNumber(curso?: string, bridgeCycle?: PrimaryCycle): 1 | 2 | 3 {
   if (bridgeCycle === 1 || bridgeCycle === 2 || bridgeCycle === 3) {
@@ -121,6 +124,7 @@ interface ChallengeArenaShellProps {
   isVisualHintOpen?: boolean;
   onToggleVisualHint?: () => void;
   visualHintLabel?: string;
+  workModel?: AttachedWorkModel | null;
   flushMain?: boolean;
   children: React.ReactNode;
 }
@@ -137,12 +141,24 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
   isVisualHintOpen = false,
   onToggleVisualHint,
   visualHintLabel,
+  workModel,
   flushMain = false,
   children,
 }) => {
   const { locale, pick } = useTranslation();
   const { activeCycle, studioLight, toggleStudioLight } = useStageTheme(curso);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => gameAudio.isEnabled());
+  const [workModelModalOpen, setWorkModelModalOpen] = useState<boolean>(false);
+
+  const hasWorkModel = Boolean(
+    workModel &&
+      ((Array.isArray(workModel.steps) && workModel.steps.length > 0) ||
+        (workModel.teacherNote && workModel.teacherNote.trim().length > 0))
+  );
+
+  useEffect(() => {
+    setWorkModelModalOpen(false);
+  }, [workModel?.id, workModel?.teacherNote]);
 
   useEffect(() => gameAudio.subscribe(setSoundEnabled), []);
 
@@ -271,6 +287,25 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
 
           {extraHudRight}
 
+          {hasWorkModel && (
+            <button
+              type="button"
+              onClick={() => {
+                gameAudio.playPop();
+                setWorkModelModalOpen(true);
+              }}
+              title="Ver esquema o modelo de trabajo"
+              className={`md:hidden min-h-[32px] h-8 px-2 rounded-xl border text-[11px] font-black inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 whitespace-nowrap ${
+                activeCycle === 3 && !studioLight
+                  ? 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-400/60 text-amber-200'
+                  : 'bg-amber-50 hover:bg-amber-100 border-amber-400 text-amber-900'
+              }`}
+            >
+              <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span>Modelo</span>
+            </button>
+          )}
+
           {activeCycle === 3 && (
             <button
               type="button"
@@ -359,6 +394,12 @@ export const ChallengeArenaShell: React.FC<ChallengeArenaShellProps> = ({
       >
         {children}
       </main>
+
+      <WorkModelMobileModal
+        open={workModelModalOpen}
+        onClose={() => setWorkModelModalOpen(false)}
+        workModel={workModel}
+      />
     </div>
   );
 };

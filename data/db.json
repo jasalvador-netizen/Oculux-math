@@ -35,6 +35,120 @@
           "fechaInicio": "2027-03-20",
           "fechaFin": "2027-06-23"
         }
+      },
+      "accesoModulos": {
+        "accesoTodosModulos": true,
+        "modulosHabilitados": [
+          "gimnasio",
+          "eleva",
+          "taquitoscopio",
+          "estrategias",
+          "oido_maestro",
+          "subo_nivel",
+          "diario",
+          "avances",
+          "detective"
+        ],
+        "cursosHabilitados": [
+          "1º Primaria",
+          "2º Primaria",
+          "3º Primaria",
+          "4º Primaria",
+          "5º Primaria",
+          "6º Primaria"
+        ],
+        "cursosConfig": {
+          "1º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "2º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "3º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "4º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "5º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "6º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          }
+        }
       }
     },
     {
@@ -70,6 +184,120 @@
           "nombre": "3º Trimestre",
           "fechaInicio": "2027-03-20",
           "fechaFin": "2027-06-23"
+        }
+      },
+      "accesoModulos": {
+        "accesoTodosModulos": true,
+        "modulosHabilitados": [
+          "gimnasio",
+          "eleva",
+          "taquitoscopio",
+          "estrategias",
+          "oido_maestro",
+          "subo_nivel",
+          "diario",
+          "avances",
+          "detective"
+        ],
+        "cursosHabilitados": [
+          "1º Primaria",
+          "2º Primaria",
+          "3º Primaria",
+          "4º Primaria",
+          "5º Primaria",
+          "6º Primaria"
+        ],
+        "cursosConfig": {
+          "1º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "2º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "3º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "4º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "5º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          },
+          "6º Primaria": {
+            "habilitado": true,
+            "accesoTodosModulos": true,
+            "modulosHabilitados": [
+              "gimnasio",
+              "eleva",
+              "taquitoscopio",
+              "estrategias",
+              "oido_maestro",
+              "subo_nivel",
+              "diario",
+              "avances",
+              "detective"
+            ]
+          }
         }
       }
     }
@@ -122,6 +350,20 @@
             2
           ]
         }
+      },
+      "accesoModulos": {
+        "accesoTodosModulosPermitidos": true,
+        "modulosHabilitados": [
+          "gimnasio",
+          "eleva",
+          "taquitoscopio",
+          "estrategias",
+          "oido_maestro",
+          "subo_nivel",
+          "diario",
+          "avances",
+          "detective"
+        ]
       }
     },
     {
@@ -164,6 +406,20 @@
             1
           ]
         }
+      },
+      "accesoModulos": {
+        "accesoTodosModulosPermitidos": true,
+        "modulosHabilitados": [
+          "gimnasio",
+          "eleva",
+          "taquitoscopio",
+          "estrategias",
+          "oido_maestro",
+          "subo_nivel",
+          "diario",
+          "avances",
+          "detective"
+        ]
       }
     },
     {
@@ -175,7 +431,21 @@
       "profesorId": "usr_prof_1",
       "tutorNombre": "Carmen Ruiz",
       "anoAcademico": "2026/2027",
-      "alumnosIds": []
+      "alumnosIds": [],
+      "accesoModulos": {
+        "accesoTodosModulosPermitidos": true,
+        "modulosHabilitados": [
+          "gimnasio",
+          "eleva",
+          "taquitoscopio",
+          "estrategias",
+          "oido_maestro",
+          "subo_nivel",
+          "diario",
+          "avances",
+          "detective"
+        ]
+      }
     },
     {
       "id": "aula_3",
@@ -186,10 +456,34 @@
       "profesorId": "usr_prof_2",
       "tutorNombre": "Alberto Sánchez",
       "anoAcademico": "2026/2027",
-      "alumnosIds": []
+      "alumnosIds": [],
+      "accesoModulos": {
+        "accesoTodosModulosPermitidos": true,
+        "modulosHabilitados": [
+          "gimnasio",
+          "eleva",
+          "taquitoscopio",
+          "estrategias",
+          "oido_maestro",
+          "subo_nivel",
+          "diario",
+          "avances",
+          "detective"
+        ]
+      }
     }
   ],
   "users": [
+    {
+      "id": "usr_jasalvador_montemolin",
+      "nombre": "J. A.",
+      "apellidos": "Salvador (Montemolín)",
+      "email": "jasalvador@lasallemontemolin.es",
+      "rol": "super_admin",
+      "colegioId": "col_2",
+      "activo": true,
+      "fechaCreacion": "2026-01-01"
+    },
     {
       "id": "usr_jasalvador",
       "nombre": "J. A.",
@@ -216,7 +510,8 @@
       "email": "h.vargas@fundacioneduca.org",
       "rol": "responsable_institucion",
       "activo": true,
-      "fechaCreacion": "2026-01-15"
+      "fechaCreacion": "2026-01-15",
+      "institucionId": "inst_sector_bilbao"
     },
     {
       "id": "usr_coord_1",
@@ -416,7 +711,10 @@
         3600,
         41500,
         3400
-      ]
+      ],
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fechaHora": "2026-03-01T09:15:00.000Z"
     },
     {
       "id": "prog_2",
@@ -445,7 +743,10 @@
         3100,
         3400,
         2800
-      ]
+      ],
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fechaHora": "2026-03-05T10:20:00.000Z"
     },
     {
       "id": "prog_3",
@@ -468,7 +769,10 @@
         2300,
         2100,
         2450
-      ]
+      ],
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fechaHora": "2026-03-02T11:30:00.000Z"
     },
     {
       "id": "prog_4",
@@ -499,7 +803,10 @@
         2100,
         1950,
         2400
-      ]
+      ],
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fechaHora": "2026-03-03T12:15:00.000Z"
     },
     {
       "id": "prog_1b",
@@ -532,7 +839,10 @@
       "calificacionCurricular": "Amarillo",
       "calificacionLomloe": "Amarillo",
       "modoTrabajo": "individual",
-      "tiempoEntrenadoSegundos": 58
+      "tiempoEntrenadoSegundos": 58,
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fechaHora": "2026-03-03T16:25:00.000Z"
     },
     {
       "id": "prog_5",
@@ -563,7 +873,10 @@
       ],
       "calificacionCurricular": "Verde",
       "modoTrabajo": "individual",
-      "tiempoEntrenadoSegundos": 48
+      "tiempoEntrenadoSegundos": 48,
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fechaHora": "2026-03-08T17:40:00.000Z"
     },
     {
       "id": "prog_5b",
@@ -584,7 +897,10 @@
       ],
       "calificacionCurricular": "Verde",
       "modoTrabajo": "individual",
-      "tiempoEntrenadoSegundos": 70
+      "tiempoEntrenadoSegundos": 70,
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fechaHora": "2026-03-11T09:15:00.000Z"
     },
     {
       "id": "prog_6",
@@ -604,7 +920,8 @@
       "copilotoNombre": "Ane Mendibil",
       "tiempoLecturaActivaSegundos": 95,
       "tiempoEntrenadoSegundos": 95,
-      "medallaOtorgada": "medalla_expresividad"
+      "medallaOtorgada": "medalla_expresividad",
+      "fechaHora": "2026-03-06T10:20:00.000Z"
     },
     {
       "id": "prog_7",
@@ -629,7 +946,8 @@
       },
       "calificacionCurricular": "Verde",
       "modoTrabajo": "individual",
-      "tiempoEntrenadoSegundos": 55
+      "tiempoEntrenadoSegundos": 55,
+      "fechaHora": "2026-03-12T11:30:00.000Z"
     },
     {
       "id": "prog_8",
@@ -645,7 +963,8 @@
       "puntuacionComprension": 92,
       "calificacionCurricular": "Verde",
       "modoTrabajo": "individual",
-      "tiempoEntrenadoSegundos": 70
+      "tiempoEntrenadoSegundos": 70,
+      "fechaHora": "2026-03-04T12:15:00.000Z"
     },
     {
       "id": "prog_9",
@@ -670,7 +989,8 @@
       },
       "calificacionCurricular": "Verde",
       "modoTrabajo": "individual",
-      "tiempoEntrenadoSegundos": 58
+      "tiempoEntrenadoSegundos": 58,
+      "fechaHora": "2026-03-11T16:25:00.000Z"
     },
     {
       "id": "prog_10",
@@ -686,7 +1006,8 @@
       "puntuacionComprension": 95,
       "calificacionCurricular": "Verde",
       "modoTrabajo": "individual",
-      "tiempoEntrenadoSegundos": 65
+      "tiempoEntrenadoSegundos": 65,
+      "fechaHora": "2026-03-09T17:40:00.000Z"
     },
     {
       "id": "prog_11",
@@ -711,7 +1032,175 @@
       },
       "calificacionCurricular": "Verde",
       "modoTrabajo": "individual",
-      "tiempoEntrenadoSegundos": 60
+      "tiempoEntrenadoSegundos": 60,
+      "fechaHora": "2026-03-14T09:15:00.000Z"
+    },
+    {
+      "id": "prog_seed_oido_1",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fecha": "2026-03-13",
+      "fechaHora": "2026-03-13T09:35:00.000Z",
+      "tipoSesion": "oido_maestro",
+      "tituloActividad": "Oído Maestro: Escucha Activa en el Bosque",
+      "puntuacionComprension": 86,
+      "preguntasAcertadas": 6,
+      "preguntasTotales": 7,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 210
+    },
+    {
+      "id": "prog_seed_oido_2",
+      "alumnoId": "usr_alum_2",
+      "alumnoNombre": "Sofía Navarro",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fecha": "2026-03-14",
+      "fechaHora": "2026-03-14T10:15:00.000Z",
+      "tipoSesion": "oido_maestro",
+      "tituloActividad": "Oído Maestro: Entrevista al Astronauta",
+      "puntuacionComprension": 92,
+      "preguntasAcertadas": 7,
+      "preguntasTotales": 7,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "copiloto",
+      "copilotoNombre": "Lucas Mateo",
+      "tiempoEntrenadoSegundos": 240
+    },
+    {
+      "id": "prog_seed_subo_1",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fecha": "2026-03-13",
+      "fechaHora": "2026-03-13T11:20:00.000Z",
+      "tipoSesion": "subo_nivel",
+      "tituloActividad": "Subo de Nivel: Ortografía y Mayúsculas",
+      "puntuacionComprension": 80,
+      "preguntasAcertadas": 8,
+      "preguntasTotales": 10,
+      "calificacionCurricular": "Amarillo",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 195
+    },
+    {
+      "id": "prog_seed_subo_2",
+      "alumnoId": "usr_alum_b1",
+      "alumnoNombre": "Martín Alonso",
+      "curso": "3º Primaria",
+      "colegioId": "col_1",
+      "aulaId": "aula_2",
+      "fecha": "2026-03-15",
+      "fechaHora": "2026-03-15T16:40:00.000Z",
+      "tipoSesion": "subo_nivel",
+      "tituloActividad": "Subo de Nivel: Concordancia y Verbos",
+      "puntuacionComprension": 88,
+      "preguntasAcertadas": 9,
+      "preguntasTotales": 10,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 230
+    },
+    {
+      "id": "prog_seed_taqui_1",
+      "alumnoId": "usr_alum_2",
+      "alumnoNombre": "Sofía Navarro",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fecha": "2026-03-12",
+      "fechaHora": "2026-03-12T10:50:00.000Z",
+      "tipoSesion": "taquitoscopio",
+      "tituloActividad": "Taquitoscopio: Fijación Rápida Nivel 2",
+      "ppmSilenciosa": 132,
+      "puntuacionComprension": 90,
+      "preguntasAcertadas": 9,
+      "preguntasTotales": 10,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 165
+    },
+    {
+      "id": "prog_seed_det_1",
+      "alumnoId": "usr_alum_10",
+      "alumnoNombre": "Markel Zubia",
+      "curso": "5º Primaria",
+      "colegioId": "col_2",
+      "aulaId": "aula_3",
+      "fecha": "2026-03-14",
+      "fechaHora": "2026-03-14T11:45:00.000Z",
+      "tipoSesion": "detective",
+      "tituloActividad": "Detective CE6: Exoplaneta K2-18b",
+      "puntuacionComprension": 90,
+      "preguntasAcertadas": 9,
+      "preguntasTotales": 10,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "copiloto",
+      "copilotoNombre": "Leire Iturbe",
+      "tiempoEntrenadoSegundos": 280
+    },
+    {
+      "id": "prog_seed_det_2",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fecha": "2026-03-15",
+      "fechaHora": "2026-03-15T17:15:00.000Z",
+      "tipoSesion": "detective",
+      "tituloActividad": "Detective CE6: ¿Cómo caen los gatos?",
+      "puntuacionComprension": 80,
+      "preguntasAcertadas": 8,
+      "preguntasTotales": 10,
+      "calificacionCurricular": "Amarillo",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 215
+    },
+    {
+      "id": "prog_seed_eleva_1",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fecha": "2026-03-11",
+      "fechaHora": "2026-03-11T09:50:00.000Z",
+      "tipoSesion": "eleva",
+      "tituloActividad": "ELEVA: Articulación y Entonación",
+      "puntuacionComprension": 85,
+      "precisionLectura": 91,
+      "preguntasAcertadas": 8,
+      "preguntasTotales": 10,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "copiloto",
+      "copilotoNombre": "Sofía Navarro",
+      "tiempoEntrenadoSegundos": 185
+    },
+    {
+      "id": "prog_seed_diario_1",
+      "alumnoId": "usr_alum_1",
+      "alumnoNombre": "Lucas Mateo",
+      "curso": "2º Primaria",
+      "colegioId": "col_1",
+      "aulaId": "aula_1",
+      "fecha": "2026-03-10",
+      "fechaHora": "2026-03-10T18:10:00.000Z",
+      "tipoSesion": "diario_lector",
+      "tituloActividad": "Diario Lector: El Principito",
+      "puntuacionComprension": 100,
+      "preguntasAcertadas": 2,
+      "preguntasTotales": 2,
+      "calificacionCurricular": "Verde",
+      "modoTrabajo": "individual",
+      "tiempoEntrenadoSegundos": 180
     }
   ],
   "books": [
@@ -931,5 +1420,49 @@
       "medallaOtorgada": "medalla_expresividad",
       "palabrasAliento": "¡Hiciste muy bien las voces de los personajes!"
     }
-  ]
+  ],
+  "accessControls": [
+    {
+      "id": "acl_global",
+      "scopeTipo": "global",
+      "scopeId": "global",
+      "scopeNombre": "Toda la Red Oculux",
+      "habilitado": false,
+      "horaInicio": "08:00",
+      "horaFin": "20:30",
+      "diasPermitidos": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "limiteDiarioMinutos": 60,
+      "bloquearFueraHorario": false,
+      "actualizadoPor": "Sistema",
+      "fechaActualizacion": "2026-09-01"
+    }
+  ],
+  "institutions": [
+    {
+      "id": "inst_sector_centro",
+      "nombre": "Sector Centro",
+      "codigo": "SEC-CEN",
+      "localidad": "Madrid",
+      "fechaCreacion": "2026-09-01",
+      "activo": true
+    },
+    {
+      "id": "inst_sector_bilbao",
+      "nombre": "Sector Bilbao",
+      "codigo": "SEC-BIL",
+      "localidad": "Bilbao",
+      "responsableId": "usr_resp_1",
+      "fechaCreacion": "2026-09-01",
+      "activo": true
+    }
+  ],
+  "activityPatches": {}
 }

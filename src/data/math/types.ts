@@ -1,6 +1,8 @@
 // Tipos modulares para la plataforma gamificada de Matemáticas (1.º a 6.º de Primaria)
 // Enfoque socioconstructivista, CPA (Concreto-Pictórico-Abstracto) y Método IDEAL ("Carta Náutica")
 
+import type { AttachedWorkModel } from './workModels';
+
 export type CursoPrimaria =
   | '1º Primaria'
   | '2º Primaria'
@@ -46,6 +48,7 @@ export interface ActivityLocalePatch {
   explanation?: string;
   dificultad?: 'inicial' | 'intermedio' | 'avanzado';
   notasPedagogicas?: string;
+  workModel?: AttachedWorkModel | null;
   issueType?: string;
   updatedBy?: string;
   updatedAt?: string;
@@ -90,6 +93,7 @@ export interface MathQuestionOverlayPatch {
   dificultad?: 'inicial' | 'intermedio' | 'avanzado';
   locale?: 'es' | 'ca' | 'eu' | 'gl';
   notasPedagogicas?: string;
+  workModel?: AttachedWorkModel | null;
   isCustomNew?: boolean;
 }
 
@@ -411,6 +415,7 @@ export interface LaboratorioIdealMision {
   customOrderingDirection?: string;
   customHint?: string;
   customExplanation?: string;
+  workModel?: AttachedWorkModel | null;
 }
 
 export type IdealLocaleKey = 'es' | 'eu' | 'ca' | 'gl';
@@ -469,6 +474,7 @@ export interface OidoMatematicoMision {
   isCustomActivity?: boolean;
   customBadge?: string;
   customActivityId?: string;
+  workModel?: AttachedWorkModel | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -597,6 +603,7 @@ export interface MaestroNumeroMision {
   customOrderingItems?: string[];
   customOrderingDirection?: string;
   customHint?: string;
+  workModel?: AttachedWorkModel | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -682,6 +689,7 @@ export interface CustomGimnasioPayload {
   exerciseCount: number;
   hint?: string;
   explanation?: string;
+  workModel?: AttachedWorkModel | null;
 }
 
 export interface CustomMaestroPayload {
@@ -699,6 +707,7 @@ export interface CustomMaestroPayload {
   hint?: string;
   explanation?: string;
   targetSubmodule?: 'maestro' | 'ideal';
+  workModel?: AttachedWorkModel | null;
 }
 
 export interface CustomFlashPayload {
@@ -710,6 +719,7 @@ export interface CustomFlashPayload {
   timeLimitSec: number;
   totalQuestions: number;
   hint?: string;
+  workModel?: AttachedWorkModel | null;
 }
 
 export interface CustomSalonPayload {
@@ -721,6 +731,7 @@ export interface CustomSalonPayload {
   gridSize?: 3 | 4 | 6;
   hint?: string;
   explanation?: string;
+  workModel?: AttachedWorkModel | null;
 }
 
 export interface CustomManipulativosPayload {
@@ -730,6 +741,7 @@ export interface CustomManipulativosPayload {
   unit?: string;
   hint?: string;
   explanation?: string;
+  workModel?: AttachedWorkModel | null;
 }
 
 export interface CustomOidoMaestroQuestion {
@@ -743,6 +755,7 @@ export interface CustomOidoMaestroPayload {
   ttsText: string;
   questions: CustomOidoMaestroQuestion[];
   hint?: string;
+  workModel?: AttachedWorkModel | null;
 }
 
 export type CustomActivityPayload =
@@ -766,6 +779,7 @@ export interface CustomActivityItem<TPayload extends CustomActivityPayload = Cus
   translationStatus?: Record<SupportedLang, TranslationStatus>;
   translations?: Partial<Record<SupportedLang, LocalizedActivityContent>>;
   payload: TPayload;
+  workModel?: AttachedWorkModel | null;
   createdBy: string;
   createdByName?: string;
   colegioId?: string;

@@ -70,6 +70,7 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import { WorkModelStudentCard } from './math/WorkModelComponents';
 import { ResponseFormatWidget } from './math/ResponseFormatWidget';
 import {
   InGameHelpBubble,
@@ -948,6 +949,8 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
         ? 'espacio'
         : 'plano';
 
+    const activeWorkModel = activeMission.workModel || activeMission.overlayPatch?.workModel || null;
+
     return (
       <>
         <ChallengeArenaShell
@@ -970,6 +973,7 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
           )}
           isVisualHintOpen={isVisualHintOpen}
           onToggleVisualHint={handleToggleVisualHint}
+          workModel={activeWorkModel}
         >
           {session && !session.completed && currentEntry ? (
             <div className="flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 flex-1 min-h-0 overflow-hidden">
@@ -1087,6 +1091,13 @@ export const EstrategiasLectorasView: React.FC<EstrategiasLectorasViewProps> = (
                     )}
                   </div>
                 </div>
+
+                <WorkModelStudentCard
+                  workModel={activeWorkModel}
+                  dark={isDarkStage}
+                  compact
+                  className="hidden md:block shrink-0"
+                />
 
                 <InlineVisualHintCard
                   open={isVisualHintOpen}

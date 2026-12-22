@@ -43,6 +43,8 @@ import {
   useCustomActivities,
 } from '../utils/curriculumOverlayHelper';
 import { gameAudio } from '../utils/gameAudioAndEffects';
+import { WorkModelPickerField } from './math/WorkModelComponents';
+import { WORK_MODEL_NONE_ID, buildAttachedWorkModel } from '../data/math/workModels';
 
 const MODULE_META: Record<
   CustomActivityModule,
@@ -217,6 +219,10 @@ export const UnifiedCustomActivityPanel: React.FC<UnifiedCustomActivityPanelProp
     { prompt: '', options: ['', '', ''], correctIndex: 0, explanation: '' },
   ]);
 
+  // Unified Work Model / Schema
+  const [workModelId, setWorkModelId] = useState<string>(WORK_MODEL_NONE_ID);
+  const [workModelNote, setWorkModelNote] = useState<string>('');
+
   const resetEsBridgeFields = () => {
     setEsBridgeTitle('');
     setEsBridgeDescription('');
@@ -266,6 +272,8 @@ export const UnifiedCustomActivityPanel: React.FC<UnifiedCustomActivityPanelProp
     setOTtsText('');
     setOHint('');
     setOQuestions([{ prompt: '', options: ['', '', ''], correctIndex: 0, explanation: '' }]);
+    setWorkModelId(WORK_MODEL_NONE_ID);
+    setWorkModelNote('');
   };
 
   const loadForEdit = (rawItem: CustomActivityItem) => {
@@ -316,6 +324,9 @@ export const UnifiedCustomActivityPanel: React.FC<UnifiedCustomActivityPanelProp
     setTitle(item.title);
     setDescription(item.description || '');
     setStatusMsg(null);
+    const existingWm = item.workModel || (item.payload as any)?.workModel || null;
+    setWorkModelId(existingWm?.id || WORK_MODEL_NONE_ID);
+    setWorkModelNote(existingWm?.teacherNote || '');
 
     if (item.module === 'gimnasio') {
       const p = item.payload as CustomGimnasioPayload;
@@ -655,6 +666,14 @@ export const UnifiedCustomActivityPanel: React.FC<UnifiedCustomActivityPanelProp
       } satisfies CustomOidoMaestroPayload;
     }
 
+    const attachedWorkModel = buildAttachedWorkModel({
+      modelId: workModelId,
+      moduleId: moduleKey,
+      subModuleOrHint: moduleKey === 'maestro' ? mTarget : undefined,
+      teacherNote: workModelNote,
+    });
+    payload = { ...payload, workModel: attachedWorkModel };
+
     const finalEnabledLangs: SupportedLang[] = onlyRefLang
       ? [language]
       : Array.from(new Set([language, ...selectedEnabledLangs]));
@@ -721,6 +740,7 @@ export const UnifiedCustomActivityPanel: React.FC<UnifiedCustomActivityPanelProp
           title: cleanTitle,
           description: description.trim(),
           payload,
+          workModel: attachedWorkModel,
         });
         if (activity) {
           gameAudio.playSuccess();
@@ -758,6 +778,7 @@ export const UnifiedCustomActivityPanel: React.FC<UnifiedCustomActivityPanelProp
           title: cleanTitle,
           description: description.trim(),
           payload,
+          workModel: attachedWorkModel,
           createdBy: teacherId,
           createdByName: teacherName || 'Docente',
           isActive: true,
@@ -1789,6 +1810,17 @@ export const UnifiedCustomActivityPanel: React.FC<UnifiedCustomActivityPanelProp
                   </div>
                 </div>
               )}
+
+              {/* ---------------- MODELO / ESQUEMA DE TRABAJO ---------------- */}
+              <WorkModelPickerField
+                rawModule={moduleKey}
+                subModuleOrHint={moduleKey === 'maestro' ? mTarget : undefined}
+                selectedModelId={workModelId}
+                teacherNote={workModelNote}
+                onChangeModelId={setWorkModelId}
+                onChangeTeacherNote={setWorkModelNote}
+                compact
+              />
 
               {/* ---------------- VERSIÓN PUENTE EN CASTELLANO (ES) ---------------- */}
               {language !== 'es' && scope === 'global' && (

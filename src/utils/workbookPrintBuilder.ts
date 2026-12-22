@@ -2,6 +2,7 @@ import {
   CURSOS_PRIMARIA,
   getDetectiveMissions,
   getFlashMissions,
+  getGimnasioBaseStepCount,
   getGimnasioStep,
   getGimnasioSteps,
   getIdealMissions,
@@ -10,6 +11,8 @@ import {
   getOidoMissions,
   getSalonMissions,
   normalizeCursoPrimaria,
+  WORK_MODEL_NONE_ID,
+  type AttachedWorkModel,
   type CursoPrimaria,
   type ModuloMatematicasId,
 } from '../data/math';
@@ -89,6 +92,7 @@ export interface WorkbookBuildConfig {
   classroomName?: string;
   schoolName?: string;
   seedOffset?: number;
+  workModel?: AttachedWorkModel | null;
 }
 
 export interface WorkbookMissionOption {
@@ -674,6 +678,34 @@ function esc(value: unknown): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function renderWorkModelPrintBox(workModel?: AttachedWorkModel | null): string {
+  if (!workModel) return '';
+  const steps = Array.isArray(workModel.steps) ? workModel.steps.filter(Boolean) : [];
+  const note = workModel.teacherNote ? workModel.teacherNote.trim() : '';
+  if (steps.length === 0 && !note) return '';
+  const titleText =
+    workModel.id !== WORK_MODEL_NONE_ID
+      ? workModel.label
+      : 'Orientación de trabajo';
+  const stepsHtml =
+    steps.length > 0
+      ? `<ol class="work-model-print-steps">${steps
+          .map((st, idx) => `<li><span class="wm-step-num">${idx + 1}</span><span>${esc(st)}</span></li>`)
+          .join('')}</ol>`
+      : '';
+  const noteHtml = note
+    ? `<div class="work-model-print-note"><strong>Consejo de tu profe:</strong> ${esc(note)}</div>`
+    : '';
+  return `<aside class="work-model-print-box" aria-label="Esquema de trabajo">
+    <div class="work-model-print-head">
+      <span class="wm-badge">💡 Modelo de trabajo</span>
+      <strong class="wm-title">${esc(titleText)}</strong>
+    </div>
+    ${stepsHtml}
+    ${noteHtml}
+  </aside>`;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -2844,13 +2876,13 @@ function buildGimnasioWorkbookSections(params: {
         totalChallenges += challenges.length;
 
         indexLines.push(
-          renderIdxLine(`${m0Copy.levelWord} ${stepMeta.escalon}/8: ${stepMeta.titulo}`, pageNum)
+          renderIdxLine(`${m0Copy.levelWord} ${stepMeta.escalon}/${allSteps.length}: ${stepMeta.titulo}`, pageNum)
         );
 
         const cardsHtml = challenges.map((ch, idx) => renderChallengeCard(ch, idx)).join('');
         pairStepsHtml += `<section class="mission-section gimnasio-step-block">
           ${renderMissionHeaderHtml({
-            badgeText: `M0 · ${m0Copy.levelWord} ${stepMeta.escalon}/8`,
+            badgeText: `M0 · ${m0Copy.levelWord} ${stepMeta.escalon}/${allSteps.length}`,
             title: stepMeta.titulo,
             subText: stepMeta.competenciaLomloe,
             tipLabel: labels.rememberTip,
@@ -2869,7 +2901,7 @@ function buildGimnasioWorkbookSections(params: {
           )
           .join('');
         answerMissionsHtml.push(`<div class="ak-mission">
-          <div class="ak-mission-title">${esc(m0Copy.levelWord)} ${stepMeta.escalon}/8: ${esc(stepMeta.titulo)}</div>
+          <div class="ak-mission-title">${esc(m0Copy.levelWord)} ${stepMeta.escalon}/${allSteps.length}: ${esc(stepMeta.titulo)}</div>
           <ol class="ak-list">${ansItems}</ol>
         </div>`);
       });
@@ -2912,6 +2944,7 @@ function buildGimnasioWorkbookSections(params: {
   }
 
   // Modo: Nivel actual del alumno
+  const totalBaseSteps = getGimnasioBaseStepCount(curso);
   const stepMeta = getGimnasioStep(curso, currentStep, locale);
   const challenges = generateGimnasioStepExamples(curso, stepMeta.escalon, exercisesPerMission, locale);
   const cardsHtml = challenges.map((ch, i) => renderChallengeCard(ch, i)).join('');
@@ -2920,12 +2953,12 @@ function buildGimnasioWorkbookSections(params: {
   const bodyHtml = `<div class="module-block gimnasio-module-block">
     <div class="module-banner" style="border-color:${accentHex};">
       <span class="module-banner-tag" style="color:${accentHex};">${esc(m0Copy.moduleTitle)} · ${esc(cursoLabel)}</span>
-      <h2 class="module-banner-title">${esc(`${m0Copy.levelWord} ${stepMeta.escalon} / 8: ${stepMeta.titulo}`)}</h2>
+      <h2 class="module-banner-title">${esc(`${m0Copy.levelWord} ${stepMeta.escalon} / ${totalBaseSteps}: ${stepMeta.titulo}`)}</h2>
       <span class="module-banner-desc">${esc(stepMeta.subtitulo)}</span>
     </div>
     <section class="mission-section gimnasio-step-block">
       ${renderMissionHeaderHtml({
-        badgeText: `M0 · ${m0Copy.levelWord} ${stepMeta.escalon}/8`,
+        badgeText: `M0 · ${m0Copy.levelWord} ${stepMeta.escalon}/${totalBaseSteps}`,
         title: stepMeta.titulo,
         subText: stepMeta.competenciaLomloe,
         tipLabel: labels.rememberTip,
@@ -2942,7 +2975,7 @@ function buildGimnasioWorkbookSections(params: {
   const indexGroupHtml = `<div class="cover-index-group">
     <div class="cover-index-mod" style="color:${accentHex};">${esc(m0Copy.moduleTitle)}</div>
     <div class="cover-index-items">${renderIdxLine(
-      `${m0Copy.levelWord} ${stepMeta.escalon}/8: ${stepMeta.titulo}`,
+      `${m0Copy.levelWord} ${stepMeta.escalon}/${totalBaseSteps}: ${stepMeta.titulo}`,
       params.startPage
     )}</div>
   </div>`;
@@ -2956,7 +2989,7 @@ function buildGimnasioWorkbookSections(params: {
   const answerKeyHtml = `<div class="ak-module">
     <div class="ak-mod-title" style="color:${accentHex};border-color:${accentHex};">${esc(m0Copy.moduleTitle)}</div>
     <div class="ak-mission">
-      <div class="ak-mission-title">${esc(m0Copy.levelWord)} ${stepMeta.escalon}/8: ${esc(stepMeta.titulo)}</div>
+      <div class="ak-mission-title">${esc(m0Copy.levelWord)} ${stepMeta.escalon}/${totalBaseSteps}: ${esc(stepMeta.titulo)}</div>
       <ol class="ak-list">${ansItems}</ol>
     </div>
   </div>`;
@@ -3615,7 +3648,11 @@ export function buildWorkbookHtml(config: WorkbookBuildConfig): BuiltWorkbookRes
       ? `${window.location.origin}/`
       : 'https://oculuxmath.app/');
   const qrJoiner = baseUrlClean.includes('?') ? '&' : '?';
-  const qrFullUrl = `${baseUrlClean}${qrJoiner}workbook=${encodeURIComponent(qrShortCode)}`;
+  const wmParam =
+    config.workModel && config.workModel.id && config.workModel.id !== WORK_MODEL_NONE_ID
+      ? `&wm=${encodeURIComponent(config.workModel.id)}`
+      : '';
+  const qrFullUrl = `${baseUrlClean}${qrJoiner}workbook=${encodeURIComponent(qrShortCode)}${wmParam}`;
   const qrSvgTopRight = generateWorkbookQrSvg(qrFullUrl, 56);
   const qrSvgLarge = generateWorkbookQrSvg(qrFullUrl, 56);
   const qrSvgCompact = generateWorkbookQrSvg(qrFullUrl, 44);
@@ -3973,7 +4010,8 @@ export function buildWorkbookHtml(config: WorkbookBuildConfig): BuiltWorkbookRes
         ${qrSvgTopRight ? `<span class="sfh-qr-mini">${qrSvgTopRight}</span>` : ''}
         <span class="sfh-qr-code">${esc(qrShortCode)}</span>
       </div>
-    </header>`;
+    </header>
+    ${renderWorkModelPrintBox(config.workModel)}`;
 
     const regularBodyHtml = isSpiralOrder
       ? spiralBlocks
@@ -4463,6 +4501,75 @@ export function buildWorkbookHtml(config: WorkbookBuildConfig): BuiltWorkbookRes
       color: #000000;
       white-space: nowrap;
       letter-spacing: 0.02em;
+    }
+    .work-model-print-box {
+      border: 1.2px solid #cbd5e1;
+      border-left: 3.5px solid #f59e0b;
+      border-radius: 7px;
+      background: #fffbeb;
+      padding: 6px 9px;
+      margin-bottom: 7px;
+      font-size: 8pt;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .work-model-print-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .wm-badge {
+      font-size: 7pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      border-radius: 4px;
+      padding: 1px 6px;
+    }
+    .wm-title {
+      font-size: 8.6pt;
+      color: #0f172a;
+    }
+    .work-model-print-steps {
+      list-style: none;
+      margin: 2px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 3px 10px;
+      color: #334155;
+      font-size: 7.6pt;
+    }
+    .work-model-print-steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .wm-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #3730a3;
+      font-weight: 800;
+      font-size: 6.8pt;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .work-model-print-note {
+      margin-top: 4px;
+      padding-top: 3px;
+      border-top: 1px dashed #fcd34d;
+      font-size: 7.7pt;
+      color: #78350f;
     }
     .cover-brand-group {
       display: flex;
@@ -6148,6 +6255,9 @@ export function buildWorkbookHtml(config: WorkbookBuildConfig): BuiltWorkbookRes
     body[data-wb-ink="bw"] .cover-index-head,
     body[data-wb-ink="bw"] .cover-index-edition,
     body[data-wb-ink="bw"] .sheet-first-header,
+    body[data-wb-ink="bw"] .work-model-print-box,
+    body[data-wb-ink="bw"] .wm-badge,
+    body[data-wb-ink="bw"] .wm-step-num,
     body[data-wb-ink="bw"] .cover-course-badge,
     body[data-wb-ink="bw"] .cover-fields,
     body[data-wb-ink="bw"] .cover-passport-card,

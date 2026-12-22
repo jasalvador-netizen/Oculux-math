@@ -480,8 +480,8 @@ export const MODULE_TEXTS: Record<
 > = {
   es: {
     gimnasio: {
-      titulo: 'Misión 0 · Gimnasio',
-      shortLabel: 'Misión 0',
+      titulo: 'Gimnasio',
+      shortLabel: 'Gimnasio',
       subtitulo: 'Entrenamiento diario CPA en 8 escalones progresivos',
       enfoque: 'Cimientos CPA',
       badge: '8 Escalones',
@@ -531,8 +531,8 @@ export const MODULE_TEXTS: Record<
   },
   eu: {
     gimnasio: {
-      titulo: '0. Misioa · Gimnasioa',
-      shortLabel: '0. Misioa',
+      titulo: 'Gimnasioa',
+      shortLabel: 'Gimnasioa',
       subtitulo: 'Eguneroko CPA entrenamendua 8 maila progresibotan',
       enfoque: 'CPA oinarriak',
       badge: '8 Maila',
@@ -582,8 +582,8 @@ export const MODULE_TEXTS: Record<
   },
   ca: {
     gimnasio: {
-      titulo: 'Missió 0 · Gimnàs',
-      shortLabel: 'Missió 0',
+      titulo: 'Gimnàs',
+      shortLabel: 'Gimnàs',
       subtitulo: 'Entrenament diari CPA en 8 esglaons progressius',
       enfoque: 'Fonaments CPA',
       badge: '8 Esglaons',
@@ -633,8 +633,8 @@ export const MODULE_TEXTS: Record<
   },
   gl: {
     gimnasio: {
-      titulo: 'Misión 0 · Ximnasio',
-      shortLabel: 'Misión 0',
+      titulo: 'Ximnasio',
+      shortLabel: 'Ximnasio',
       subtitulo: 'Adestramento diario CPA en 8 chanzos progresivos',
       enfoque: 'Cimentos CPA',
       badge: '8 Chanzos',

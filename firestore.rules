@@ -55,7 +55,7 @@ service cloud.firestore {
         isSignedIn() &&
         userProfileExists() &&
         getUserProfile().activo == true &&
-        getUserProfile().rol == 'super_admin'
+        getUserProfile().rol in ['super_admin', 'superadmin']
       );
     }
 
@@ -69,7 +69,8 @@ service cloud.firestore {
             'profesor',
             'coordinador_etapa',
             'responsable_institucion',
-            'super_admin'
+            'super_admin',
+            'superadmin'
           ]
         )
       );
@@ -86,7 +87,8 @@ service cloud.firestore {
           getUserProfile().rol in [
             'profesor',
             'coordinador_etapa',
-            'super_admin'
+            'super_admin',
+            'superadmin'
           ]
         )
       );
@@ -127,9 +129,11 @@ service cloud.firestore {
         data.email.size() <= 160 &&
         data.rol in [
           'super_admin',
+          'superadmin',
           'responsable_institucion',
           'coordinador_etapa',
           'profesor',
+          'translator',
           'alumno'
         ] &&
         (!('colegioId' in data) || isValidId(data.colegioId)) &&
@@ -555,7 +559,16 @@ service cloud.firestore {
         isValidUserProfile(incoming()) &&
         incoming().uid == existing().uid &&
         (
-          isSuperAdmin() ||
+          (
+            isSuperAdmin() &&
+            (
+              userId != request.auth.uid ||
+              (
+                incoming().rol in ['super_admin', 'superadmin'] &&
+                incoming().activo == true
+              )
+            )
+          ) ||
           (
             request.auth.uid == userId &&
             incoming().rol == existing().rol &&
@@ -566,7 +579,7 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isSuperAdmin() && isValidId(userId);
+      allow delete: if isSuperAdmin() && isValidId(userId) && userId != request.auth.uid;
     }
 
     // -----------------------------------------------------------------

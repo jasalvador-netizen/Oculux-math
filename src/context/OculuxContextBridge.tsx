@@ -180,7 +180,8 @@ export function resolveExternalRole(rolesInput: string[]): {
     (r) =>
       r.includes('institution_admin') ||
       r.includes('responsable_institucion') ||
-      r.includes('super_admin')
+      r.includes('super_admin') ||
+      r.includes('superadmin')
   );
   const isCoordinatorOrAdmin = normalized.some(
     (r) =>
@@ -877,6 +878,7 @@ export const OculuxBridgeProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       return Boolean(
         user.rol === 'super_admin' ||
+          user.rol === 'superadmin' ||
           user.rol === 'responsable_institucion' ||
           user.rol === 'coordinador_etapa' ||
           user.esColaborador ||

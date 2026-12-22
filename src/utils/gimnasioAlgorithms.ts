@@ -29,6 +29,7 @@ export interface VerticalAddSubModel {
   op: '+' | '−';
   colLabels: PlaceColumnLabel[];
   topDigits: string[];
+  middleDigits?: string[];
   bottomDigits: string[];
   expectedResult: string[];
   expectedCarries: (number | null)[];
@@ -37,6 +38,7 @@ export interface VerticalAddSubModel {
   scaleFactor: 1 | 10 | 100;
   aNum: number;
   bNum: number;
+  cNum?: number;
 }
 
 export interface RepeatedAddModel {
@@ -122,6 +124,8 @@ export interface FractionInputModel {
   expectedDen: number;
   requireSimplified: boolean;
   allowWholeInteger?: boolean;
+  needsCommonDenominatorSteps?: boolean;
+  lcmDen?: number;
   rawNum?: number;
   rawDen?: number;
   gcdFactor?: number;
@@ -136,12 +140,20 @@ export interface FractionInputModel {
   };
 }
 
+export interface HierarchyStepLine {
+  id: string;
+  ruleLabel: string;
+  tokens: { text?: string; inputId?: string; expected?: number }[];
+}
+
 export interface HierarchyModel {
   kind: 'hierarchy';
   expression: string;
   firstStepLabel: string;
   expectedFirst: number;
   expectedFinal: number;
+  hasParens?: boolean;
+  lines?: HierarchyStepLine[];
 }
 
 export interface DirectNumericModel {
@@ -237,6 +249,8 @@ export interface ValidationOutcome {
   feedbackMessage: string | null;
   feedbackTone?: 'error' | 'info' | 'success';
   inlineBlock2Hint?: string | null;
+  nextFocusCellId?: string | null;
+  isStepPromptOnly?: boolean;
 }
 
 export function getTabla100Config(challenge: GimnasioChallenge): Tabla100Config | null {
@@ -416,14 +430,20 @@ function numberToAlignedDigits(val: number, colLabels: PlaceColumnLabel[], decim
   return [...intDigits, ',', ...fracDigits];
 }
 
-function computeAddCarries(top: string[], bottom: string[], colLabels: PlaceColumnLabel[]): (number | null)[] {
+function computeAddCarries(
+  top: string[],
+  bottom: string[],
+  colLabels: PlaceColumnLabel[],
+  middle?: string[]
+): (number | null)[] {
   const carries: (number | null)[] = Array(colLabels.length).fill(null);
   let carry = 0;
   for (let i = colLabels.length - 1; i >= 0; i -= 1) {
     if (colLabels[i] === ',') continue;
     const d1 = Number(top[i] || '0');
     const d2 = Number(bottom[i] || '0');
-    const sum = d1 + d2 + carry;
+    const d3 = middle ? Number(middle[i] || '0') : 0;
+    const sum = d1 + d2 + d3 + carry;
     carry = sum >= 10 ? Math.floor(sum / 10) : 0;
     // Place carry on the next column to the left (skipping ',')
     if (carry > 0) {
@@ -570,29 +590,39 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
   if (spec.kind === 'base_10') {
     if (spec.mode === 'add' || spec.mode === 'sub') {
       const op: '+' | '−' = spec.mode === 'add' ? '+' : '−';
-      const ans = spec.mode === 'add' ? spec.a + spec.b : Math.max(0, spec.a - spec.b);
+      const hasThird = spec.mode === 'add' && typeof spec.c === 'number';
+      const cVal = hasThird ? spec.c! : undefined;
+      const ans =
+        spec.mode === 'add'
+          ? spec.a + spec.b + (cVal ?? 0)
+          : Math.max(0, spec.a - spec.b);
       const totalCols = Math.min(
         6,
         Math.max(
           2,
           String(Math.floor(Math.abs(spec.a))).length,
           String(Math.floor(Math.abs(spec.b))).length,
+          cVal !== undefined ? String(Math.floor(Math.abs(cVal))).length : 0,
           String(Math.floor(Math.abs(ans))).length
         )
       );
       const colLabels = buildIntegerColLabels(totalCols);
       const topDigits = numberToAlignedDigits(spec.a, colLabels, 0);
+      const middleDigits = cVal !== undefined ? numberToAlignedDigits(cVal, colLabels, 0) : undefined;
       const bottomDigits = numberToAlignedDigits(spec.b, colLabels, 0);
       const expectedResult = numberToAlignedDigits(ans, colLabels, 0);
       const subDetail = op === '−' ? computeSubBorrowDetail(topDigits, bottomDigits, colLabels) : null;
       const expectedCarries =
-        op === '+' ? computeAddCarries(topDigits, bottomDigits, colLabels) : subDetail!.carries;
+        op === '+'
+          ? computeAddCarries(topDigits, bottomDigits, colLabels, middleDigits)
+          : subDetail!.carries;
 
       return {
         kind: 'vertical_add_sub',
         op,
         colLabels,
         topDigits,
+        middleDigits,
         bottomDigits,
         expectedResult,
         expectedCarries,
@@ -601,6 +631,7 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
         scaleFactor: 1,
         aNum: spec.a,
         bNum: spec.b,
+        cNum: cVal,
       };
     }
 
@@ -767,7 +798,7 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
           const prod = spec.a * digit;
           const prodStr = String(prod);
           const boxCount =
-            rowIndex === 0 && digit === 0
+            digit === 0
               ? Math.max(prodStr.length, String(spec.a).length)
               : prodStr.length;
           const shiftedLen = prodStr.length + rowIndex;
@@ -881,26 +912,26 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
         const rawNum = spec.op === '-' ? aScaled - bScaled : aScaled + bScaled;
         const rawDen = common;
         const g = gcdInt(rawNum, rawDen);
-        if (g > 1) {
-          return {
-            kind: 'fraction_input',
-            expectedNum: rawNum / g,
-            expectedDen: rawDen / g,
-            requireSimplified: true,
-            rawNum,
-            rawDen,
-            gcdFactor: g,
-            needsTwoStepSimplification: true,
-            operationKind: 'add_sub',
-            formulaOperands: {
-              n1: spec.n1,
-              d1: spec.d1,
-              n2: spec.n2,
-              d2: spec.d2,
-              op: spec.op === '-' ? '-' : '+',
-            },
-          };
-        }
+        return {
+          kind: 'fraction_input',
+          expectedNum: rawNum / g,
+          expectedDen: rawDen / g,
+          requireSimplified: true,
+          needsCommonDenominatorSteps: true,
+          lcmDen: common,
+          rawNum,
+          rawDen,
+          gcdFactor: g,
+          needsTwoStepSimplification: g > 1,
+          operationKind: 'add_sub',
+          formulaOperands: {
+            n1: spec.n1,
+            d1: spec.d1,
+            n2: spec.n2,
+            d2: spec.d2,
+            op: spec.op === '-' ? '-' : '+',
+          },
+        };
       }
 
       if (spec.mode === 'div_frac' && spec.d2 && spec.n2 !== undefined) {
@@ -1006,6 +1037,8 @@ export function buildAlgorithmModel(challenge: GimnasioChallenge): AlgorithmMode
       firstStepLabel: spec.firstStepLabel,
       expectedFirst: spec.firstStepValue,
       expectedFinal: spec.finalValue,
+      hasParens: spec.hasParens,
+      lines: spec.lines,
     };
   }
 
@@ -1131,11 +1164,12 @@ export function validateAlgorithmAndManipulative(
       }
     }
 
-    // Manipulative coherence check when activeVisual and base_10 (< 1000 only)
+    // Manipulative coherence check when activeVisual and base_10 (2-addend < 1000 only)
     let manipPendingOnly = false;
     if (
       activeVisual &&
       manipSnapshot &&
+      model.cNum === undefined &&
       model.aNum < 1000 &&
       model.bNum < 1000 &&
       (manipSnapshot.kind === 'base10_sub' || manipSnapshot.kind === 'base10_add')
@@ -1640,6 +1674,268 @@ export function validateAlgorithmAndManipulative(
   }
 
   if (model.kind === 'fraction_input') {
+    if (model.needsCommonDenominatorSteps && model.formulaOperands) {
+      const { n1, d1, n2, d2, op } = model.formulaOperands;
+      const isSub = op === '-';
+      const opSymbol = isSub ? '−' : '+';
+      const lcm = model.lcmDen ?? lcmInt(d1, d2);
+
+      const eq1NStr = getCell('frac_eq1_n');
+      const eq1DStr = getCell('frac_eq1_d');
+      const eq2NStr = getCell('frac_eq2_n');
+      const eq2DStr = getCell('frac_eq2_d');
+
+      const resNId = model.needsTwoStepSimplification ? 'frac_raw_n' : 'frac_n';
+      const resDId = model.needsTwoStepSimplification ? 'frac_raw_d' : 'frac_d';
+      const resNStr = getCell(resNId);
+      const resDStr = getCell(resDId);
+
+      const eq1DVal = eq1DStr !== '' ? Number(eq1DStr) : NaN;
+      const eq2DVal = eq2DStr !== '' ? Number(eq2DStr) : NaN;
+
+      const commonDenValid =
+        Number.isInteger(eq1DVal) &&
+        Number.isInteger(eq2DVal) &&
+        eq1DVal > 0 &&
+        eq2DVal > 0 &&
+        eq1DVal === eq2DVal &&
+        eq1DVal % d1 === 0 &&
+        eq1DVal % d2 === 0;
+
+      // Paso 1: Denominador común
+      if (!commonDenValid) {
+        errorCells['frac_eq1_d'] = true;
+        errorCells['frac_eq2_d'] = true;
+        return {
+          isValid: false,
+          numbersCorrect: false,
+          manipulativePendingOnly: false,
+          errorCells,
+          correctCells: {},
+          errorSubAreas,
+          errorBlocks,
+          nextFocusCellId: eq1DStr === '' ? 'frac_eq1_d' : eq2DStr === '' ? 'frac_eq2_d' : 'frac_eq1_d',
+          feedbackTone: 'error',
+          feedbackMessage: pickL(
+            {
+              es: `Primero busca un denominador común para ${d1} y ${d2} (por ejemplo, ${lcm}).`,
+              eu: `Lehenik bilatu izendatzaile komuna ${d1} eta ${d2} zenbakientzat (adibidez, ${lcm}).`,
+              ca: `Primer busca un denominador comú per a ${d1} i ${d2} (per exemple, ${lcm}).`,
+              gl: `Primeiro busca un denominador común para ${d1} e ${d2} (por exemplo, ${lcm}).`,
+            },
+            locale
+          ),
+        };
+      }
+
+      const D = eq1DVal;
+      const correctCells: Record<string, boolean> = {
+        frac_eq1_d: true,
+        frac_eq2_d: true,
+      };
+
+      const factor1 = D / d1;
+      const factor2 = D / d2;
+      const expEq1Num = n1 * factor1;
+      const expEq2Num = n2 * factor2;
+
+      const eq1NOk = eq1NStr !== '' && Number(eq1NStr) === expEq1Num;
+      const eq2NOk = eq2NStr !== '' && Number(eq2NStr) === expEq2Num;
+
+      const spanishDenomLabel = (den: number): string => {
+        const names: Record<number, string> = {
+          2: 'medios',
+          3: 'tercios',
+          4: 'cuartos',
+          5: 'quintos',
+          6: 'sextos',
+          7: 'séptimos',
+          8: 'octavos',
+          9: 'novenos',
+          10: 'décimos',
+          12: 'doceavos',
+          14: 'catorceavos',
+          15: 'quinceavos',
+          16: 'dieciseisavos',
+          18: 'dieciochoavos',
+          20: 'veinteavos',
+          24: 'veinticuatroavos',
+          30: 'treintavos',
+          36: 'treinta y seisavos',
+        };
+        return names[den] ?? `denominador ${den}`;
+      };
+
+      // Paso 2: Fracciones equivalentes
+      if (!eq1NOk || !eq2NOk) {
+        if (eq1NOk) correctCells['frac_eq1_n'] = true;
+        else errorCells['frac_eq1_n'] = true;
+
+        if (eq2NOk) correctCells['frac_eq2_n'] = true;
+        else errorCells['frac_eq2_n'] = true;
+
+        const badN = !eq1NOk ? n1 : n2;
+        const badD = !eq1NOk ? d1 : d2;
+        const badFactor = !eq1NOk ? factor1 : factor2;
+        const denomEs = spanishDenomLabel(D);
+
+        return {
+          isValid: false,
+          numbersCorrect: false,
+          manipulativePendingOnly: false,
+          errorCells,
+          correctCells,
+          errorSubAreas,
+          errorBlocks,
+          nextFocusCellId: !eq1NOk ? 'frac_eq1_n' : 'frac_eq2_n',
+          feedbackTone: 'error',
+          feedbackMessage: pickL(
+            {
+              es: `Para pasar ${badN}/${badD} a ${denomEs}, multiplica arriba y abajo por ${badFactor}.`,
+              eu: `${badN}/${badD} zatikia ${D} izendatzailera pasatzeko, biderkatu goian eta behean ${badFactor}(e)z.`,
+              ca: `Per passar ${badN}/${badD} a denominador ${D}, multiplica dalt i baix per ${badFactor}.`,
+              gl: `Para pasar ${badN}/${badD} a denominador ${D}, multiplica arriba e abaixo por ${badFactor}.`,
+            },
+            locale
+          ),
+        };
+      }
+
+      // Ambas equivalentes correctas -> quedan en verde
+      correctCells['frac_eq1_n'] = true;
+      correctCells['frac_eq2_n'] = true;
+
+      // Paso 3: Resultado directo sobre el denominador común elegido
+      const expResNum = isSub ? expEq1Num - expEq2Num : expEq1Num + expEq2Num;
+      const expResDen = D;
+      const resNOk = resNStr !== '' && Number(resNStr) === expResNum;
+      const resDOk = resDStr !== '' && Number(resDStr) === expResDen;
+
+      if (!resNOk || !resDOk) {
+        const resCompletelyEmpty = resNStr === '' && resDStr === '';
+        if (!resCompletelyEmpty) {
+          if (resNOk) correctCells[resNId] = true;
+          else errorCells[resNId] = true;
+          if (resDOk) correctCells[resDId] = true;
+          else errorCells[resDId] = true;
+        }
+
+        const stepMsg = pickL(
+          {
+            es: `¡Muy bien! Ahora ${isSub ? 'resta' : 'suma'} los numeradores: ${expEq1Num} ${opSymbol} ${expEq2Num} y deja el ${D}.`,
+            eu: `Oso ondo! Orain ${isSub ? 'kendu' : 'batu'} zenbakitzaileak: ${expEq1Num} ${opSymbol} ${expEq2Num} eta utzi ${D}.`,
+            ca: `Molt bé! Ara ${isSub ? 'resta' : 'suma'} els numeradors: ${expEq1Num} ${opSymbol} ${expEq2Num} i deixa el ${D}.`,
+            gl: `Moi ben! Agora ${isSub ? 'resta' : 'suma'} os numeradores: ${expEq1Num} ${opSymbol} ${expEq2Num} e deixa o ${D}.`,
+          },
+          locale
+        );
+
+        return {
+          isValid: false,
+          numbersCorrect: false,
+          manipulativePendingOnly: false,
+          errorCells,
+          correctCells,
+          errorSubAreas,
+          errorBlocks,
+          nextFocusCellId: !resNOk ? resNId : resDId,
+          isStepPromptOnly: resCompletelyEmpty,
+          feedbackTone: resCompletelyEmpty ? 'info' : 'error',
+          feedbackMessage: stepMsg,
+        };
+      }
+
+      correctCells[resNId] = true;
+      correctCells[resDId] = true;
+
+      if (!model.needsTwoStepSimplification) {
+        return {
+          isValid: true,
+          numbersCorrect: true,
+          manipulativePendingOnly: false,
+          errorCells: {},
+          correctCells,
+          errorSubAreas,
+          errorBlocks,
+          feedbackTone: 'success',
+          feedbackMessage: pickL(
+            {
+              es: '¡Excelente! Denominador común y resultado correctos.',
+              eu: 'Bikain! Izendatzaile komuna eta emaitza zuzen daude.',
+              ca: 'Excel·lent! Denominador comú i resultat correctes.',
+              gl: 'Excelente! Denominador común e resultado correctos.',
+            },
+            locale
+          ),
+        };
+      }
+
+      // Paso 4 (opcional si el resultado es simplificable): fracción irreducible
+      const simpNStr = getCell('frac_n');
+      const simpDStr = getCell('frac_d');
+      const simpNOk = simpNStr !== '' && Number(simpNStr) === model.expectedNum;
+      const simpDOk = simpDStr !== '' && Number(simpDStr) === model.expectedDen;
+
+      if (simpNOk && simpDOk) {
+        correctCells['frac_n'] = true;
+        correctCells['frac_d'] = true;
+        return {
+          isValid: true,
+          numbersCorrect: true,
+          manipulativePendingOnly: false,
+          errorCells: {},
+          correctCells,
+          errorSubAreas,
+          errorBlocks,
+          feedbackTone: 'success',
+          inlineBlock2Hint: null,
+          feedbackMessage: pickL(
+            {
+              es: '¡Excelente! Resultado y simplificación correctos.',
+              eu: 'Bikain! Emaitza eta sinplifikazioa zuzen daude.',
+              ca: 'Excel·lent! Resultat i simplificació correctes.',
+              gl: 'Excelente! Resultado e simplificación correctos.',
+            },
+            locale
+          ),
+        };
+      }
+
+      const simpEmpty = simpNStr === '' && simpDStr === '';
+      if (!simpEmpty) {
+        if (!simpNOk) errorCells['frac_n'] = true;
+        else correctCells['frac_n'] = true;
+        if (!simpDOk) errorCells['frac_d'] = true;
+        else correctCells['frac_d'] = true;
+      }
+
+      const div = gcdInt(expResNum, D);
+      const hintMsg = pickL(
+        {
+          es: `¡Bien! ${expResNum}/${D} es correcto. Ahora simplifícala dividiendo arriba y abajo entre ${div}.`,
+          eu: `Ondo! ${expResNum}/${D} zuzena da. Orain sinplifikatu goian eta behean ${div}(e)z zatituz.`,
+          ca: `Bé! ${expResNum}/${D} és correcte. Ara simplifica-la dividint dalt i baix entre ${div}.`,
+          gl: `Ben! ${expResNum}/${D} é correcto. Agora simplifícaa dividindo arriba e abaixo entre ${div}.`,
+        },
+        locale
+      );
+
+      return {
+        isValid: false,
+        numbersCorrect: false,
+        manipulativePendingOnly: false,
+        errorCells,
+        correctCells,
+        errorSubAreas,
+        errorBlocks,
+        nextFocusCellId: !simpNOk ? 'frac_n' : 'frac_d',
+        isStepPromptOnly: simpEmpty,
+        feedbackMessage: hintMsg,
+        feedbackTone: 'info',
+        inlineBlock2Hint: hintMsg,
+      };
+    }
+
     if (
       model.needsTwoStepSimplification &&
       model.rawNum !== undefined &&
@@ -1865,6 +2161,116 @@ export function validateAlgorithmAndManipulative(
   }
 
   if (model.kind === 'hierarchy') {
+    if (model.lines && model.lines.length > 0) {
+      const correctCells: Record<string, boolean> = {};
+      const inputTokens: { inputId: string; expected: number; ruleLabel: string }[] = [];
+      model.lines.forEach((line) => {
+        line.tokens.forEach((tok) => {
+          if (tok.inputId && typeof tok.expected === 'number') {
+            inputTokens.push({
+              inputId: tok.inputId,
+              expected: tok.expected,
+              ruleLabel: line.ruleLabel,
+            });
+          }
+        });
+      });
+
+      const intermediates = inputTokens.filter((t) => t.inputId !== 'jer_final');
+      const finalToken = inputTokens.find((t) => t.inputId === 'jer_final');
+      const allIntermediatesEmpty = intermediates.every(
+        (t) => normalizeEsNumText(getCell(t.inputId)) === ''
+      );
+      const finalRaw = finalToken ? normalizeEsNumText(getCell(finalToken.inputId)) : '';
+      const finalOk =
+        finalToken !== undefined &&
+        finalRaw !== '' &&
+        Number(finalRaw) === finalToken.expected;
+
+      // Permitir responder directamente el resultado final si dejó vacíos los pasos intermedios
+      if (allIntermediatesEmpty && finalOk && finalToken) {
+        correctCells[finalToken.inputId] = true;
+        return {
+          isValid: true,
+          numbersCorrect: true,
+          manipulativePendingOnly: false,
+          errorCells,
+          correctCells,
+          errorSubAreas,
+          errorBlocks,
+          feedbackMessage: null,
+          feedbackTone: 'success',
+        };
+      }
+
+      if (allIntermediatesEmpty && !finalOk && finalRaw !== '') {
+        if (finalToken) errorCells[finalToken.inputId] = true;
+        return {
+          isValid: false,
+          numbersCorrect: false,
+          manipulativePendingOnly: false,
+          errorCells,
+          correctCells,
+          errorSubAreas,
+          errorBlocks,
+          nextFocusCellId: intermediates[0]?.inputId || finalToken?.inputId || null,
+          feedbackMessage: pickL(
+            {
+              es: 'Revisa el orden de operaciones: 1.º Paréntesis → 2.º × / ÷ → 3.º + / −. Puedes rellenar los pasos intermedios para ayudarte.',
+              eu: 'Berrikusi eragiketen ordena: 1. Parentesiak → 2. × / ÷ → 3. + / −. Tarteko urratsak bete ditzakezu laguntzeko.',
+              ca: 'Revisa l’ordre d’operacions: 1r Parèntesis → 2n × / ÷ → 3r + / −. Pots omplir els passos intermedis per ajudar-te.',
+              gl: 'Revisa a orde de operacións: 1.º Parénteses → 2.º × / ÷ → 3.º + / −. Podes cubrir os pasos intermedios para axudarte.',
+            },
+            locale
+          ),
+        };
+      }
+
+      let anyErr = false;
+      let firstErrorToken: { inputId: string; expected: number; ruleLabel: string } | null = null;
+      inputTokens.forEach((tok) => {
+        const raw = normalizeEsNumText(getCell(tok.inputId));
+        if (raw !== '' && Number(raw) === tok.expected) {
+          correctCells[tok.inputId] = true;
+        } else {
+          errorCells[tok.inputId] = true;
+          anyErr = true;
+          if (!firstErrorToken) firstErrorToken = tok;
+        }
+      });
+
+      const failedRule = firstErrorToken ? (firstErrorToken as { ruleLabel: string }).ruleLabel : '';
+      return {
+        isValid: !anyErr,
+        numbersCorrect: !anyErr,
+        manipulativePendingOnly: false,
+        errorCells,
+        correctCells,
+        errorSubAreas,
+        errorBlocks,
+        nextFocusCellId: firstErrorToken ? (firstErrorToken as { inputId: string }).inputId : null,
+        feedbackMessage: anyErr
+          ? pickL(
+              {
+                es: failedRule
+                  ? `Revisa el paso (${failedRule}): sigue el orden 1.º Paréntesis → 2.º × / ÷ → 3.º + / −.`
+                  : 'Revisa el resultado siguiendo la jerarquía: 1.º Paréntesis → 2.º × / ÷ → 3.º + / −.',
+                eu: failedRule
+                  ? `Berrikusi (${failedRule}) urratsa: 1. Parentesiak → 2. × / ÷ → 3. + / −.`
+                  : 'Berrikusi emaitza ordenari jarraituz: 1. Parentesiak → 2. × / ÷ → 3. + / −.',
+                ca: failedRule
+                  ? `Revisa el pas (${failedRule}): segueix l’ordre 1r Parèntesis → 2n × / ÷ → 3r + / −.`
+                  : 'Revisa el resultat seguint la jerarquia: 1r Parèntesis → 2n × / ÷ → 3r + / −.',
+                gl: failedRule
+                  ? `Revisa o paso (${failedRule}): segue a orde 1.º Parénteses → 2.º × / ÷ → 3.º + / −.`
+                  : 'Revisa o resultado seguindo a xerarquía: 1.º Parénteses → 2.º × / ÷ → 3.º + / −.',
+              },
+              locale
+            )
+          : null,
+      };
+    }
+
     const s1 = normalizeEsNumText(getCell('jer_1'));
     const s2 = normalizeEsNumText(getCell('jer_2'));
     let anyErr = false;
@@ -1887,17 +2293,25 @@ export function validateAlgorithmAndManipulative(
         ? pickL(
             {
               es: errorCells['jer_1']
-                ? 'Empieza resolviendo primero la operación dentro del paréntesis.'
-                : 'El paréntesis está bien; revisa el orden entre × y + / − para el resultado final.',
+                ? model.hasParens === false
+                  ? 'Empieza resolviendo primero la multiplicación o división.'
+                  : 'Empieza resolviendo primero la operación dentro del paréntesis.'
+                : 'El primer paso está bien; revisa el orden entre × / ÷ y + / − para el resultado final.',
               eu: errorCells['jer_1']
-                ? 'Hasi parentesi barruko eragiketa ebazten.'
-                : 'Parentesia ondo dago; berrikusi × eta + / − ordena.',
+                ? model.hasParens === false
+                  ? 'Hasi biderketa edo zatiketa ebazten.'
+                  : 'Hasi parentesi barruko eragiketa ebazten.'
+                : 'Lehen urratsa ondo dago; berrikusi × / ÷ eta + / − ordena.',
               ca: errorCells['jer_1']
-                ? 'Comença resolent primer l’operació dins del parèntesi.'
-                : 'El parèntesi està bé; revisa l’ordre entre × i + / − per al resultat final.',
+                ? model.hasParens === false
+                  ? 'Comença resolent primer la multiplicació o divisió.'
+                  : 'Comença resolent primer l’operació dins del parèntesi.'
+                : 'El primer pas està bé; revisa l’ordre entre × / ÷ i + / − per al resultat final.',
               gl: errorCells['jer_1']
-                ? 'Comeza resolvendo primeiro a operación dentro da paréntese.'
-                : 'A paréntese está ben; revisa a orde entre × e + / −.',
+                ? model.hasParens === false
+                  ? 'Comeza resolvendo primeiro a multiplicación ou división.'
+                  : 'Comeza resolvendo primeiro a operación dentro da paréntese.'
+                : 'O primeiro paso está ben; revisa a orde entre × / ÷ e + / −.',
             },
             locale
           )

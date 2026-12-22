@@ -11,22 +11,31 @@ import {
 } from 'lucide-react';
 import { useConsoleFullscreen } from '../context/ConsoleHeaderContext';
 import {
+  getGimnasioBaseStepCount,
   getGimnasioSteps,
+  getImmediatePrerequisite,
   normalizeCursoPrimaria,
   resolveCicloForCurso,
+  resolvePrerequisiteKeyForStep,
   SUBTRACTION_TIER_RANGES,
+  type GimnasioPrerequisiteKey,
   type LocalizedGimnasioStep,
   type SubtractionDigitTier,
 } from '../data/math';
 import {
   generateGimnasioSession,
+  generatePrerequisiteBoosterSession,
   type GimnasioChallenge,
 } from '../engine/generators/gimnasioGenerators';
 import {
+  activateGimnasioBooster,
+  completeGimnasioBooster,
   getGimnasioProgress,
+  recordGimnasioActivityError,
   recordGimnasioSession,
   saveGimnasioStepAndamiaje,
   setGimnasioCurrentStep,
+  type GimnasioActiveBooster,
   type GimnasioAndamiajePhase,
   type GimnasioCourseState,
 } from '../utils/mathProgressStore';
@@ -197,6 +206,26 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     courseCompletedAll8: boolean;
   } | null>(null);
 
+  const [boosterPrompt, setBoosterPrompt] = useState<{
+    prereqKey: GimnasioPrerequisiteKey;
+    prereqLabel: string;
+    returnToActivityId: string;
+    returnToStep: number;
+  } | null>(null);
+  const [activeBooster, setActiveBooster] = useState<GimnasioActiveBooster | null>(null);
+  const [boosterReturnBanner, setBoosterReturnBanner] = useState<string | null>(null);
+  const savedMainSessionRef = useRef<{
+    challenges: GimnasioChallenge[];
+    currentIdx: number;
+    outcomes: AnswerOutcome[];
+    step: number;
+    customMission: LocalizedGimnasioStep | null;
+    andamiaje: GimnasioAndamiajePhase;
+    concretoStreak: number;
+    pictoricoStreak: number;
+    conceptKey: string;
+  } | null>(null);
+
   const sessionStartRef = useRef<number>(Date.now());
 
   useEffect(() => {
@@ -213,6 +242,9 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
   const currentChallenge = challenges[currentIdx] || null;
   const activeVisual = andamiaje !== 'abstracto' || manualVisualOpen;
   const isVisualVisibleOnScreen = isDesktopViewport ? activeVisual : mobileVisualOpen;
+  const activeStepForWorkModel =
+    activeCustomMission || stepsMeta.find((s) => s.escalon === gState.currentStep) || null;
+  const activeWorkModel = activeStepForWorkModel?.workModel ?? null;
 
   const algorithmModel = useMemo(
     () => (currentChallenge ? buildAlgorithmModel(currentChallenge) : null),
@@ -287,6 +319,10 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       setUsedVisualHelpThisChallenge(false);
       setConsecutiveErrors(isFreshStep ? 0 : stepStats.consecutiveErrors || 0);
       setAutoScaffoldNotice(null);
+      setBoosterPrompt(null);
+      setActiveBooster(null);
+      setBoosterReturnBanner(null);
+      savedMainSessionRef.current = null;
       setSummaryMeta(null);
       resetChallengeWorkspace(generated[0] || null);
       sessionStartRef.current = Date.now();
@@ -330,6 +366,82 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     },
     [cursoNorm, gState.currentStep, startNewSession, subZeroChain]
   );
+
+  const handleStartBooster = useCallback(() => {
+    if (!boosterPrompt) return;
+    gameAudio.playPop();
+    const activeStepMeta =
+      activeCustomMission || stepsMeta.find((s) => s.escalon === gState.currentStep) || null;
+    const conceptKey = activeStepMeta?.id || boosterPrompt.returnToActivityId;
+
+    // Guardar el reto principal exacto para volver automáticamente al acabar los 3 retos
+    savedMainSessionRef.current = {
+      challenges,
+      currentIdx,
+      outcomes,
+      step: gState.currentStep,
+      customMission: activeCustomMission,
+      andamiaje,
+      concretoStreak,
+      pictoricoStreak,
+      conceptKey,
+    };
+
+    const booster: GimnasioActiveBooster = {
+      prereqKey: boosterPrompt.prereqKey,
+      prereqLabel: boosterPrompt.prereqLabel,
+      returnToActivityId: boosterPrompt.returnToActivityId,
+      returnToStep: boosterPrompt.returnToStep,
+      activatedAtIso: new Date().toISOString(),
+    };
+
+    const updated = activateGimnasioBooster({
+      alumnoId: currentUser?.id,
+      alumnoNombre: currentUser?.nombre,
+      curso: cursoNorm,
+      booster,
+    });
+    setGState(updated);
+    setActiveBooster(booster);
+    setBoosterPrompt(null);
+    setBoosterReturnBanner(null);
+
+    const warmupChallenges = generatePrerequisiteBoosterSession(boosterPrompt.prereqKey, locale, 3);
+    setChallenges(warmupChallenges);
+    setCurrentIdx(0);
+    setAnswered(false);
+    setOutcomes([]);
+    setAndamiaje('concreto');
+    setManualVisualOpen(false);
+    setMobileVisualOpen(false);
+    setUsedVisualHelpThisChallenge(false);
+    setConsecutiveErrors(0);
+    setAutoScaffoldNotice(null);
+    resetChallengeWorkspace(warmupChallenges[0] || null);
+    setPhase('session');
+  }, [
+    activeCustomMission,
+    andamiaje,
+    boosterPrompt,
+    challenges,
+    concretoStreak,
+    currentIdx,
+    currentUser?.id,
+    currentUser?.nombre,
+    cursoNorm,
+    gState.currentStep,
+    locale,
+    outcomes,
+    pictoricoStreak,
+    resetChallengeWorkspace,
+    stepsMeta,
+  ]);
+
+  const handleDismissBoosterPrompt = useCallback(() => {
+    gameAudio.playPop();
+    setBoosterPrompt(null);
+    setBoosterReturnBanner(null);
+  }, []);
 
   useEffect(() => {
     if (!isDocente) return;
@@ -393,14 +505,52 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
 
       if (algorithmModel.kind === 'fraction_input' && targetId.startsWith('frac_')) {
         let expectedLen = 1;
-        if (targetId === 'frac_raw_n' && algorithmModel.rawNum !== undefined) {
-          expectedLen = Math.max(1, String(algorithmModel.rawNum).length);
-        } else if (targetId === 'frac_raw_d' && algorithmModel.rawDen !== undefined) {
-          expectedLen = Math.max(1, String(algorithmModel.rawDen).length);
-        } else if (targetId === 'frac_n') {
-          expectedLen = Math.max(1, String(algorithmModel.expectedNum).length);
-        } else if (targetId === 'frac_d') {
-          expectedLen = Math.max(1, String(algorithmModel.expectedDen).length);
+        if (algorithmModel.needsCommonDenominatorSteps && algorithmModel.formulaOperands) {
+          const ops = algorithmModel.formulaOperands;
+          const common = algorithmModel.lcmDen ?? Math.max(ops.d1, ops.d2);
+          const d1Input = Number(cells['frac_eq1_d'] || 0);
+          const d2Input = Number(cells['frac_eq2_d'] || 0);
+          const validCustomDen =
+            d1Input > 0 && d1Input % ops.d1 === 0 && d1Input % ops.d2 === 0
+              ? d1Input
+              : d2Input > 0 && d2Input % ops.d1 === 0 && d2Input % ops.d2 === 0
+              ? d2Input
+              : common;
+          const eq1Exp = ops.n1 * (validCustomDen / ops.d1);
+          const eq2Exp = ops.n2 * (validCustomDen / ops.d2);
+          const resExp = ops.op === '-' ? eq1Exp - eq2Exp : eq1Exp + eq2Exp;
+
+          if (targetId === 'frac_eq1_n') {
+            expectedLen = Math.max(1, String(eq1Exp).length);
+          } else if (targetId === 'frac_eq2_n') {
+            expectedLen = Math.max(1, String(eq2Exp).length);
+          } else if (targetId === 'frac_eq1_d' || targetId === 'frac_eq2_d') {
+            expectedLen = Math.max(1, String(validCustomDen).length);
+          } else if (targetId === 'frac_raw_n') {
+            expectedLen = Math.max(1, String(resExp).length);
+          } else if (targetId === 'frac_raw_d') {
+            expectedLen = Math.max(1, String(validCustomDen).length);
+          } else if (targetId === 'frac_n') {
+            const targetN = algorithmModel.needsTwoStepSimplification
+              ? algorithmModel.expectedNum
+              : resExp;
+            expectedLen = Math.max(1, String(targetN).length);
+          } else if (targetId === 'frac_d') {
+            const targetD = algorithmModel.needsTwoStepSimplification
+              ? algorithmModel.expectedDen
+              : validCustomDen;
+            expectedLen = Math.max(1, String(targetD).length);
+          }
+        } else {
+          if (targetId === 'frac_raw_n' && algorithmModel.rawNum !== undefined) {
+            expectedLen = Math.max(1, String(algorithmModel.rawNum).length);
+          } else if (targetId === 'frac_raw_d' && algorithmModel.rawDen !== undefined) {
+            expectedLen = Math.max(1, String(algorithmModel.rawDen).length);
+          } else if (targetId === 'frac_n') {
+            expectedLen = Math.max(1, String(algorithmModel.expectedNum).length);
+          } else if (targetId === 'frac_d') {
+            expectedLen = Math.max(1, String(algorithmModel.expectedDen).length);
+          }
         }
 
         const cur = cells[targetId] || '';
@@ -415,7 +565,39 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         return;
       }
 
+      if (
+        algorithmModel.kind === 'hierarchy' &&
+        targetId.startsWith('jer_') &&
+        algorithmModel.lines &&
+        algorithmModel.lines.length > 0
+      ) {
+        let expectedVal: number | undefined;
+        for (const line of algorithmModel.lines) {
+          const found = line.tokens.find((t) => t.inputId === targetId);
+          if (found && typeof found.expected === 'number') {
+            expectedVal = found.expected;
+            break;
+          }
+        }
+        const expectedLen =
+          expectedVal !== undefined ? Math.max(1, String(Math.abs(expectedVal)).length) : 3;
+        const cur = cells[targetId] || '';
+        const nextVal = cur.length >= expectedLen ? digit : cur + digit;
+        setCells((prev) => ({ ...prev, [targetId]: nextVal }));
+        if (nextVal.length >= expectedLen) {
+          const pos = orderedCellIds.indexOf(targetId);
+          if (pos >= 0 && pos + 1 < orderedCellIds.length) {
+            setActiveCellId(orderedCellIds[pos + 1]);
+          }
+        }
+        return;
+      }
+
       if (targetId.startsWith('carry_')) {
+        if (algorithmModel.kind === 'vertical_add_sub' && algorithmModel.op === '+') {
+          setCells((prev) => ({ ...prev, [targetId]: digit }));
+          return;
+        }
         const cur = cells[targetId] || '';
         let nextVal = digit;
         if (cur === '1') {
@@ -735,6 +917,19 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         consecutiveErrors: persistedErrors,
       });
 
+      if (!activeBooster && firstTryCorrect) {
+        const curStepMeta =
+          activeCustomMission || stepsMeta.find((s) => s.escalon === gState.currentStep) || null;
+        const conceptKey = curStepMeta?.id || currentChallenge.id;
+        recordGimnasioActivityError({
+          alumnoId: currentUser?.id,
+          alumnoNombre: currentUser?.nombre,
+          curso: cursoNorm,
+          activityId: conceptKey,
+          mode: 'reset',
+        });
+      }
+
       setOutcomes((prev) => [
         ...prev,
         {
@@ -764,6 +959,8 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       setActiveCellId(`subarea_${firstErrSub}`);
     } else if (firstErrCell) {
       setActiveCellId(firstErrCell);
+    } else if (res.nextFocusCellId) {
+      setActiveCellId(res.nextFocusCellId);
     } else if (
       algorithmModel.kind === 'fraction_input' &&
       algorithmModel.needsTwoStepSimplification &&
@@ -789,9 +986,10 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     }
 
     if (res.feedbackTone === 'info') {
-      const block2Empty =
-        (cells['frac_n'] || '').trim() === '' && (cells['frac_d'] || '').trim() === '';
-      if (block2Empty) {
+      const stepIsEmptyOnly =
+        Boolean(res.isStepPromptOnly) ||
+        ((cells['frac_n'] || '').trim() === '' && (cells['frac_d'] || '').trim() === '');
+      if (stepIsEmptyOnly) {
         gameAudio.playPop();
       } else {
         gameAudio.playError();
@@ -800,7 +998,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         tone: 'info',
         message: res.feedbackMessage || '',
       });
-      if (block2Empty) return;
+      if (stepIsEmptyOnly) return;
     } else {
       gameAudio.playError();
       setValidationBanner({
@@ -848,8 +1046,35 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
           consecutiveErrors: nextErrors,
         });
       }
+      if (!activeBooster) {
+        const curStepMeta =
+          activeCustomMission || stepsMeta.find((s) => s.escalon === gState.currentStep) || null;
+        const conceptKey = curStepMeta?.id || currentChallenge.id;
+        const errRes = recordGimnasioActivityError({
+          alumnoId: currentUser?.id,
+          alumnoNombre: currentUser?.nombre,
+          curso: cursoNorm,
+          activityId: conceptKey,
+          mode: 'inc',
+        });
+        const prereqKey = resolvePrerequisiteKeyForStep(
+          curStepMeta?.id,
+          curStepMeta?.customParams
+        );
+        const immediate = getImmediatePrerequisite(prereqKey, locale, currentChallenge.prompt);
+        if (immediate && Math.max(nextErrors, errRes.count) >= immediate.threshold) {
+          setBoosterPrompt({
+            prereqKey: immediate.key,
+            prereqLabel: immediate.label,
+            returnToActivityId: currentChallenge.id,
+            returnToStep: gState.currentStep,
+          });
+        }
+      }
     }
   }, [
+    activeBooster,
+    activeCustomMission,
     isVisualVisibleOnScreen,
     algorithmModel,
     andamiaje,
@@ -868,6 +1093,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     pendingNextAndamiaje,
     pick,
     pictoricoStreak,
+    stepsMeta,
     subAreaValues,
     usedVisualHelpThisChallenge,
   ]);
@@ -895,6 +1121,55 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         setAutoScaffoldNotice(null);
       }
       resetChallengeWorkspace(nextCh);
+      return;
+    }
+
+    // Si acaba de completar los 3 retos cortos de refuerzo, volver automáticamente al reto original
+    if (activeBooster) {
+      const saved = savedMainSessionRef.current;
+      const updated = completeGimnasioBooster({
+        alumnoId: currentUser?.id,
+        alumnoNombre: currentUser?.nombre,
+        curso: cursoNorm,
+        returnToActivityId: activeBooster.returnToActivityId,
+        returnToStep: activeBooster.returnToStep,
+        resetConceptKey: saved?.conceptKey || null,
+      });
+      setGState(updated);
+      setActiveBooster(null);
+      lanzarConfeti();
+      setBoosterReturnBanner(
+        pick({
+          es: '¡Genial! Ya tienes el truco dominado. Volvemos al reto principal.',
+          eu: 'Bikain! Trikimailua menderatu duzu. Erronka nagusira itzultzen gara.',
+          ca: 'Genial! Ja domines el truc. Tornem al repte principal.',
+          gl: 'Xenial! Xa dominas o truco. Volvemos ao reto principal.',
+        })
+      );
+
+      if (saved && saved.challenges.length > 0) {
+        const returnIdx = Math.max(
+          0,
+          saved.challenges.findIndex((ch) => ch.id === activeBooster.returnToActivityId)
+        );
+        const returnChallenge = saved.challenges[returnIdx] || saved.challenges[0];
+        setChallenges(saved.challenges);
+        setCurrentIdx(returnIdx);
+        setOutcomes(saved.outcomes);
+        setActiveCustomMission(saved.customMission);
+        setAndamiaje('concreto');
+        setConcretoStreak(0);
+        setPictoricoStreak(0);
+        setPendingNextAndamiaje(null);
+        setConsecutiveErrors(0);
+        setAnswered(false);
+        setAutoScaffoldNotice(null);
+        resetChallengeWorkspace(returnChallenge);
+        savedMainSessionRef.current = null;
+        return;
+      }
+
+      startNewSession(activeBooster.returnToStep);
       return;
     }
 
@@ -972,6 +1247,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       lanzarConfeti();
     }
   }, [
+    activeBooster,
     andamiaje,
     answered,
     challenges,
@@ -987,8 +1263,10 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     isDocente,
     outcomes,
     pendingNextAndamiaje,
+    pick,
     pictoricoStreak,
     resetChallengeWorkspace,
+    startNewSession,
     stepsMeta,
   ]);
 
@@ -1031,9 +1309,10 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
 
   const allowComma = Boolean(algorithmModel?.kind === 'direct_numeric' && algorithmModel.allowComma);
 
+  const baseStepsCount = getGimnasioBaseStepCount(cursoNorm);
   const menuCurrentStepMeta = stepsMeta.find((s) => s.escalon === gState.currentStep) || stepsMeta[0];
   const currentStepMeta = activeCustomMission || menuCurrentStepMeta;
-  const progressPct = Math.round((gState.unlockedStep / 8) * 100);
+  const progressPct = Math.round((gState.unlockedStep / baseStepsCount) * 100);
 
   const annualProgressRightSlot = (
     <div className="flex items-center gap-2 shrink-0">
@@ -1047,10 +1326,10 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
         <span className="text-xs sm:text-sm font-black font-mono tabular-nums">
           {pick({
-            es: `Nivel ${gState.unlockedStep} de 8`,
-            eu: `${gState.unlockedStep}. maila / 8`,
-            ca: `Nivell ${gState.unlockedStep} de 8`,
-            gl: `Nivel ${gState.unlockedStep} de 8`,
+            es: `Nivel ${gState.unlockedStep} de ${baseStepsCount}`,
+            eu: `${gState.unlockedStep}. maila / ${baseStepsCount}`,
+            ca: `Nivell ${gState.unlockedStep} de ${baseStepsCount}`,
+            gl: `Nivel ${gState.unlockedStep} de ${baseStepsCount}`,
           })}
         </span>
       </div>
@@ -1067,10 +1346,10 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       <div className="max-w-6xl mx-auto w-full space-y-4 py-2">
         <ModuleHeader
           title={pick({
-            es: 'Misión 0 · Gimnasio',
-            eu: '0. Misioa · Gimnasioa',
-            ca: 'Missió 0 · Gimnàs',
-            gl: 'Misión 0 · Ximnasio',
+            es: 'Gimnasio',
+            eu: 'Gimnasioa',
+            ca: 'Gimnàs',
+            gl: 'Ximnasio',
           })}
           icon={<Dumbbell className="w-5 h-5" />}
           accent="yellow"
@@ -1143,6 +1422,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
                 title={st.titulo}
                 subtitle={st.subtitulo}
                 customBadge={st.isCustomMission ? CUSTOM_ACTIVITY_BADGE_LABEL : undefined}
+                spiralBadge={st.spiralTag}
                 availabilityStatus={access.status}
                 accessLockLabel={access.lockLabel}
                 teacherPreview={isDocente}
@@ -1249,15 +1529,15 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       <div className="max-w-5xl mx-auto w-full space-y-4 py-2">
         <ModuleHeader
           title={pick({
-            es: 'Misión 0 · Gimnasio',
-            eu: '0. Misioa · Gimnasioa',
-            ca: 'Missió 0 · Gimnàs',
-            gl: 'Misión 0 · Ximnasio',
+            es: 'Gimnasio',
+            eu: 'Gimnasioa',
+            ca: 'Gimnàs',
+            gl: 'Ximnasio',
           })}
           icon={<Dumbbell className="w-5 h-5" />}
           accent="yellow"
           completedCount={gState.unlockedStep}
-          totalCount={8}
+          totalCount={baseStepsCount}
           isDarkStage={isDarkStage}
           rightSlot={annualProgressRightSlot}
         />
@@ -1277,16 +1557,16 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
               <div className="text-sm sm:text-base font-black">
                 {summaryMeta.courseCompletedAll8
                   ? pick({
-                      es: '¡Curso dominado! Has completado los 8 escalones del Gimnasio.',
-                      eu: 'Maila menderatuta! Gimnasioko 8 mailak osatu dituzu.',
-                      ca: 'Curs dominat! Has completat els 8 esglaons del Gimnàs.',
-                      gl: 'Curso dominado! Completaches os 8 chanzos do Ximnasio.',
+                      es: `¡Curso dominado! Has completado los ${baseStepsCount} escalones del Gimnasio.`,
+                      eu: `Maila menderatuta! Gimnasioko ${baseStepsCount} mailak osatu dituzu.`,
+                      ca: `Curs dominat! Has completat els ${baseStepsCount} esglaons del Gimnàs.`,
+                      gl: `Curso dominado! Completaches os ${baseStepsCount} chanzos do Ximnasio.`,
                     })
                   : pick({
-                      es: `¡Nuevo escalón desbloqueado! Subes al Nivel ${summaryMeta.promotedTo} de 8`,
-                      eu: `Maila berria desblokeatuta! ${summaryMeta.promotedTo}/8 mailara igo zara`,
-                      ca: `Nou esglaó desbloquejat! Puges al Nivell ${summaryMeta.promotedTo} de 8`,
-                      gl: `Novo chanzo desbloqueado! Subes ao Nivel ${summaryMeta.promotedTo} de 8`,
+                      es: `¡Nuevo escalón desbloqueado! Subes al Nivel ${summaryMeta.promotedTo} de ${baseStepsCount}`,
+                      eu: `Maila berria desblokeatuta! ${summaryMeta.promotedTo}/${baseStepsCount} mailara igo zara`,
+                      ca: `Nou esglaó desbloquejat! Puges al Nivell ${summaryMeta.promotedTo} de ${baseStepsCount}`,
+                      gl: `Novo chanzo desbloqueado! Subes ao Nivel ${summaryMeta.promotedTo} de ${baseStepsCount}`,
                     })}
               </div>
               <p className="text-xs opacity-85 mt-0.5">
@@ -1347,10 +1627,10 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
             <div className="flex items-center justify-between text-xs font-bold">
               <span>
                 {pick({
-                  es: `Progreso anual en ${cursoNorm}: Nivel ${gState.unlockedStep} de 8`,
-                  eu: `Urteko aurrerapena (${cursoNorm}): ${gState.unlockedStep}. maila / 8`,
-                  ca: `Progrés anual a ${cursoNorm}: Nivell ${gState.unlockedStep} de 8`,
-                  gl: `Progreso anual en ${cursoNorm}: Nivel ${gState.unlockedStep} de 8`,
+                  es: `Progreso anual en ${cursoNorm}: Nivel ${gState.unlockedStep} de ${baseStepsCount}`,
+                  eu: `Urteko aurrerapena (${cursoNorm}): ${gState.unlockedStep}. maila / ${baseStepsCount}`,
+                  ca: `Progrés anual a ${cursoNorm}: Nivell ${gState.unlockedStep} de ${baseStepsCount}`,
+                  gl: `Progreso anual en ${cursoNorm}: Nivel ${gState.unlockedStep} de ${baseStepsCount}`,
                 })}
               </span>
               <span className="font-mono tabular-nums">{progressPct}%</span>
@@ -1463,6 +1743,23 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
                       <span className="text-[11px] font-mono font-black text-amber-600 dark:text-amber-300">
                         N{st.escalon}
                       </span>
+                      {st.spiralTag && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wide whitespace-nowrap border ${
+                            st.spiralTag === 'repaso'
+                              ? isDarkStage
+                                ? 'bg-sky-500/20 text-sky-300 border-sky-400/40'
+                                : 'bg-sky-100 text-sky-800 border-sky-300'
+                              : isDarkStage
+                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                              : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                          }`}
+                        >
+                          {st.spiralTag === 'repaso'
+                            ? pick({ es: 'Repaso', eu: 'Errepasoa', ca: 'Repàs', gl: 'Repaso' })
+                            : pick({ es: 'Nuevo', eu: 'Berria', ca: 'Nou', gl: 'Novo' })}
+                        </span>
+                      )}
                       {st.isCustomMission && (
                         <span
                           className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-tight whitespace-nowrap"
@@ -1537,6 +1834,14 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       : 'bg-emerald-50 border-emerald-300 text-emerald-900';
 
   const renderNoticeBanner = () => {
+    if (boosterReturnBanner) {
+      return (
+        <div className="text-xs font-extrabold px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-800 dark:text-emerald-200 text-center flex items-center justify-center gap-1.5">
+          <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
+          <span>{boosterReturnBanner}</span>
+        </div>
+      );
+    }
     if (!autoScaffoldNotice) return null;
     if (autoScaffoldNotice === 'concreto') {
       return (
@@ -1669,45 +1974,127 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
     </div>
   ) : undefined;
 
+  const isMcmBoosterChallenge = Boolean(currentChallenge?.id.startsWith('booster_mcm_'));
+
   const visualPanelNode = currentChallenge ? (
-    <>
-      <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-3">
-        <GimnasioManipulativeWidget
-          spec={currentChallenge.manipulativeSpec}
-          cycle={resolveCicloForCurso(cursoNorm)}
-          isDarkStage={isDarkStage}
-          resetKey={currentChallenge.id}
-          locked={answered}
-          activeCellId={activeCellId}
-          onSelectCell={handleSelectCell}
-          subAreaValues={subAreaValues}
-          errorSubAreas={errorSubAreas}
-          errorBlocks={errorBlocks}
-          onSnapshotChange={handleSnapshotChange}
-          tabla100Config={tabla100Config}
-          activeTab={activeManipTab}
-          onTabChange={handleTabChange}
-          onTabla100Sync={handleTabla100Sync}
-          onBase10CarrySync={handleBase10CarrySync}
-          onBase10ResetCarries={handleBase10ResetCarries}
-          onBase10BorrowBreak={handleBase10BorrowBreak}
-          decimalShifted={decimalShifted}
-          onToggleDecimalShift={handleToggleDecimalShift}
-          silentMode={andamiaje === 'pictorico'}
-        />
-      </div>
-      {andamiaje === 'concreto' && (
-        <InGameHelpBubble
-          tip={currentChallenge.hint}
-          cycle={activeCycle}
-          isDarkStage={isDarkStage}
-          compact
-        />
-      )}
-    </>
+    isMcmBoosterChallenge ? (
+      <InGameHelpBubble
+        tip={currentChallenge.hint}
+        cycle={activeCycle}
+        isDarkStage={isDarkStage}
+      />
+    ) : (
+      <>
+        <div className="oculux-stage-subcard rounded-2xl p-2.5 sm:p-3">
+          <GimnasioManipulativeWidget
+            spec={currentChallenge.manipulativeSpec}
+            cycle={resolveCicloForCurso(cursoNorm)}
+            isDarkStage={isDarkStage}
+            resetKey={currentChallenge.id}
+            locked={answered}
+            activeCellId={activeCellId}
+            onSelectCell={handleSelectCell}
+            subAreaValues={subAreaValues}
+            errorSubAreas={errorSubAreas}
+            errorBlocks={errorBlocks}
+            onSnapshotChange={handleSnapshotChange}
+            tabla100Config={tabla100Config}
+            activeTab={activeManipTab}
+            onTabChange={handleTabChange}
+            onTabla100Sync={handleTabla100Sync}
+            onBase10CarrySync={handleBase10CarrySync}
+            onBase10ResetCarries={handleBase10ResetCarries}
+            onBase10BorrowBreak={handleBase10BorrowBreak}
+            decimalShifted={decimalShifted}
+            onToggleDecimalShift={handleToggleDecimalShift}
+            silentMode={andamiaje === 'pictorico'}
+          />
+        </div>
+        {andamiaje === 'concreto' && (
+          <InGameHelpBubble
+            tip={currentChallenge.hint}
+            cycle={activeCycle}
+            isDarkStage={isDarkStage}
+            compact
+          />
+        )}
+      </>
+    )
   ) : null;
 
   return (
+    <>
+      {boosterPrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="booster-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+        >
+          <div
+            className={`w-full max-w-md rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4 ${
+              isDarkStage
+                ? 'bg-slate-900 border-amber-400/50 text-slate-100'
+                : 'bg-white border-amber-300 text-slate-900'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow-xs">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <div className="space-y-1 min-w-0">
+                <h3 id="booster-dialog-title" className="text-base sm:text-lg font-black leading-tight">
+                  {pick({
+                    es: '¡Hagamos un calentamiento rápido!',
+                    eu: 'Egin dezagun beroketa azkar bat!',
+                    ca: 'Fem un escalfament ràpid!',
+                    gl: 'Fagamos un quecemento rápido!',
+                  })}
+                </h3>
+                <p className="text-xs sm:text-sm leading-snug" style={{ color: 'var(--stage-muted)' }}>
+                  {pick({
+                    es: `Para dominar este reto, te vendrá genial repasar primero «${boosterPrompt.prereqLabel}».`,
+                    eu: `Erronka hau menderatzeko, oso ondo etorriko zaizu lehenik «${boosterPrompt.prereqLabel}» errepasatzea.`,
+                    ca: `Per dominar aquest repte, t’anirà genial repassar primer «${boosterPrompt.prereqLabel}».`,
+                    gl: `Para dominar este reto, virache xenial repasar primeiro «${boosterPrompt.prereqLabel}».`,
+                  })}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleStartBooster}
+                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 border border-b-2 border-amber-600 text-slate-950 font-black text-xs sm:text-sm cursor-pointer transition-colors"
+              >
+                {pick({
+                  es: 'Ir al refuerzo (3 retos)',
+                  eu: 'Joan indartzera (3 erronka)',
+                  ca: 'Anar al reforç (3 reptes)',
+                  gl: 'Ir ao reforzo (3 retos)',
+                })}
+              </button>
+              <button
+                type="button"
+                onClick={handleDismissBoosterPrompt}
+                className={`min-h-[44px] px-4 py-2.5 rounded-xl border font-bold text-xs sm:text-sm cursor-pointer transition-colors ${
+                  isDarkStage
+                    ? 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-200'
+                    : 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800'
+                }`}
+              >
+                {pick({
+                  es: 'Intentarlo de nuevo aquí',
+                  eu: 'Saiatu berriro hemen',
+                  ca: 'Tornar-ho a intentar aquí',
+                  gl: 'Intentalo de novo aquí',
+                })}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     <ExerciseLayout
       curso={cursoNorm}
       backLabel={
@@ -1720,8 +2107,21 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       isDarkStage={isDarkStage}
       extraHudLeft={
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-mono text-[11px] font-black whitespace-nowrap">
-            M0 · N{gState.currentStep}/{stepsMeta.length}
+          <span
+            className={`px-2 py-0.5 rounded-lg font-mono text-[11px] font-black whitespace-nowrap ${
+              activeBooster
+                ? 'bg-sky-500 text-white'
+                : 'bg-amber-400 text-slate-950'
+            }`}
+          >
+            {activeBooster
+              ? pick({
+                  es: 'Calentamiento · Refuerzo',
+                  eu: 'Beroketa · Indartzea',
+                  ca: 'Escalfament · Reforç',
+                  gl: 'Quecemento · Reforzo',
+                })
+              : `M0 · N${gState.currentStep}/${stepsMeta.length}`}
           </span>
           <span
             className={`hidden sm:inline-flex md:hidden px-2 py-0.5 rounded-lg border text-[11px] font-extrabold whitespace-nowrap ${phaseBadgeTone}`}
@@ -1777,6 +2177,7 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
       onCloseMobileVisual={() => setMobileVisualOpen(false)}
       isVisualButtonActive={isDesktopViewport ? manualVisualOpen : mobileVisualOpen}
       visualPanel={visualPanelNode}
+      workModel={activeWorkModel}
       operationSlot={
         currentChallenge && algorithmModel ? (
           <GimnasioAlgorithmBoard
@@ -1827,5 +2228,6 @@ export const GimnasioView: React.FC<GimnasioViewProps> = ({
         />
       }
     />
+    </>
   );
 };

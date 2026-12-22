@@ -1,9 +1,11 @@
 import React from 'react';
 import { Eye, EyeOff, RotateCcw, X } from 'lucide-react';
 import type { MissionSessionState } from '../../engine/MissionEngine';
+import type { AttachedWorkModel } from '../../data/math/workModels';
 import { useTranslation } from '../../i18n';
 import { gameAudio } from '../../utils/gameAudioAndEffects';
 import { ChallengeArenaShell } from './ChallengeArenaShell';
+import { WorkModelStudentCard } from './WorkModelComponents';
 
 export interface ExerciseLayoutProps {
   curso?: string;
@@ -53,6 +55,8 @@ export interface ExerciseLayoutProps {
   visualPanel?: React.ReactNode;
   /** Estado booleano para resaltar el botón de ayuda visual */
   isVisualButtonActive?: boolean;
+  /** Modelo o esquema de trabajo asignado por el docente */
+  workModel?: AttachedWorkModel | null;
 }
 
 export const ExerciseLayout: React.FC<ExerciseLayoutProps> = ({
@@ -82,6 +86,7 @@ export const ExerciseLayout: React.FC<ExerciseLayoutProps> = ({
   onCloseMobileVisual,
   visualPanel,
   isVisualButtonActive = false,
+  workModel,
 }) => {
   const { pick } = useTranslation();
 
@@ -154,6 +159,7 @@ export const ExerciseLayout: React.FC<ExerciseLayoutProps> = ({
       modeLabel={modeLabel}
       extraHudLeft={extraHudLeft}
       extraHudRight={composedHudRight}
+      workModel={workModel}
       flushMain
     >
       {/* =================================================================== */}
@@ -291,6 +297,12 @@ export const ExerciseLayout: React.FC<ExerciseLayoutProps> = ({
               {noticeBanner}
             </div>
 
+            {workModel && (
+              <div className="shrink-0">
+                <WorkModelStudentCard workModel={workModel} dark={isDarkStage} compact />
+              </div>
+            )}
+
             <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden py-1">
               {operationSlot}
             </div>
@@ -322,6 +334,9 @@ export const ExerciseLayout: React.FC<ExerciseLayoutProps> = ({
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 flex flex-col justify-start gap-2">
+              {workModel && (
+                <WorkModelStudentCard workModel={workModel} dark={isDarkStage} compact />
+              )}
               {visualPanel}
             </div>
           </section>

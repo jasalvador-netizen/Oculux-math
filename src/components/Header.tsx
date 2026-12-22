@@ -808,8 +808,8 @@ export const Header: React.FC<HeaderProps> = ({
                     onClick={() => !isLockedMod('gimnasio') && onTabChange('gimnasio')}
                     title={
                       isLockedMod('gimnasio')
-                        ? `${pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })} · 🔒 ${lockTooltip}`
-                        : pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })
+                        ? `${pick({ es: 'Gimnasio', eu: 'Gimnasioa', ca: 'Gimnàs', gl: 'Ximnasio' })} · 🔒 ${lockTooltip}`
+                        : pick({ es: 'Gimnasio', eu: 'Gimnasioa', ca: 'Gimnàs', gl: 'Ximnasio' })
                     }
                     className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 sm:px-3 rounded-2xl transition-all shrink-0 min-w-[64px] sm:min-w-[76px] ${
                       isLockedMod('gimnasio')
@@ -1047,8 +1047,8 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => !isLockedMod('gimnasio') && onTabChange('gimnasio')}
                   title={
                     isLockedMod('gimnasio')
-                      ? `${pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })} · 🔒 ${lockTooltip}`
-                      : pick({ es: 'Misión 0 · Gimnasio', eu: '0. Misioa · Gimnasioa', ca: 'Missió 0 · Gimnàs', gl: 'Misión 0 · Ximnasio' })
+                      ? `${pick({ es: 'Gimnasio', eu: 'Gimnasioa', ca: 'Gimnàs', gl: 'Ximnasio' })} · 🔒 ${lockTooltip}`
+                      : pick({ es: 'Gimnasio', eu: 'Gimnasioa', ca: 'Gimnàs', gl: 'Ximnasio' })
                   }
                   className={`relative flex flex-col items-center justify-center py-1.5 px-2 sm:px-2.5 rounded-2xl transition-all shrink-0 min-w-[60px] sm:min-w-[68px] ${
                     isLockedMod('gimnasio')

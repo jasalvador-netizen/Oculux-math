@@ -83,9 +83,17 @@ export function getInitialActiveCellId(model: AlgorithmModel): string {
     case 'place_value':
       return 'pv_0';
     case 'fraction_input':
+      if (model.needsCommonDenominatorSteps) return 'frac_eq1_n';
       return model.needsTwoStepSimplification ? 'frac_raw_n' : 'frac_n';
-    case 'hierarchy':
+    case 'hierarchy': {
+      if (model.lines && model.lines.length > 0) {
+        for (const line of model.lines) {
+          const firstInput = line.tokens.find((t) => t.inputId);
+          if (firstInput?.inputId) return firstInput.inputId;
+        }
+      }
       return 'jer_1';
+    }
     case 'direct_numeric':
       return 'direct';
   }
@@ -147,11 +155,36 @@ export function getOrderedCellIds(model: AlgorithmModel, activeVisual: boolean):
   }
 
   if (model.kind === 'fraction_input') {
+    if (model.needsCommonDenominatorSteps) {
+      return model.needsTwoStepSimplification
+        ? [
+            'frac_eq1_n',
+            'frac_eq1_d',
+            'frac_eq2_n',
+            'frac_eq2_d',
+            'frac_raw_n',
+            'frac_raw_d',
+            'frac_n',
+            'frac_d',
+          ]
+        : ['frac_eq1_n', 'frac_eq1_d', 'frac_eq2_n', 'frac_eq2_d', 'frac_n', 'frac_d'];
+    }
     return model.needsTwoStepSimplification
       ? ['frac_raw_n', 'frac_raw_d', 'frac_n', 'frac_d']
       : ['frac_n', 'frac_d'];
   }
-  if (model.kind === 'hierarchy') return ['jer_1', 'jer_2'];
+  if (model.kind === 'hierarchy') {
+    if (model.lines && model.lines.length > 0) {
+      const jerIds: string[] = [];
+      model.lines.forEach((line) => {
+        line.tokens.forEach((tok) => {
+          if (tok.inputId) jerIds.push(tok.inputId);
+        });
+      });
+      if (jerIds.length > 0) return jerIds;
+    }
+    return ['jer_1', 'jer_2'];
+  }
   return ['direct'];
 }
 
@@ -196,7 +229,17 @@ export const GimnasioAlgorithmBoard: React.FC<GimnasioAlgorithmBoardProps> = ({
 
   const cellClass = (
     cellId: string,
-    size: 'sm' | 'sm-xs' | 'carry' | 'carry-compact' | 'md' | 'md-compact' | 'md-xs' | 'lg' = 'md',
+    size:
+      | 'sm'
+      | 'sm-xs'
+      | 'carry'
+      | 'carry-compact'
+      | 'md'
+      | 'md-compact'
+      | 'md-xs'
+      | 'frac-sm'
+      | 'frac-md'
+      | 'lg' = 'md',
     highlightCue = false
   ) => {
     const isActive = !answered && activeCellId === cellId;
@@ -215,6 +258,10 @@ export const GimnasioAlgorithmBoard: React.FC<GimnasioAlgorithmBoardProps> = ({
         ? 'w-8 h-9 md:w-9 md:h-10 text-base md:text-lg rounded-lg md:rounded-xl'
         : size === 'md-compact'
         ? 'w-9 h-10 md:w-10 md:h-10 text-lg rounded-xl'
+        : size === 'frac-sm'
+        ? 'w-10 h-10 sm:w-12 sm:h-11 px-1 text-base sm:text-xl rounded-xl'
+        : size === 'frac-md'
+        ? 'w-11 h-10 sm:w-12 sm:h-11 px-1 text-base sm:text-xl rounded-xl'
         : size === 'lg'
         ? 'min-w-[80px] min-h-[44px] px-3 text-xl rounded-xl'
         : 'w-11 h-11 text-xl rounded-xl';
@@ -410,6 +457,167 @@ export const GimnasioAlgorithmBoard: React.FC<GimnasioAlgorithmBoardProps> = ({
   }
 
   if (model.kind === 'fraction_input') {
+    if (model.needsCommonDenominatorSteps && model.formulaOperands) {
+      const opSymbol = model.formulaOperands.op === '-' ? '−' : '+';
+      const hasSimp = Boolean(model.needsTwoStepSimplification);
+      const fracSize = hasSimp ? 'frac-sm' : 'frac-md';
+      const barWidthCls = hasSimp ? 'w-10 sm:w-12' : 'w-11 sm:w-12';
+      const resNId = hasSimp ? 'frac_raw_n' : 'frac_n';
+      const resDId = hasSimp ? 'frac_raw_d' : 'frac_d';
+
+      const renderFracBox = (
+        nId: string,
+        dId: string,
+        nLabel: string,
+        dLabel: string
+      ) => (
+        <div className="flex flex-col items-center gap-1 shrink-0">
+          <button
+            type="button"
+            disabled={answered}
+            onClick={() => onSelectCell(nId)}
+            aria-label={nLabel}
+            className={cellClass(nId, fracSize)}
+          >
+            {cells[nId] || <span className="opacity-30 text-sm">n</span>}
+          </button>
+          <div className={`${barWidthCls} h-1 rounded-full ${isDarkStage ? 'bg-slate-400' : 'bg-slate-800'}`} />
+          <button
+            type="button"
+            disabled={answered}
+            onClick={() => onSelectCell(dId)}
+            aria-label={dLabel}
+            className={cellClass(dId, fracSize)}
+          >
+            {cells[dId] || <span className="opacity-30 text-sm">d</span>}
+          </button>
+        </div>
+      );
+
+      return (
+        <div className="flex flex-col items-center justify-center w-full py-0.5">
+          <div className="flex flex-nowrap items-stretch justify-center gap-1 sm:gap-2 max-w-full">
+            {/* Grupo 1: Fracciones equivalentes (denominador común) */}
+            <div
+              className={`flex flex-col items-center rounded-xl border px-1.5 py-1 sm:px-2.5 sm:py-1.5 ${
+                isDarkStage
+                  ? 'border-slate-700/75 bg-slate-800/40'
+                  : 'border-slate-200 bg-slate-50/90'
+              }`}
+            >
+              <div className="min-h-[24px] sm:min-h-[20px] flex items-center justify-center mb-1">
+                <span
+                  className="text-[9px] sm:text-[11px] font-black uppercase tracking-wider text-center leading-tight max-w-[120px] sm:max-w-none"
+                  style={{ color: 'var(--stage-muted)' }}
+                >
+                  {pick({
+                    es: 'Fracciones equivalentes (denominador común)',
+                    eu: 'Zatiki baliokideak (izendatzaile komuna)',
+                    ca: 'Fraccions equivalents (denominador comú)',
+                    gl: 'Fraccións equivalentes (denominador común)',
+                  })}
+                </span>
+              </div>
+              <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5">
+                {renderFracBox(
+                  'frac_eq1_n',
+                  'frac_eq1_d',
+                  'Numerador equivalente primera fracción',
+                  'Denominador común primera fracción'
+                )}
+                <span
+                  className="text-lg sm:text-2xl font-black font-mono select-none px-0.5"
+                  style={{ color: 'var(--stage-muted)' }}
+                >
+                  {opSymbol}
+                </span>
+                {renderFracBox(
+                  'frac_eq2_n',
+                  'frac_eq2_d',
+                  'Numerador equivalente segunda fracción',
+                  'Denominador común segunda fracción'
+                )}
+              </div>
+            </div>
+
+            {/* Signo = alineado verticalmente */}
+            <div className="flex flex-col items-center py-1 sm:py-1.5 shrink-0">
+              <div className="min-h-[24px] sm:min-h-[20px] mb-1" />
+              <div className="flex-1 flex items-center justify-center">
+                <span
+                  className="text-lg sm:text-2xl font-black font-mono select-none"
+                  style={{ color: 'var(--stage-muted)' }}
+                >
+                  =
+                </span>
+              </div>
+            </div>
+
+            {/* Bloque Resultado */}
+            <div className="flex flex-col items-center py-1 sm:py-1.5 shrink-0">
+              <div className="min-h-[24px] sm:min-h-[20px] flex items-center justify-center mb-1">
+                <span
+                  className="text-[9px] sm:text-[11px] font-black uppercase tracking-wider leading-tight"
+                  style={{ color: 'var(--stage-muted)' }}
+                >
+                  {pick({
+                    es: 'Resultado',
+                    eu: 'Emaitza',
+                    ca: 'Resultat',
+                    gl: 'Resultado',
+                  })}
+                </span>
+              </div>
+              {renderFracBox(
+                resNId,
+                resDId,
+                'Numerador del resultado',
+                'Denominador del resultado'
+              )}
+            </div>
+
+            {/* Opcional: Bloque Simplificada */}
+            {hasSimp && (
+              <>
+                <div className="flex flex-col items-center py-1 sm:py-1.5 shrink-0">
+                  <div className="min-h-[24px] sm:min-h-[20px] mb-1" />
+                  <div className="flex-1 flex items-center justify-center">
+                    <span
+                      className="text-lg sm:text-2xl font-black font-mono select-none"
+                      style={{ color: 'var(--stage-muted)' }}
+                    >
+                      =
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-col items-center py-1 sm:py-1.5 shrink-0">
+                  <div className="min-h-[24px] sm:min-h-[20px] flex items-center justify-center mb-1">
+                    <span
+                      className="text-[9px] sm:text-[11px] font-black uppercase tracking-wider leading-tight"
+                      style={{ color: 'var(--stage-muted)' }}
+                    >
+                      {pick({
+                        es: 'Simplificada',
+                        eu: 'Sinplifikatua',
+                        ca: 'Simplificada',
+                        gl: 'Simplificada',
+                      })}
+                    </span>
+                  </div>
+                  {renderFracBox(
+                    'frac_n',
+                    'frac_d',
+                    'Numerador simplificado',
+                    'Denominador simplificado'
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     if (model.needsTwoStepSimplification) {
       return (
         <div className="flex flex-col items-center gap-2.5 py-1 w-full">
@@ -546,6 +754,106 @@ export const GimnasioAlgorithmBoard: React.FC<GimnasioAlgorithmBoardProps> = ({
   }
 
   if (model.kind === 'hierarchy') {
+    if (model.lines && model.lines.length > 0) {
+      return (
+        <div className="w-full max-w-md mx-auto flex flex-col items-center gap-1.5 sm:gap-2 py-0.5 select-none">
+          {/* Regla de jerarquía compacta */}
+          <div
+            className={`text-[10px] sm:text-[11px] font-black tracking-tight px-2.5 py-0.5 rounded-lg border text-center ${
+              isDarkStage
+                ? 'bg-slate-800/70 border-slate-700 text-amber-300'
+                : 'bg-amber-50 border-amber-200 text-amber-900'
+            }`}
+          >
+            {pick({
+              es: '1.º Paréntesis ( ) → 2.º × / ÷ → 3.º + / −',
+              eu: '1. Parentesiak ( ) → 2. × / ÷ → 3. + / −',
+              ca: '1r Parèntesis ( ) → 2n × / ÷ → 3r + / −',
+              gl: '1.º Parénteses ( ) → 2.º × / ÷ → 3.º + / −',
+            })}
+          </div>
+
+          {/* Expresión original */}
+          <div className="text-base sm:text-xl font-black font-mono tabular-nums tracking-tight text-center">
+            {model.expression}
+          </div>
+
+          {/* Cascada paso a paso */}
+          <div
+            className={`w-full rounded-xl border px-2.5 py-1.5 sm:px-3 sm:py-2 space-y-1.5 ${
+              isDarkStage
+                ? 'bg-slate-900/60 border-slate-700/80'
+                : 'bg-slate-50/90 border-slate-200'
+            }`}
+          >
+            {model.lines.map((line) => {
+              const isFinalLine = line.tokens.some((t) => t.inputId === 'jer_final');
+              return (
+                <div
+                  key={line.id}
+                  className={`flex items-center justify-between gap-2 ${
+                    isFinalLine ? 'pt-1.5 border-t' : ''
+                  }`}
+                  style={isFinalLine ? { borderColor: 'var(--stage-border-subtle)' } : undefined}
+                >
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-black font-mono shrink-0 min-w-[34px] text-center ${
+                      isFinalLine
+                        ? isDarkStage
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-emerald-100 text-emerald-800'
+                        : isDarkStage
+                        ? 'bg-amber-500/20 text-amber-300'
+                        : 'bg-amber-100 text-amber-900'
+                    }`}
+                  >
+                    {line.ruleLabel}
+                  </span>
+
+                  <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-1.5 flex-1 font-mono font-black text-sm sm:text-base tabular-nums">
+                    {line.tokens.map((tok, tIdx) => {
+                      if (tok.inputId) {
+                        const isFinal = tok.inputId === 'jer_final';
+                        return (
+                          <button
+                            key={tok.inputId}
+                            type="button"
+                            disabled={answered}
+                            onClick={() => onSelectCell(tok.inputId!)}
+                            aria-label={isFinal ? 'Resultado final' : `Paso ${line.ruleLabel}`}
+                            className={`${cellClass(
+                              tok.inputId,
+                              isFinal ? 'md' : 'md-compact'
+                            )} ${isFinal ? '!w-auto !min-w-[60px] sm:!min-w-[70px] !px-2.5' : '!w-auto !min-w-[46px] sm:!min-w-[54px] !px-2'}`}
+                          >
+                            {cells[tok.inputId] || <span className="opacity-35">?</span>}
+                          </button>
+                        );
+                      }
+                      return (
+                        <span key={`${line.id}_t_${tIdx}`} className="select-none">
+                          {tok.text}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="text-[10px] font-bold text-center opacity-70" style={{ color: 'var(--stage-muted)' }}>
+            {pick({
+              es: 'Completa paso a paso o escribe solo el resultado final',
+              eu: 'Osatu urratsez urrats edo idatzi azken emaitza bakarrik',
+              ca: 'Completa pas a pas o escriu només el resultat final',
+              gl: 'Completa paso a paso ou escribe só o resultado final',
+            })}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -736,6 +1044,25 @@ const VerticalAddSubGrid: React.FC<{
             </div>
           );
         })}
+
+        {/* Operando C (opcional: suma de 3 sumandos) */}
+        {model.middleDigits && (
+          <>
+            <div className={`text-center font-black text-amber-500 ${isCompact ? 'text-base sm:text-xl' : 'text-lg sm:text-xl'}`}>
+              +
+            </div>
+            {model.middleDigits.map((d, i) => (
+              <div
+                key={`m_${i}`}
+                className={`text-center font-mono font-black tabular-nums ${model.middleDigits ? 'py-0' : 'py-0.5'} ${digitTextCls} ${
+                  model.colLabels[i] === ',' ? 'text-rose-500 px-0.5' : ''
+                }`}
+              >
+                {d || ''}
+              </div>
+            ))}
+          </>
+        )}
 
         {/* Operando B */}
         <div className={`text-center font-black text-amber-500 ${isCompact ? 'text-base sm:text-2xl' : 'text-xl sm:text-2xl'}`}>

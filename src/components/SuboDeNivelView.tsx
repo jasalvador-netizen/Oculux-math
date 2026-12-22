@@ -23,6 +23,7 @@ import {
   useCycle3KeyboardShortcuts,
   useStageTheme,
 } from './math/ChallengeArenaShell';
+import { WorkModelStudentCard } from './math/WorkModelComponents';
 import { ResponseFormatWidget } from './math/ResponseFormatWidget';
 import {
   InGameHelpBubble,
@@ -505,6 +506,8 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
     onNext: handleNextReto,
   });
 
+  const activeWorkModel = activeMission.workModel || activeMission.overlayPatch?.workModel || null;
+
   if (inExecution) {
     return (
       <>
@@ -533,6 +536,7 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
           )}
           isVisualHintOpen={isVisualHintOpen}
           onToggleVisualHint={handleToggleVisualHint}
+          workModel={activeWorkModel}
         >
           {session && !session.completed && currentEntry ? (
             <div className="flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 flex-1 min-h-0 overflow-hidden">
@@ -605,6 +609,13 @@ export const SuboDeNivelView: React.FC<SuboDeNivelViewProps> = ({
                     open={isVisualHintOpen}
                     scaffold={currentEntry.challenge.cpaScaffold}
                     onClose={() => setVisualHintManual(false)}
+                  />
+
+                  <WorkModelStudentCard
+                    workModel={activeWorkModel}
+                    dark={isDarkStage}
+                    compact
+                    className="hidden md:block shrink-0"
                   />
 
                   {(numeracionTargetInfo.required || showCpaLab) && (

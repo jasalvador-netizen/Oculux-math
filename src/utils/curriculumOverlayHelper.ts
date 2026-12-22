@@ -30,8 +30,9 @@ import type {
   SupportedLang,
   TranslationStatus,
 } from '../data/math/types';
+import type { AttachedWorkModel } from '../data/math/workModels';
 
-export type { ResponseFormatPayload, ResponseFormatType };
+export type { ResponseFormatPayload, ResponseFormatType, AttachedWorkModel };
 import { getOculuxAuthHeaders } from './authHeaders';
 import {
   ActividadEleva,
@@ -912,7 +913,35 @@ export interface MathQuestionOverlayPatch {
   dificultad?: 'inicial' | 'intermedio' | 'avanzado';
   locale?: 'es' | 'ca' | 'eu' | 'gl';
   notasPedagogicas?: string;
+  workModel?: AttachedWorkModel | null;
   isCustomNew?: boolean;
+}
+
+export function normalizeAttachedWorkModel(raw: any): AttachedWorkModel | null | undefined {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return undefined;
+  const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : '';
+  const label = typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim() : '';
+  const teacherNote =
+    typeof raw.teacherNote === 'string' && raw.teacherNote.trim() ? raw.teacherNote.trim() : undefined;
+  if (!id && !teacherNote) return undefined;
+  const modRaw = typeof raw.moduleId === 'string' ? raw.moduleId : 'gimnasio';
+  const moduleId: AttachedWorkModel['moduleId'] =
+    modRaw === 'oido_maestro' || modRaw === 'maestro_numero' || modRaw === 'ideal'
+      ? modRaw
+      : 'gimnasio';
+  const steps = Array.isArray(raw.steps)
+    ? raw.steps.map((s: unknown) => String(s ?? '').trim()).filter(Boolean)
+    : [];
+  if (id === 'libre' && !teacherNote) return null;
+  return {
+    id: id || 'libre',
+    moduleId,
+    category: typeof raw.category === 'string' && raw.category.trim() ? raw.category.trim() : undefined,
+    label: label || 'Esquema personalizado',
+    steps,
+    ...(teacherNote ? { teacherNote } : {}),
+  };
 }
 
 const LOCAL_RESPONSE_FORMAT_KEY = 'oculux_local_response_formats_v1';
@@ -1167,6 +1196,7 @@ export function extractMathOverlayPatch(
       typeof payload.notasPedagogicas === 'string'
         ? payload.notasPedagogicas.trim()
         : proposal.descripcionDetallada?.trim() || undefined,
+    workModel: normalizeAttachedWorkModel(payload.workModel),
     isCustomNew: proposal.tipoAccion === 'crear',
   };
 }
@@ -1237,6 +1267,7 @@ function localePatchToOverlay(
     dificultad: lp.dificultad,
     locale: currentLang,
     notasPedagogicas: lp.notasPedagogicas,
+    workModel: normalizeAttachedWorkModel(lp.workModel),
   };
 }
 
@@ -1298,6 +1329,7 @@ export function applyMathOverlaysToOidoMissions<
       pistasBlocNotas: patch.hint ? [patch.hint, ...m.pistasBlocNotas.filter((p) => p !== patch.hint)] : m.pistasBlocNotas,
       preguntas: nextPreguntas,
       overlayPatch: patch,
+      workModel: patch.workModel !== undefined ? patch.workModel : (m as any).workModel,
     };
   });
 
@@ -1328,6 +1360,7 @@ export function applyMathOverlaysToOidoMissions<
         },
       ],
       overlayPatch: { ...patch, isCustomNew: true },
+      workModel: patch.workModel ?? null,
     });
   });
 
@@ -1389,6 +1422,7 @@ export function applyMathOverlaysToMaestroMissions<
       capsulaCpa: patch.hint ? { ...m.capsulaCpa, ideaClave: patch.hint } : m.capsulaCpa,
       retos: nextRetos,
       overlayPatch: patch,
+      workModel: patch.workModel !== undefined ? patch.workModel : (m as any).workModel,
     };
   });
 
@@ -1421,6 +1455,7 @@ export function applyMathOverlaysToMaestroMissions<
         },
       ],
       overlayPatch: { ...patch, isCustomNew: true },
+      workModel: patch.workModel ?? null,
     });
   });
 
@@ -1613,6 +1648,7 @@ export function applyMathOverlaysToIdealMissions<
           : m.operacionCorrectaIndex,
       alertaPalabraClave: patch.hint || m.alertaPalabraClave,
       overlayPatch: patch,
+      workModel: patch.workModel !== undefined ? patch.workModel : (m as any).workModel,
     };
   });
 }
@@ -1641,6 +1677,7 @@ export function applyMathOverlaysToGimnasioSteps(
       titulo: patch.title || s.titulo,
       subtitulo: isolated?.description || patch.prompt || s.subtitulo,
       pistaCpa: patch.hint || s.pistaCpa,
+      workModel: patch.workModel !== undefined ? patch.workModel : s.workModel,
     };
   });
 
@@ -1727,6 +1764,7 @@ export function applyMathOverlaysToGimnasioSteps(
       isCustomMission: true,
       customParams,
       sourceProposalId: prop.id,
+      workModel: patch.workModel ?? normalizeAttachedWorkModel(raw.workModel) ?? null,
     });
   });
 
@@ -2397,6 +2435,7 @@ export function mergeCustomActivitiesIntoGimnasioSteps(
       isCustomMission: true,
       customParams,
       sourceProposalId: act.id,
+      workModel: normalizeAttachedWorkModel(act.workModel ?? p.workModel) ?? null,
     });
   });
 
@@ -2523,6 +2562,7 @@ export function mergeCustomActivitiesIntoMaestroMissions(
       customOrderingItems: p.orderingItems,
       customOrderingDirection: p.orderingDirection,
       customHint: p.hint,
+      workModel: normalizeAttachedWorkModel(act.workModel ?? p.workModel) ?? null,
       overlayPatch: {
         activityId: act.id,
         title: act.title,
@@ -2532,6 +2572,7 @@ export function mergeCustomActivitiesIntoMaestroMissions(
         responseFormat: customResponseFormat,
         hint: p.hint,
         explanation: p.explanation || act.description,
+        workModel: normalizeAttachedWorkModel(act.workModel ?? p.workModel) ?? null,
         isCustomNew: true,
       },
     });
@@ -2654,6 +2695,7 @@ export function mergeCustomActivitiesIntoIdealMissions(
       customOrderingDirection: p.orderingDirection,
       customHint: p.hint,
       customExplanation: p.explanation,
+      workModel: normalizeAttachedWorkModel(act.workModel ?? p.workModel) ?? null,
       overlayPatch: {
         activityId: act.id,
         title: act.title,
@@ -2663,6 +2705,7 @@ export function mergeCustomActivitiesIntoIdealMissions(
         responseFormat: customResponseFormat,
         hint: p.hint,
         explanation: p.explanation || act.description,
+        workModel: normalizeAttachedWorkModel(act.workModel ?? p.workModel) ?? null,
         isCustomNew: true,
       },
     });
@@ -3023,6 +3066,7 @@ export function mergeCustomActivitiesIntoOidoMissions(
       isCustomActivity: true,
       customBadge: badgeLabel,
       customActivityId: act.id,
+      workModel: normalizeAttachedWorkModel(act.workModel ?? p.workModel) ?? null,
     });
   });
 

@@ -505,6 +505,8 @@ export type RolUsuario =
   | 'super_admin'
   | 'superadmin';
 
+export type UserRole = RolUsuario;
+
 export interface Usuario {
   id: string;
   nombre: string;
